@@ -20,6 +20,9 @@ public static class StormWiiUPaths
     public static string SavesDirectory => Path.Combine(RootDirectory, "saves");
     public static string StatesDirectory => Path.Combine(RootDirectory, "states");
     public static string BiosDirectory => Path.Combine(RootDirectory, "bios");
+    public static string MlcDirectory => Path.Combine(BiosDirectory, "mlc01");
+    public static string FontsDirectory => Path.Combine(BiosDirectory, "resources");
+    public static string DefaultKeysFilePath => Path.Combine(BiosDirectory, "keys.txt");
     public static string PatchesDirectory => Path.Combine(RootDirectory, "patches");
     public static string CheatsDirectory => Path.Combine(RootDirectory, "cheats");
     public static string ConfigDirectory => Path.Combine(RootDirectory, "config");
@@ -47,10 +50,44 @@ public static class StormWiiUPaths
             Directory.CreateDirectory(CoversDirectory);
             Directory.CreateDirectory(ScreenshotsDirectory);
             Directory.CreateDirectory(LogsDirectory);
+            Directory.CreateDirectory(MlcDirectory);
+            Directory.CreateDirectory(FontsDirectory);
+            EnsureEmbeddedBiosAssetsCopied();
         }
         catch (Exception ex)
         {
             Console.Error.WriteLine($"[StormWiiUPaths] Warning: Failed to create directories: {ex.Message}");
+        }
+    }
+
+    public static void EnsureEmbeddedBiosAssetsCopied()
+    {
+        try
+        {
+            string baseDir = AppContext.BaseDirectory;
+            string[] candidateRoots =
+            [
+                Path.Combine(baseDir, "assets", "bios"),
+                Path.Combine(baseDir, "bios"),
+            ];
+            foreach (string srcRoot in candidateRoots)
+            {
+                if (!Directory.Exists(srcRoot)) continue;
+                foreach (string srcFile in Directory.EnumerateFiles(srcRoot, "*", SearchOption.AllDirectories))
+                {
+                    string rel = Path.GetRelativePath(srcRoot, srcFile);
+                    if (string.IsNullOrWhiteSpace(rel) || rel.StartsWith("..", StringComparison.Ordinal)) continue;
+                    string dstFile = Path.Combine(BiosDirectory, rel);
+                    if (File.Exists(dstFile) && new FileInfo(dstFile).Length > 0) continue;
+                    string? dstParent = Path.GetDirectoryName(dstFile);
+                    if (!string.IsNullOrEmpty(dstParent)) Directory.CreateDirectory(dstParent);
+                    File.Copy(srcFile, dstFile, overwrite: true);
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"[StormWiiUPaths] Warning: Failed copying embedded BIOS assets: {ex.Message}");
         }
     }
 
@@ -102,26 +139,19 @@ public static class StormWiiUPaths
 
             string[] candidates =
             [
-                Path.Combine(downloads, "NES"),
-                Path.Combine(downloads, "Famicom"),
-                Path.Combine(downloads, "FDS"),
-                Path.Combine(downloads, "Dendy"),
-                Path.Combine(downloads, "Vs. System"),
-                Path.Combine(downloads, "PlayChoice-10"),
-                Path.Combine(downloads, "NESmaker"),
-                Path.Combine(documents, "ROMs", "NES"),
-                Path.Combine(documents, "ROMs", "Famicom"),
-                Path.Combine(documents, "ROMs", "FDS"),
-                Path.Combine(documents, "ROMs", "Dendy"),
-                Path.Combine(userProfile, "Emulation", "roms", "nes"),
-                Path.Combine(userProfile, "Emulation", "roms", "famicom"),
-                Path.Combine(userProfile, "Emulation", "roms", "fds"),
-                Path.Combine(userProfile, "Emulation", "roms", "dendy"),
-                @"D:\ROMs\NES",
-                @"D:\ROMs\FDS",
-                @"D:\ROMs\Dendy",
-                @"E:\ROMs\NES",
-                @"F:\ROMs\NES"
+                Path.Combine(downloads, "Wii U"),
+                Path.Combine(downloads, "WiiU"),
+                Path.Combine(downloads, "Nintendo Wii U"),
+                Path.Combine(downloads, "Nintendo Wii U eShop"),
+                Path.Combine(downloads, "Nintendo Wii U Homebrew"),
+                Path.Combine(documents, "ROMs", "Wii U"),
+                Path.Combine(documents, "ROMs", "WiiU"),
+                Path.Combine(documents, "Cemu", "roms"),
+                Path.Combine(userProfile, "Emulation", "roms", "wiiu"),
+                @"D:\ROMs\WiiU",
+                @"D:\ROMs\Nintendo Wii U",
+                @"E:\ROMs\WiiU",
+                @"F:\ROMs\WiiU"
             ];
 
             foreach (string candidate in candidates)

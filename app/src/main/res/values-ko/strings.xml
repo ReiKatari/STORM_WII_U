@@ -237,7 +237,7 @@
     <string name="update_downloading_fmt">다운로드 중: %1$.0f%% (%2$.2f MB/s)</string>
     <string name="update_error_fmt">다운로드 오류: %s</string>
     <string name="shader_off_name">사용 안 함 (내장)</string>
-    <string name="shader_off_desc">내장 STORM / Cemu LCD 셰이더 사용</string>
+    <string name="shader_off_desc">내장 STORM LCD 셰이더 사용</string>
     <string name="shader_custom_desc">사용자 지정 RetroArch 프리셋 (.slangp)</string>
     <string name="shader_imported_shader">가져온 RetroArch 셰이더</string>
     <string name="shader_imported_preset">가져온 RetroArch 프리셋</string>
@@ -583,7 +583,7 @@
 
     <!-- STORM DS / 3DS UI Parity Strings -->
     <string name="sgw_trans_type_text">텍스트</string>
-    <string name="sgw_catalog_count_summary">%1$d개 게임 (Nintendo Entertainment System: %2$d, Nintendo Family Computer: %3$d, Nintendo Famicom Disk System: %4$d)</string>
+    <string name="sgw_catalog_count_summary">%1$d개 게임 (Wii U: %2$d, Wii U eShop: %3$d, Wii U Homebrew: %4$d)</string>
     <string name="sgw_filter_all">전체</string>
     <string name="sgw_filter_installed">설치됨</string>
     <string name="sgw_filter_region_all">모든 지역</string>
@@ -786,12 +786,12 @@
     <string name="skin_gbc_clear_green">클리어 에메랄드</string>
     <string name="skin_gbc_pikachu">포켓몬 피카츄 &amp; 피츄</string>
     <string name="skin_gbc_gold_silver">포켓몬 골드 / 실버</string>
-    <string name="btn_style_dmg_magenta">NES Classic</string>
-    <string name="btn_style_gbc_atomic">Famicom Crimson</string>
-    <string name="btn_style_gba_indigo">FDS Ruby</string>
-    <string name="btn_style_gba_glacier">Dendy Retro</string>
-    <string name="btn_style_gbasp_cobalt">Arcade Red Tent</string>
-    <string name="btn_style_micro_famicom">Arcade Neon Blue</string>
+    <string name="btn_style_dmg_magenta">Wii U Classic</string>
+    <string name="btn_style_gbc_atomic">Wii U Crimson</string>
+    <string name="btn_style_gba_indigo">Wii U Ruby</string>
+    <string name="btn_style_gba_glacier">Wii U Glacier</string>
+    <string name="btn_style_gbasp_cobalt">Wii U Cobalt</string>
+    <string name="btn_style_micro_famicom">Wii U Neon Blue</string>
     <string name="btn_style_storm_neon">STORM NEON</string>
     <string name="btn_style_matte_dark">매트 다크</string>
     <string name="btn_style_crystal_glass">크리스탈 글래스</string>
@@ -941,13 +941,13 @@
     <string name="err_download_failed">다운로드 실패</string>
     <string name="err_no_writable_rom_dir">쓰기 가능한 ROM 폴더가 설정되지 않음</string>
     <string name="err_cancelled">사용자가 취소함</string>
-    <string name="err_invalid_rom">다운로드한 파일이 올바른 NES/FDS/UNIF ROM이 아닙니다</string>
+    <string name="err_invalid_rom">다운로드한 파일이 올바른 Wii U ROM이 아닙니다</string>
     <string name="err_write_rom_failed">ROM 파일 쓰기 실패</string>
     <string name="err_rom_dir_readonly">ROM 폴더가 읽기 전용이거나 사용할 수 없음</string>
-    <string name="err_invalid_replacement_rom">교체할 ROM이 올바른 NES/FDS/UNIF 파일이 아닙니다</string>
+    <string name="err_invalid_replacement_rom">교체할 ROM이 올바른 Wii U 파일이 아닙니다</string>
     <string name="err_write_replacement_failed">교체용 ROM 쓰기 실패</string>
-    <string name="err_zip_no_rom">ZIP 압축 파일에 .nes/.fds/.unif/.unf ROM이 없습니다</string>
-    <string name="err_7z_no_rom">7z 압축 파일에 .nes/.fds/.unif/.unf ROM이 없습니다</string>
+    <string name="err_zip_no_rom">ZIP 압축 파일에 .wud/.wux/.wua/.wuhb/.rpx/.elf ROM이 없습니다</string>
+    <string name="err_7z_no_rom">7z 압축 파일에 .wud/.wux/.wua/.wuhb/.rpx/.elf ROM이 없습니다</string>
     <string name="err_rar_unsupported">이 패키지의 RAR 압축 해제는 지원되지 않습니다</string>
     <string name="err_rom_too_small_fmt">ROM 데이터가 누락되었거나 %d바이트 미만입니다</string>
     <string name="err_rom_still_archive">ROM이 압축 해제되지 않은 아카이브 상태입니다</string>
@@ -1066,7 +1066,7 @@
     <string name="update_source_github">GitHub Releases</string>
     <string name="use_global_setting">전역 설정 사용</string>
     <!-- 2.1.0 STORM DS 1:1 Parity -->
-    <string name="about_app_desc">NES / 패미컴 / FDS / Dendy / Vs. System / PlayChoice-10 / NESmaker 에뮬레이터</string>
+    <string name="about_app_desc">Nintendo Wii U 플래그십 에뮬레이터 (.wud, .wux, .wua, .wuhb, .rpx, .elf) TV 및 GamePad DRC 지원</string>
     <string name="about_cat_credits">크레딧 및 감사의 글</string>
     <string name="about_device_info_title">기기 및 하드웨어</string>
     <string name="about_version_title">버전</string>
@@ -1301,7 +1301,7 @@
     <string name="action_fds_flip">FDS 디스크 면 전환 (A/B)</string>
     <string name="action_mic">패미컴 마이크</string>
     <string name="input_group_nes_extras">FDS 디스크, 마이크 및 코인</string>
-    <string name="bios_fds_label">FDS BIOS (disksys.rom)</string>
+    <string name="bios_fds_label">Wii U 키 (keys.txt)</string>
     <string name="bios_fds_optional">선택 사항 (존재 시 자동 감지)</string>
     <string name="ctrl_show_translate_title">플로팅 번역 버튼 표시</string>
     <string name="ctrl_show_translate_sub">플레이 중 번역 오버레이 버튼 표시 (기본 꺼짐)</string>

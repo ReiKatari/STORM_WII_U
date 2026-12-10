@@ -237,7 +237,7 @@
     <string name="update_downloading_fmt">डाउनलोड हो रहा है: %1$.0f%% (%2$.2f MB/s)</string>
     <string name="update_error_fmt">डाउनलोड त्रुटि: %s</string>
     <string name="shader_off_name">बंद (अंतर्निर्मित)</string>
-    <string name="shader_off_desc">अंतर्निर्मित STORM / Cemu LCD शेडर उपयोग करें</string>
+    <string name="shader_off_desc">अंतर्निर्मित STORM LCD शेडर उपयोग करें</string>
     <string name="shader_custom_desc">कस्टम RetroArch प्रीसेट (.slangp)</string>
     <string name="shader_imported_shader">आयातित RetroArch शेडर</string>
     <string name="shader_imported_preset">आयातित RetroArch प्रीसेट</string>
@@ -581,7 +581,7 @@
     <string name="app_orientation_portrait">पोर्ट्रेट</string>
     <string name="app_orientation_landscape">लैंडस्केप</string>
     <string name="sgw_trans_type_text">टेक्स्ट</string>
-    <string name="sgw_catalog_count_summary">%1$d गेम (Nintendo Entertainment System: %2$d, Nintendo Family Computer: %3$d, Nintendo Famicom Disk System: %4$d)</string>
+    <string name="sgw_catalog_count_summary">%1$d गेम (Wii U: %2$d, Wii U eShop: %3$d, Wii U Homebrew: %4$d)</string>
     <string name="sgw_filter_all">सभी</string>
     <string name="sgw_filter_installed">इंस्टॉल</string>
     <string name="sgw_filter_region_all">सभी क्षेत्र</string>
@@ -782,12 +782,12 @@
     <string name="skin_gbc_clear_green">क्लियर एमराल्ड</string>
     <string name="skin_gbc_pikachu">Pokemon पिकाचू और पिचू</string>
     <string name="skin_gbc_gold_silver">Pokemon गोल्ड / सिल्वर</string>
-    <string name="btn_style_dmg_magenta">NES Classic</string>
-    <string name="btn_style_gbc_atomic">Famicom Crimson</string>
-    <string name="btn_style_gba_indigo">FDS Ruby</string>
-    <string name="btn_style_gba_glacier">Dendy Retro</string>
-    <string name="btn_style_gbasp_cobalt">Arcade Red Tent</string>
-    <string name="btn_style_micro_famicom">Arcade Neon Blue</string>
+    <string name="btn_style_dmg_magenta">Wii U Classic</string>
+    <string name="btn_style_gbc_atomic">Wii U Crimson</string>
+    <string name="btn_style_gba_indigo">Wii U Ruby</string>
+    <string name="btn_style_gba_glacier">Wii U Glacier</string>
+    <string name="btn_style_gbasp_cobalt">Wii U Cobalt</string>
+    <string name="btn_style_micro_famicom">Wii U Neon Blue</string>
     <string name="btn_style_storm_neon">STORM NEON</string>
     <string name="btn_style_matte_dark">मैट डार्क</string>
     <string name="btn_style_crystal_glass">क्रिस्टल ग्लास</string>
@@ -937,13 +937,13 @@
     <string name="err_download_failed">डाउनलोड विफल</string>
     <string name="err_no_writable_rom_dir">कोई लिखने योग्य ROM फ़ोल्डर सेट नहीं है</string>
     <string name="err_cancelled">उपयोगकर्ता द्वारा रद्द</string>
-    <string name="err_invalid_rom">डाउनलोड की गई फ़ाइल मान्य NES/FDS/UNIF ROM नहीं है</string>
+    <string name="err_invalid_rom">डाउनलोड की गई फ़ाइल मान्य Wii U ROM नहीं है</string>
     <string name="err_write_rom_failed">ROM फ़ाइल लिखने में विफल</string>
     <string name="err_rom_dir_readonly">ROM फ़ोल्डर केवल-पठनीय या अनुपलब्ध है</string>
-    <string name="err_invalid_replacement_rom">प्रतिस्थापन ROM एक मान्य NES/FDS/UNIF फ़ाइल नहीं है</string>
+    <string name="err_invalid_replacement_rom">प्रतिस्थापन ROM एक मान्य Wii U फ़ाइल नहीं है</string>
     <string name="err_write_replacement_failed">प्रतिस्थापन ROM लिखने में विफल</string>
-    <string name="err_zip_no_rom">ZIP आर्काइव में कोई .nes/.fds/.unif/.unf ROM फ़ाइल नहीं है</string>
-    <string name="err_7z_no_rom">7z आर्काइव में कोई .nes/.fds/.unif/.unf ROM फ़ाइल नहीं है</string>
+    <string name="err_zip_no_rom">ZIP आर्काइव में कोई .wud/.wux/.wua/.wuhb/.rpx/.elf ROM फ़ाइल नहीं है</string>
+    <string name="err_7z_no_rom">7z आर्काइव में कोई .wud/.wux/.wua/.wuhb/.rpx/.elf ROM फ़ाइल नहीं है</string>
     <string name="err_rar_unsupported">इस पैकेज के लिए RAR निष्कर्षण समर्थित नहीं है</string>
     <string name="err_rom_too_small_fmt">ROM डेटा अनुपस्थित है या %d बाइट्स से छोटा है</string>
     <string name="err_rom_still_archive">ROM अभी भी एक असंकुलित संग्रह है</string>
@@ -1062,7 +1062,7 @@
     <string name="update_source_github">GitHub Releases</string>
     <string name="use_global_setting">ग्लोबल सेटिंग का उपयोग करें</string>
     <!-- 2.1.0 STORM DS 1:1 Parity -->
-    <string name="about_app_desc">प्रमुख NES / Famicom / FDS / Dendy / Vs. System / PlayChoice-10 / NESmaker एमुलेटर</string>
+    <string name="about_app_desc">टीवी और गेमपैड DRC के साथ प्रमुख Nintendo Wii U एमुलेटर (.wud, .wux, .wua, .wuhb, .rpx, .elf)</string>
     <string name="about_cat_credits">श्रेय और आभार</string>
     <string name="about_device_info_title">डिवाइस और हार्डवेयर</string>
     <string name="about_version_title">संस्करण</string>
@@ -1297,7 +1297,7 @@
     <string name="action_fds_flip">FDS डिस्क पलटें (A/B)</string>
     <string name="action_mic">Famicom माइक्रोफ़ोन</string>
     <string name="input_group_nes_extras">FDS डिस्क, माइक और कॉइन</string>
-    <string name="bios_fds_label">FDS BIOS (disksys.rom)</string>
+    <string name="bios_fds_label">Wii U कुंजी (keys.txt)</string>
     <string name="bios_fds_optional">वैकल्पिक (मौजूद होने पर स्वतः पहचाना गया)</string>
     <string name="ctrl_show_translate_title">फ़्लोटिंग अनुवाद बटन दिखाएं</string>
     <string name="ctrl_show_translate_sub">खेलते समय कॉम्पैक्ट अनुवाद आइकन दिखाएं (डिफ़ॉल्ट बंद)</string>

@@ -237,7 +237,7 @@
     <string name="update_downloading_fmt">正在下载: %1$.0f%% (%2$.2f MB/s)</string>
     <string name="update_error_fmt">下载错误: %s</string>
     <string name="shader_off_name">已禁用 (内置)</string>
-    <string name="shader_off_desc">使用内置 STORM / Cemu LCD 着色器</string>
+    <string name="shader_off_desc">使用内置 STORM LCD 着色器</string>
     <string name="shader_custom_desc">自定义 RetroArch 预设 (.slangp)</string>
     <string name="shader_imported_shader">已导入 RetroArch 着色器</string>
     <string name="shader_imported_preset">已导入 RetroArch 预设</string>
@@ -583,7 +583,7 @@
 
     <!-- STORM DS / 3DS UI Parity Strings -->
     <string name="sgw_trans_type_text">文本</string>
-    <string name="sgw_catalog_count_summary">%1$d 款游戏 (Nintendo Entertainment System: %2$d, Nintendo Family Computer: %3$d, Nintendo Famicom Disk System: %4$d)</string>
+    <string name="sgw_catalog_count_summary">%1$d 款游戏 (Wii U: %2$d, Wii U eShop: %3$d, Wii U Homebrew: %4$d)</string>
     <string name="sgw_filter_all">全部</string>
     <string name="sgw_filter_installed">已安装</string>
     <string name="sgw_filter_region_all">全部地区</string>
@@ -786,12 +786,12 @@
     <string name="skin_gbc_clear_green">透明祖母绿</string>
     <string name="skin_gbc_pikachu">宝可梦 皮卡丘与皮丘</string>
     <string name="skin_gbc_gold_silver">宝可梦 金 / 银</string>
-    <string name="btn_style_dmg_magenta">NES Classic</string>
-    <string name="btn_style_gbc_atomic">Famicom Crimson</string>
-    <string name="btn_style_gba_indigo">FDS Ruby</string>
-    <string name="btn_style_gba_glacier">Dendy Retro</string>
-    <string name="btn_style_gbasp_cobalt">Arcade Red Tent</string>
-    <string name="btn_style_micro_famicom">Arcade Neon Blue</string>
+    <string name="btn_style_dmg_magenta">Wii U Classic</string>
+    <string name="btn_style_gbc_atomic">Wii U Crimson</string>
+    <string name="btn_style_gba_indigo">Wii U Ruby</string>
+    <string name="btn_style_gba_glacier">Wii U Glacier</string>
+    <string name="btn_style_gbasp_cobalt">Wii U Cobalt</string>
+    <string name="btn_style_micro_famicom">Wii U Neon Blue</string>
     <string name="btn_style_storm_neon">STORM NEON</string>
     <string name="btn_style_matte_dark">哑光黑</string>
     <string name="btn_style_crystal_glass">水晶玻璃</string>
@@ -941,13 +941,13 @@
     <string name="err_download_failed">下载失败</string>
     <string name="err_no_writable_rom_dir">未配置可写入的 ROM 文件夹</string>
     <string name="err_cancelled">用户已取消</string>
-    <string name="err_invalid_rom">下载的文件不是有效的 NES/FDS/UNIF ROM</string>
+    <string name="err_invalid_rom">下载的文件不是有效的 Wii U ROM</string>
     <string name="err_write_rom_failed">写入 ROM 文件失败</string>
     <string name="err_rom_dir_readonly">ROM 文件夹只读或不可用</string>
-    <string name="err_invalid_replacement_rom">替换的 ROM 不是有效的 NES/FDS/UNIF 文件</string>
+    <string name="err_invalid_replacement_rom">替换的 ROM 不是有效的 Wii U 文件</string>
     <string name="err_write_replacement_failed">写入替换 ROM 失败</string>
-    <string name="err_zip_no_rom">ZIP 压缩包中不包含 .nes/.fds/.unif/.unf ROM 文件</string>
-    <string name="err_7z_no_rom">7z 压缩包中不包含 .nes/.fds/.unif/.unf ROM 文件</string>
+    <string name="err_zip_no_rom">ZIP 压缩包中不包含 .wud/.wux/.wua/.wuhb/.rpx/.elf ROM 文件</string>
+    <string name="err_7z_no_rom">7z 压缩包中不包含 .wud/.wux/.wua/.wuhb/.rpx/.elf ROM 文件</string>
     <string name="err_rar_unsupported">不支持解压此包的 RAR 格式</string>
     <string name="err_rom_too_small_fmt">ROM 数据缺失或小于 %d 字节</string>
     <string name="err_rom_still_archive">ROM 仍是未解压的压缩包</string>
@@ -1066,7 +1066,7 @@
     <string name="update_source_github">GitHub Releases</string>
     <string name="use_global_setting">使用全局设置</string>
     <!-- 2.1.0 STORM DS 1:1 Parity -->
-    <string name="about_app_desc">旗舰级 NES / FC / FDS / Dendy / Vs. System / PlayChoice-10 / NESmaker 模拟器</string>
+    <string name="about_app_desc">旗舰级 Nintendo Wii U 模拟器 (.wud, .wux, .wua, .wuhb, .rpx, .elf)，支持 TV 与 GamePad DRC 双屏</string>
     <string name="about_cat_credits">致谢与鸣谢</string>
     <string name="about_device_info_title">设备与硬件</string>
     <string name="about_version_title">版本</string>
@@ -1301,7 +1301,7 @@
     <string name="action_fds_flip">FDS 翻转磁碟 (A/B面)</string>
     <string name="action_mic">FC 麦克风</string>
     <string name="input_group_nes_extras">FDS 磁碟、麦克风与投币</string>
-    <string name="bios_fds_label">FDS BIOS (disksys.rom)</string>
+    <string name="bios_fds_label">Wii U 密钥 (keys.txt)</string>
     <string name="bios_fds_optional">可选（存在时自动检测）</string>
     <string name="ctrl_show_translate_title">显示悬浮翻译按钮</string>
     <string name="ctrl_show_translate_sub">游戏时显示紧凑翻译悬浮图标（默认关闭）</string>

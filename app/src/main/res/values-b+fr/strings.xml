@@ -237,7 +237,7 @@
     <string name="update_downloading_fmt">Téléchargement : %1$.0f%% (%2$.2f Mo/s)</string>
     <string name="update_error_fmt">Erreur de téléchargement : %s</string>
     <string name="shader_off_name">Désactivé (Intégré)</string>
-    <string name="shader_off_desc">Utiliser le shader intégré STORM / Cemu LCD</string>
+    <string name="shader_off_desc">Utiliser le shader intégré STORM LCD</string>
     <string name="shader_custom_desc">Préréglage RetroArch personnalisé (.slangp)</string>
     <string name="shader_imported_shader">Shader RetroArch importé</string>
     <string name="shader_imported_preset">Préréglage RetroArch importé</string>
@@ -583,7 +583,7 @@
 
     <!-- STORM DS / 3DS UI Parity Strings -->
     <string name="sgw_trans_type_text">Texte</string>
-    <string name="sgw_catalog_count_summary">%1$d jeux (Nintendo Entertainment System: %2$d, Nintendo Family Computer: %3$d, Nintendo Famicom Disk System: %4$d)</string>
+    <string name="sgw_catalog_count_summary">%1$d jeux (Wii U : %2$d, Wii U eShop : %3$d, Wii U Homebrew : %4$d)</string>
     <string name="sgw_filter_all">Tous</string>
     <string name="sgw_filter_installed">Installe</string>
     <string name="sgw_filter_region_all">Toutes regions</string>
@@ -786,12 +786,12 @@
     <string name="skin_gbc_clear_green">Émeraude transparent</string>
     <string name="skin_gbc_pikachu">Pokemon Pikachu &amp; Pichu</string>
     <string name="skin_gbc_gold_silver">Pokemon Or / Argent</string>
-    <string name="btn_style_dmg_magenta">NES Classic</string>
-    <string name="btn_style_gbc_atomic">Famicom Crimson</string>
-    <string name="btn_style_gba_indigo">FDS Ruby</string>
-    <string name="btn_style_gba_glacier">Dendy Retro</string>
-    <string name="btn_style_gbasp_cobalt">Arcade Red Tent</string>
-    <string name="btn_style_micro_famicom">Arcade Neon Blue</string>
+    <string name="btn_style_dmg_magenta">Wii U Classic</string>
+    <string name="btn_style_gbc_atomic">Wii U Crimson</string>
+    <string name="btn_style_gba_indigo">Wii U Ruby</string>
+    <string name="btn_style_gba_glacier">Wii U Glacier</string>
+    <string name="btn_style_gbasp_cobalt">Wii U Cobalt</string>
+    <string name="btn_style_micro_famicom">Wii U Neon Blue</string>
     <string name="btn_style_storm_neon">STORM NÉON</string>
     <string name="btn_style_matte_dark">Sombre mat</string>
     <string name="btn_style_crystal_glass">Verre cristal</string>
@@ -941,13 +941,13 @@
     <string name="err_download_failed">Échec du téléchargement</string>
     <string name="err_no_writable_rom_dir">Aucun dossier ROM accessible en écriture</string>
     <string name="err_cancelled">Annulé par l\'utilisateur</string>
-    <string name="err_invalid_rom">Le fichier telecharge n\'est pas une ROM NES/FDS/UNIF valide</string>
+    <string name="err_invalid_rom">Le fichier telecharge n\'est pas une ROM Wii U valide</string>
     <string name="err_write_rom_failed">Échec d\'écriture du fichier ROM</string>
     <string name="err_rom_dir_readonly">Le dossier ROM est en lecture seule ou indisponible</string>
-    <string name="err_invalid_replacement_rom">La ROM de remplacement n\'est pas un fichier NES/FDS/UNIF valide</string>
+    <string name="err_invalid_replacement_rom">La ROM de remplacement n\'est pas un fichier Wii U valide</string>
     <string name="err_write_replacement_failed">Échec d\'écriture de la ROM de remplacement</string>
-    <string name="err_zip_no_rom">L\'archive ZIP ne contient aucune ROM .nes/.fds/.unif/.unf</string>
-    <string name="err_7z_no_rom">L\'archive 7z ne contient aucune ROM .nes/.fds/.unif/.unf</string>
+    <string name="err_zip_no_rom">L\'archive ZIP ne contient aucune ROM .wud/.wux/.wua/.wuhb/.rpx/.elf</string>
+    <string name="err_7z_no_rom">L\'archive 7z ne contient aucune ROM .wud/.wux/.wua/.wuhb/.rpx/.elf</string>
     <string name="err_rar_unsupported">L\'extraction RAR n\'est pas prise en charge pour ce paquet</string>
     <string name="err_rom_too_small_fmt">Données ROM manquantes ou inférieures à %d octets</string>
     <string name="err_rom_still_archive">Le fichier ROM est encore une archive non extraite</string>
@@ -1066,7 +1066,7 @@
     <string name="update_source_github">GitHub Releases</string>
     <string name="use_global_setting">Paramètre global</string>
     <!-- 2.1.0 STORM DS 1:1 Parity -->
-    <string name="about_app_desc">Emulateur phare NES / Famicom / FDS / Dendy / Vs. System / PlayChoice-10 / NESmaker</string>
+    <string name="about_app_desc">Emulateur phare Nintendo Wii U (.wud, .wux, .wua, .wuhb, .rpx, .elf) avec ecrans TV et GamePad DRC</string>
     <string name="about_cat_credits">Credits et Acknowledgements</string>
     <string name="about_device_info_title">Appareil et matériel</string>
     <string name="about_version_title">Version</string>
@@ -1301,7 +1301,7 @@
     <string name="action_fds_flip">FDS Retourner disque (A/B)</string>
     <string name="action_mic">Microphone Famicom</string>
     <string name="input_group_nes_extras">Disque FDS, micro et jeton arcade</string>
-    <string name="bios_fds_label">BIOS FDS (disksys.rom)</string>
+    <string name="bios_fds_label">Cles Wii U (keys.txt)</string>
     <string name="bios_fds_optional">Optionnel (detecte automatiquement)</string>
     <string name="ctrl_show_translate_title">Bouton flottant de traduction</string>
     <string name="ctrl_show_translate_sub">Afficher le bouton de traduction compact en jeu (desactive par defaut)</string>

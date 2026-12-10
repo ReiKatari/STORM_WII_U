@@ -8,12 +8,12 @@ namespace StormWiiU.Core.Localization;
 public sealed record GbcaLanguageInfo(string Code, string NativeName, string EnglishName);
 
 /// <summary>
-/// Complete 12-language localization dictionary for STORM WII U 1.0.0
+/// Complete 12-language localization dictionary for STORM WII U 1.0.1
 /// Enforces 100% key parity across all 12 languages, full words, and zero em-dashes.
 /// </summary>
 public static class GbcaLoc
 {
-    public const string AppVersion = "1.0.0";
+    public const string AppVersion = "1.0.1";
 
     public static event Action<string>? LanguageChanged;
 
@@ -926,7 +926,7 @@ public static class GbcaLoc
             ["StatsMostPlayed"] = "Самая запускаемая игра",
             ["ShaderPreviewBefore"] = "ДО (Оригинал)",
             ["ShaderApplyBtn"] = "Применить шейдер",
-            ["SetBiosFds"] = "BIOS Wii U Disk System (disksys.rom):",
+            ["SetBiosFds"] = "BIOS Wii U (keys.txt):",
             ["SetNesPalLabel"] = "Палитра PPU Wii U:",
             ["SetNesRegionLabel"] = "Регион и частота Wii U:",
             ["RegionAuto"] = "Автоопределение",
@@ -955,7 +955,7 @@ public static class GbcaLoc
             ["MpStatusFourScore"] = "Активен адаптер Four Score (4 игрока)",
             ["MpStatusZapper"] = "Активен световой пистолет Zapper (Порт 2)",
             ["SetSkinNesLabel"] = "3D-корпус для Wii U:",
-            ["SetSkinFdsLabel"] = "3D-корпус для Wii U Disk System:",
+            ["SetSkinFdsLabel"] = "3D-корпус для Wii U:",
             ["SetSkinVsLabel"] = "3D-корпус для Nintendo Wii U:",
             ["SetSkinPc10Label"] = "3D-корпус для Wii U eShop:",
             ["SetSkinNmLabel"] = "3D-корпус для Wii U Homebrew:",
@@ -1827,7 +1827,7 @@ public static class GbcaLoc
             ["StatsMostPlayed"] = "Most Played Game",
             ["ShaderPreviewBefore"] = "BEFORE (Raw)",
             ["ShaderApplyBtn"] = "Apply Shader",
-            ["SetBiosFds"] = "Wii U Disk System BIOS (disksys.rom):",
+            ["SetBiosFds"] = "Wii U BIOS (keys.txt):",
             ["SetNesPalLabel"] = "Wii U PPU Palette:",
             ["SetNesRegionLabel"] = "Wii U Region & Timing:",
             ["RegionAuto"] = "Auto-detect",
@@ -2728,7 +2728,7 @@ public static class GbcaLoc
             ["StatsMostPlayed"] = "Meistgespielt",
             ["ShaderPreviewBefore"] = "VORHER",
             ["ShaderApplyBtn"] = "Shader anwenden",
-            ["SetBiosFds"] = "Wii U Disk System BIOS (disksys.rom):",
+            ["SetBiosFds"] = "Wii U BIOS (keys.txt):",
             ["SetNesPalLabel"] = "Wii U PPU-Palette:",
             ["SetNesRegionLabel"] = "Wii U-Region & Timing:",
             ["RegionAuto"] = "Automatisch",
@@ -3629,7 +3629,7 @@ public static class GbcaLoc
             ["StatsMostPlayed"] = "Jeu le plus lancé",
             ["ShaderPreviewBefore"] = "AVANT",
             ["ShaderApplyBtn"] = "Appliquer le shader",
-            ["SetBiosFds"] = "BIOS Wii U Disk System (disksys.rom) :",
+            ["SetBiosFds"] = "BIOS Wii U (keys.txt) :",
             ["SetNesPalLabel"] = "Palette PPU Wii U :",
             ["SetNesRegionLabel"] = "Region et cadence Wii U :",
             ["RegionAuto"] = "Auto",
@@ -4530,7 +4530,7 @@ public static class GbcaLoc
             ["StatsMostPlayed"] = "Juego más jugado",
             ["ShaderPreviewBefore"] = "ANTES",
             ["ShaderApplyBtn"] = "Aplicar shader",
-            ["SetBiosFds"] = "BIOS Wii U Disk System (disksys.rom):",
+            ["SetBiosFds"] = "BIOS Wii U (keys.txt):",
             ["SetNesPalLabel"] = "Paleta PPU Wii U:",
             ["SetNesRegionLabel"] = "Region y frecuencia Wii U:",
             ["RegionAuto"] = "Automatico",
@@ -5431,7 +5431,7 @@ public static class GbcaLoc
             ["StatsMostPlayed"] = "Più giocato",
             ["ShaderPreviewBefore"] = "PRIMA",
             ["ShaderApplyBtn"] = "Applica shader",
-            ["SetBiosFds"] = "BIOS Wii U Disk System (disksys.rom):",
+            ["SetBiosFds"] = "BIOS Wii U (keys.txt):",
             ["SetNesPalLabel"] = "Palette PPU Wii U:",
             ["SetNesRegionLabel"] = "Regione e timing Wii U:",
             ["RegionAuto"] = "Automatico",
@@ -6332,7 +6332,7 @@ public static class GbcaLoc
             ["StatsMostPlayed"] = "Mais jogado",
             ["ShaderPreviewBefore"] = "ANTES",
             ["ShaderApplyBtn"] = "Aplicar shader",
-            ["SetBiosFds"] = "BIOS Wii U Disk System (disksys.rom):",
+            ["SetBiosFds"] = "BIOS Wii U (keys.txt):",
             ["SetNesPalLabel"] = "Paleta PPU Wii U:",
             ["SetNesRegionLabel"] = "Regiao e frequencia Wii U:",
             ["RegionAuto"] = "Automatico",
@@ -7233,7 +7233,7 @@ public static class GbcaLoc
             ["StatsMostPlayed"] = "最多プレイ",
             ["ShaderPreviewBefore"] = "適用前",
             ["ShaderApplyBtn"] = "シェーダーを適用",
-            ["SetBiosFds"] = "ディスクシステム BIOS (disksys.rom):",
+            ["SetBiosFds"] = "Wii U BIOS (keys.txt):",
             ["SetNesPalLabel"] = "Wii U PPU パレット:",
             ["SetNesRegionLabel"] = "Wii U リージョン / タイミング:",
             ["RegionAuto"] = "自動検出",
@@ -7364,7 +7364,7 @@ public static class GbcaLoc
             ["TabCoreOpt"] = "系统",
             ["TabVideo"] = "视频",
             ["TabCoversBadges"] = "游戏库与封面",
-            ["TabMultiplayer"] = "外设 (4P / 光枪 / 磁碟机)",
+            ["TabMultiplayer"] = "外设 (4P / 光枪 / Wii U)",
             ["TabAudio"] = "音频",
             ["TabSkins"] = "3D 机身与按键",
             ["TabInput"] = "输入",
@@ -7385,7 +7385,7 @@ public static class GbcaLoc
             ["OptBalanced"] = "均衡模式（推荐）",
             ["OptPerformance"] = "高性能模式（现代电脑）",
             ["OptAccuracy"] = "高精度模式（周期精确）",
-            ["MpSectionTitle"] = "Wii U 外设与多人: 四人适配器 / 光枪 / 磁碟机",
+            ["MpSectionTitle"] = "Wii U 外设与多人: 四人适配器 / 光枪 / Wii U",
             ["MpDisconnected"] = "未连接",
             ["MpModeLoopback"] = "本地环回联机（单机）",
             ["MpBtnConnect"] = "启动 / 连接",
@@ -8134,7 +8134,7 @@ public static class GbcaLoc
             ["StatsMostPlayed"] = "最常游玩",
             ["ShaderPreviewBefore"] = "应用前",
             ["ShaderApplyBtn"] = "应用着色器",
-            ["SetBiosFds"] = "GamePad (DRC) 磁碟机 BIOS (disksys.rom):",
+            ["SetBiosFds"] = "GamePad (DRC) Wii U BIOS (keys.txt):",
             ["SetNesPalLabel"] = "Wii U PPU 调色板:",
             ["SetNesRegionLabel"] = "Wii U 制式与时序:",
             ["RegionAuto"] = "自动检测",
@@ -9035,7 +9035,7 @@ public static class GbcaLoc
             ["StatsMostPlayed"] = "최다 플레이",
             ["ShaderPreviewBefore"] = "적용 전",
             ["ShaderApplyBtn"] = "셰이더 적용",
-            ["SetBiosFds"] = "패미컴 디스크 시스템 BIOS (disksys.rom):",
+            ["SetBiosFds"] = "Wii U BIOS (keys.txt):",
             ["SetNesPalLabel"] = "Wii U PPU 팔레트:",
             ["SetNesRegionLabel"] = "Wii U 지역 및 타이밍:",
             ["RegionAuto"] = "자동 감지",
@@ -9936,7 +9936,7 @@ public static class GbcaLoc
             ["StatsMostPlayed"] = "सबसे अधिक खेला गया",
             ["ShaderPreviewBefore"] = "पहले",
             ["ShaderApplyBtn"] = "शेडर लागू करें",
-            ["SetBiosFds"] = "Wii U Disk System BIOS (disksys.rom):",
+            ["SetBiosFds"] = "Wii U BIOS (keys.txt):",
             ["SetNesPalLabel"] = "Wii U PPU पैलेट:",
             ["SetNesRegionLabel"] = "Wii U क्षेत्र व टाइमिंग:",
             ["RegionAuto"] = "ऑटो",
@@ -10837,7 +10837,7 @@ public static class GbcaLoc
             ["StatsMostPlayed"] = "Paling Sering Dimainkan",
             ["ShaderPreviewBefore"] = "SEBELUM",
             ["ShaderApplyBtn"] = "Terapkan Shader",
-            ["SetBiosFds"] = "BIOS Wii U Disk System (disksys.rom):",
+            ["SetBiosFds"] = "BIOS Wii U (keys.txt):",
             ["SetNesPalLabel"] = "Palet PPU Wii U:",
             ["SetNesRegionLabel"] = "Wilayah & Timing Wii U:",
             ["RegionAuto"] = "Otomatis",

@@ -248,30 +248,70 @@ object RomRepository {
         }
     }
 
+    fun inspectFile(file: File?, fileNameHint: String? = null): RomEntry? {
+        if (file == null || !file.isFile || !file.canRead() || file.length() <= 0L) return null
+        val name = fileNameHint?.takeIf { it.isNotBlank() } ?: file.name.ifBlank { "game.wua" }
+        val ext = name.substringAfterLast('.', "").lowercase()
+        val info = runCatching {
+            if (ext !in ARCHIVE_EXTENSIONS) {
+                NativeCore.inspectRomFile(file.absolutePath)
+            } else {
+                null
+            }
+        }.getOrNull() ?: return null
+        if (info.platform == NativeCore.PLATFORM_NONE) return null
+
+        val fileLen = file.length()
+        return RomEntry(
+            uriString = Uri.fromFile(file).toString(),
+            fileName = name,
+            internalTitle = info.title.ifBlank { name.substringBeforeLast('.') },
+            platform = info.platform,
+            gameCode = info.gameCode,
+            region = resolveNormalizedRomRegion(info.region, name),
+            crc32 = info.crc32,
+            md5 = info.md5,
+            romSize = if (fileLen > 0L) fileLen else info.romSize,
+            hwFlags = info.hwFlags,
+            mapper = info.titleVersion,
+            prgKb = info.formatType,
+            chrKb = 0,
+        )
+    }
+
     fun inspectUri(
         context: Context,
         uri: Uri,
         fileNameHint: String? = null,
     ): RomEntry? {
-        val name = fileNameHint ?: resolveFileName(context, uri)
+        val name = (fileNameHint ?: resolveFileName(context, uri)).ifBlank { "game.wua" }
         val ext = name.substringAfterLast('.', "").lowercase()
-        val info: ru.stormgames.wiiu.RomInfo = (if (uri.scheme == "file" && ext !in ARCHIVE_EXTENSIONS) {
-            uri.path?.let { NativeCore.inspectRomFile(it) }
-        } else if (ext !in ARCHIVE_EXTENSIONS) {
-            val head = runCatching {
-                context.contentResolver.openInputStream(uri)?.use { stream ->
+        val info: ru.stormgames.wiiu.RomInfo = runCatching {
+            if (uri.scheme == "file" && ext !in ARCHIVE_EXTENSIONS) {
+                val rawPath = uri.path?.takeIf { it.isNotBlank() } ?: return@runCatching null
+                val localFile = File(rawPath)
+                if (!localFile.isFile || !localFile.canRead() || localFile.length() <= 0L) return@runCatching null
+                NativeCore.inspectRomFile(localFile.absolutePath)
+            } else if (ext !in ARCHIVE_EXTENSIONS) {
+                val head = context.contentResolver.openInputStream(uri)?.use { stream ->
                     val buf = ByteArray(65536)
-                    val read = stream.read(buf)
-                    if (read > 0) buf.copyOf(read) else ByteArray(0)
-                }
-            }.getOrNull() ?: return null
-            if (head.isEmpty()) return null
-            NativeCore.inspectRomBuffer(head, "${uri.path ?: ""}/$name")
-        } else {
-            val romBytesPair = runCatching { extractRomBytes(context, uri, name, ext) }.getOrNull() ?: return null
-            val (bytes, innerName) = romBytesPair
-            NativeCore.inspectRomBuffer(bytes, "${uri.path ?: ""}/$innerName")
-        }) ?: return null
+                    var total = 0
+                    while (total < buf.size) {
+                        val read = stream.read(buf, total, buf.size - total)
+                        if (read <= 0) break
+                        total += read
+                    }
+                    if (total > 0) buf.copyOf(total) else ByteArray(0)
+                } ?: ByteArray(0)
+                if (head.isEmpty()) return@runCatching null
+                NativeCore.inspectRomBuffer(head, "${uri.path ?: ""}/$name")
+            } else {
+                val romBytesPair = extractRomBytes(context, uri, name, ext) ?: return@runCatching null
+                val (bytes, innerName) = romBytesPair
+                if (bytes.isEmpty()) return@runCatching null
+                NativeCore.inspectRomBuffer(bytes, "${uri.path ?: ""}/$innerName")
+            }
+        }.getOrNull() ?: return null
         if (info.platform == NativeCore.PLATFORM_NONE) return null
 
         val fileLen = if (uri.scheme == "file") uri.path?.let { File(it).length() } ?: info.romSize else info.romSize

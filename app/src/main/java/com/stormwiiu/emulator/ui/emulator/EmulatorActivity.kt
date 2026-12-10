@@ -194,6 +194,23 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     private val axisKeyMask = AtomicInteger(0)
     private val axisTurboMask = AtomicInteger(0)
     private val sensorKeyMask = AtomicInteger(0)
+    @Volatile private var touchLx = 0f
+    @Volatile private var touchLy = 0f
+    @Volatile private var touchRx = 0f
+    @Volatile private var touchRy = 0f
+    @Volatile private var physLx = 0f
+    @Volatile private var physLy = 0f
+    @Volatile private var physRx = 0f
+    @Volatile private var physRy = 0f
+    @Volatile private var drcTouchX = 0.5f
+    @Volatile private var drcTouchY = 0.5f
+    @Volatile private var drcTouchDown = false
+    @Volatile private var lastGyroX = 0f
+    @Volatile private var lastGyroY = 0f
+    @Volatile private var lastGyroZ = 0f
+    @Volatile private var lastAccelX = 0f
+    @Volatile private var lastAccelY = 0f
+    @Volatile private var lastAccelZ = -1f
     private val rewindHeld = AtomicBoolean(false)
     private val activeAxisActions = HashSet<PhysicalAction>()
 
@@ -438,13 +455,11 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                                 val pressed = action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_MOVE
                                 val nx = ((ev.x - screenRect.left) / screenRect.width).coerceIn(0f, 1f)
                                 val ny = ((ev.y - screenRect.top) / screenRect.height).coerceIn(0f, 1f)
-                                val curMask = physicalKeyMask.get() or touchKeyMask.get() or axisKeyMask.get()
-                                NativeCore.nativeSetVpadInput(
-                                    nativeHandle, curMask,
-                                    0f, 0f, 0f, 0f,
-                                    nx, ny, pressed,
-                                    0f, 0f, 0f, 0f, 0f, 0f,
-                                )
+                                drcTouchX = nx
+                                drcTouchY = ny
+                                drcTouchDown = pressed
+                                val curMask = touchKeyMask.get() or physicalKeyMask.get() or sensorKeyMask.get() or axisKeyMask.get()
+                                pushVpadState(curMask)
                                 action != MotionEvent.ACTION_UP && action != MotionEvent.ACTION_CANCEL
                             } else false
                         }
@@ -520,6 +535,22 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                             touchTurboMask.set(mask)
                         },
                         hideGameplayControls = hideGameplayForGamepad,
+                        onAnalogChanged = { lx, ly, rx, ry ->
+                            touchLx = lx
+                            touchLy = ly
+                            touchRx = rx
+                            touchRy = ry
+                            pushCombinedKeys()
+                        },
+                        onDrcSwap = {
+                            val next = !drcSwappedState.value
+                            drcSwappedState.value = next
+                            if (nativeHandle != 0L) {
+                                NativeCore.nativeSetDrcSwap(nativeHandle, next)
+                            }
+                            showToast(getString(if (next) R.string.wiiu_drc_on_tv else R.string.wiiu_tv_primary))
+                        },
+                        drcSwapped = drcSwappedState.value,
                     )
                     }
 
@@ -1410,7 +1441,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
 
                 coreLock.withLock {
                     if (nativeHandle != 0L) {
-                        NativeCore.nativeSetKeys(nativeHandle, combinedKeys)
+                        pushVpadState(combinedKeys)
                         for (i in 0 until mult) {
                             NativeCore.nativeRunFrame(nativeHandle)
                         }
@@ -1778,11 +1809,25 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         }
     }
 
+    private fun pushVpadState(mask: Int) {
+        val h = nativeHandle
+        if (h == 0L) return
+        val lx = if (kotlin.math.abs(touchLx) >= kotlin.math.abs(physLx)) touchLx else physLx
+        val ly = if (kotlin.math.abs(touchLy) >= kotlin.math.abs(physLy)) touchLy else physLy
+        val rx = if (kotlin.math.abs(touchRx) >= kotlin.math.abs(physRx)) touchRx else physRx
+        val ry = if (kotlin.math.abs(touchRy) >= kotlin.math.abs(physRy)) touchRy else physRy
+        NativeCore.nativeSetVpadInput(
+            h, mask,
+            lx, ly, rx, ry,
+            drcTouchX, drcTouchY, drcTouchDown,
+            lastGyroX, lastGyroY, lastGyroZ,
+            lastAccelX, lastAccelY, lastAccelZ,
+        )
+    }
+
     private fun pushCombinedKeys() {
         val combined = touchKeyMask.get() or physicalKeyMask.get() or sensorKeyMask.get() or axisKeyMask.get()
-        if (nativeHandle != 0L) {
-            NativeCore.nativeSetKeys(nativeHandle, combined)
-        }
+        pushVpadState(combined)
     }
 
     private fun flushSramIfDirty() {
@@ -2168,8 +2213,14 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
             val hatY = if (MotionEvent.AXIS_HAT_Y in boundAxes) 0f else event.getAxisValue(MotionEvent.AXIS_HAT_Y)
             val stickX = if (MotionEvent.AXIS_X in boundAxes) 0f else event.getAxisValue(MotionEvent.AXIS_X)
             val stickY = if (MotionEvent.AXIS_Y in boundAxes) 0f else event.getAxisValue(MotionEvent.AXIS_Y)
-            val ax = if (kotlin.math.abs(hatX) > 0.3f) hatX else stickX
-            val ay = if (kotlin.math.abs(hatY) > 0.3f) hatY else stickY
+            val rStickX = if (MotionEvent.AXIS_Z in boundAxes) 0f else event.getAxisValue(MotionEvent.AXIS_Z)
+            val rStickY = if (MotionEvent.AXIS_RZ in boundAxes) 0f else event.getAxisValue(MotionEvent.AXIS_RZ)
+            physLx = if (kotlin.math.abs(stickX) > 0.08f) stickX.coerceIn(-1f, 1f) else 0f
+            physLy = if (kotlin.math.abs(stickY) > 0.08f) (-stickY).coerceIn(-1f, 1f) else 0f
+            physRx = if (kotlin.math.abs(rStickX) > 0.08f) rStickX.coerceIn(-1f, 1f) else 0f
+            physRy = if (kotlin.math.abs(rStickY) > 0.08f) (-rStickY).coerceIn(-1f, 1f) else 0f
+            val ax = if (kotlin.math.abs(hatX) > 0.3f) hatX else 0f
+            val ay = if (kotlin.math.abs(hatY) > 0.3f) hatY else 0f
 
             var maskBits = 0
             if (ax < -0.45f) maskBits = maskBits or NativeCore.KEY_LEFT

@@ -27,6 +27,7 @@ public sealed class CatalogView : Grid
 {
     private enum CatalogFilterKind
     {
+        All = 9,
         WiiU = 0,
         WiiUeShop = 1,
         WiiUHomebrew = 2,
@@ -60,7 +61,7 @@ public sealed class CatalogView : Grid
     private readonly List<(CatalogFilterKind Kind, Color Accent, Border Chip, TextBlock Label)> _chips = [];
     private readonly SemaphoreSlim _coverSemaphore = new(4, 4);
     private CancellationTokenSource? _coverCts;
-    private CatalogFilterKind _activeFilter = CatalogFilterKind.WiiU;
+    private CatalogFilterKind _activeFilter = CatalogFilterKind.All;
     private string _searchQuery = string.Empty;
     private bool _isLoading;
     private bool _isDownloading;
@@ -178,6 +179,7 @@ public sealed class CatalogView : Grid
 
         // 2. Platform & Section Tabs Row
         _chipsPanel = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 6) };
+        AddFilterChip(CatalogFilterKind.All, AuroraIconKind.LibraryGrid, GbcaLoc.T("CatalogFilterAll"), Color.Parse("#38BDF8"));
         AddFilterChip(CatalogFilterKind.WiiU, AuroraIconKind.RomCartridge, "Nintendo Wii U", Color.Parse("#009AC7"));
         AddFilterChip(CatalogFilterKind.WiiUeShop, AuroraIconKind.RomCartridge, "Nintendo Wii U eShop", Color.Parse("#2563EB"));
         AddFilterChip(CatalogFilterKind.WiiUHomebrew, AuroraIconKind.ShaderPrism, "Nintendo Wii U Homebrew", Color.Parse("#059669"));
@@ -425,6 +427,7 @@ public sealed class CatalogView : Grid
             chip.IsVisible = true;
             label.Text = kind switch
             {
+                CatalogFilterKind.All => $"{GbcaLoc.T("CatalogFilterAll")} ({allGames.Count})",
                 CatalogFilterKind.WiiU => $"Nintendo Wii U ({wiiuCount})",
                 CatalogFilterKind.WiiUeShop => $"Wii U eShop ({eshopCount})",
                 CatalogFilterKind.WiiUHomebrew => $"Wii U Homebrew ({hbCount})",
@@ -464,6 +467,7 @@ public sealed class CatalogView : Grid
 
         IEnumerable<SgwCatalogGame> filtered = _activeFilter switch
         {
+            CatalogFilterKind.All => allGames,
             CatalogFilterKind.WiiU => allGames.Where(g => g.Platform == StormPlatform.WiiU),
             CatalogFilterKind.WiiUeShop => allGames.Where(g => g.Platform == StormPlatform.WiiUeShop),
             CatalogFilterKind.WiiUHomebrew => allGames.Where(g => g.Platform == StormPlatform.WiiUHomebrew),
@@ -591,7 +595,7 @@ public sealed class CatalogView : Grid
         }
         if (game.HasRetroAchievements)
         {
-            badges.Children.Add(BentoRomCard.CreateTagBadge("RetroAchievements", Color.Parse("#F59E0B"), true));
+            badges.Children.Add(BentoRomCard.CreateTagBadge("RA", Color.Parse("#F59E0B"), true));
         }
         infoCol.Children.Add(badges);
 

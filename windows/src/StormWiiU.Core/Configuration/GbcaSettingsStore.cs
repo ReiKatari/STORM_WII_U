@@ -167,7 +167,7 @@ public sealed class GbcaAppSettings
     public bool ShowTranslateButton { get; set; } = false;
 
     // Badges & Covers
-    public bool ShowLibretroCovers { get; set; } = false;
+    public bool ShowLibretroCovers { get; set; } = true;
     public bool ShowRaCovers { get; set; } = false;
     public bool ShowPlatformBadge { get; set; } = true;
     public bool ShowRegionBadge { get; set; } = true;
@@ -544,5 +544,10 @@ public static class GbcaSettingsStore
         s.DefaultUpdateSource = string.Equals(s.DefaultUpdateSource, "github", StringComparison.OrdinalIgnoreCase)
             ? "github"
             : (string.Equals(s.DefaultUpdateSource, "ask", StringComparison.OrdinalIgnoreCase) ? "ask" : "storm");
+        if ((string.IsNullOrWhiteSpace(s.WiiUKeysPath) || !File.Exists(s.WiiUKeysPath)) &&
+            File.Exists(StormWiiUPaths.DefaultKeysFilePath))
+        {
+            s.WiiUKeysPath = StormWiiUPaths.DefaultKeysFilePath;
+        }
     }
 }

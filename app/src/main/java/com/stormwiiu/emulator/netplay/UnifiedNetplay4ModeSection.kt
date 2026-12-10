@@ -70,7 +70,7 @@ fun UnifiedNetplay4ModeSection(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    val relayClient = remember { StormInternetRelayClient(defaultEmulator = "NES") }
+    val relayClient = remember { StormInternetRelayClient(defaultEmulator = "WII_U") }
     DisposableEffect(Unit) {
         onDispose { relayClient.stopRelayLoop() }
     }

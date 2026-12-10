@@ -87,7 +87,7 @@ public sealed partial class GbcaRomLibrary
 
     public GbcaRomLibrary()
     {
-        _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("STORM-WIIU/1.0.2 (Windows)");
+        _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("STORM-WIIU/1.0.1 (Windows)");
         try
         {
             var initial = GbcaSettingsStore.Load();
@@ -926,8 +926,8 @@ public sealed partial class GbcaRomLibrary
 
     private static string RepoNameForKey(string sysKey) => sysKey switch
     {
-        "fds" => "Nintendo_-_Family_Computer_Disk_System",
-        _ => "Nintendo_-_Nintendo_Entertainment_System",
+        "wiiu" or "wiiu_eshop" or "wiiu_homebrew" => "Nintendo_-_Wii_U",
+        _ => "Nintendo_-_Wii_U",
     };
 
     private static string[] BuildLibretroImageUrls(string sysKey, string fileName, string folder = "Named_Boxarts")
@@ -936,9 +936,9 @@ public sealed partial class GbcaRomLibrary
         string encoded = Uri.EscapeDataString(fileName);
         return
         [
-            $"https://cdn.jsdelivr.net/gh/libretro-thumbnails/{repo}@master/{folder}/{encoded}",
-            $"https://fastly.jsdelivr.net/gh/libretro-thumbnails/{repo}@master/{folder}/{encoded}",
             $"https://raw.githubusercontent.com/libretro-thumbnails/{repo}/master/{folder}/{encoded}",
+            $"https://cdn.jsdelivr.net/gh/libretro-thumbnails/{repo}@master/{folder}/{encoded}",
+            $"https://fastly.jsdelivr.net/gh/libretro-thumbnails/{repo}@master/{folder}/{encoded}"
         ];
     }
 
@@ -1152,7 +1152,7 @@ public sealed partial class GbcaRomLibrary
                 [
                     Path.Combine(AppContext.BaseDirectory, "assets", "boxart_index", $"{sysKey}.txt"),
                     Path.Combine(AppContext.BaseDirectory, "boxart_index", $"{sysKey}.txt"),
-                    Path.Combine(StormWiiUPaths.CacheDirectory, $"gh_idx_{sysKey}_v2.txt"),
+                    Path.Combine(StormWiiUPaths.CacheDirectory, $"gh_idx_{sysKey}_v3.txt"),
                 ];
 
                 foreach (string path in bundledCandidates)
@@ -1199,7 +1199,7 @@ public sealed partial class GbcaRomLibrary
                     if (names.Count > 50)
                     {
                         Directory.CreateDirectory(StormWiiUPaths.CacheDirectory);
-                        string cacheFile = Path.Combine(StormWiiUPaths.CacheDirectory, $"gh_idx_{sysKey}_v2.txt");
+                        string cacheFile = Path.Combine(StormWiiUPaths.CacheDirectory, $"gh_idx_{sysKey}_v3.txt");
                         await File.WriteAllLinesAsync(cacheFile, names, ct).ConfigureAwait(false);
                         lines = names;
                         _indexCache[sysKey] = lines;

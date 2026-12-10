@@ -71,12 +71,22 @@ class SkinsAndOverlayLayoutAuditTest {
         fun pillBox(cx: Float, cy: Float, w: Float, h: Float): Rect =
             Rect(cx - w * 0.5f, cy - h * 0.5f, cx + w * 0.5f, cy + h * 0.5f)
 
+        if (profile.showLeftStick) {
+            out += "LSTICK" to circleBox(r.leftStickCenter.x, r.leftStickCenter.y, r.leftStickRadius)
+        }
         if (profile.showDpad) {
             out += "DPAD" to circleBox(r.dpadCenter.x, r.dpadCenter.y, r.dpadRadius)
+        }
+        if (profile.showRightStick) {
+            out += "RSTICK" to circleBox(r.rightStickCenter.x, r.rightStickCenter.y, r.rightStickRadius)
         }
         if (profile.showABButtons) {
             out += "A" to circleBox(r.btnACenter.x, r.btnACenter.y, r.btnARadius)
             out += "B" to circleBox(r.btnBCenter.x, r.btnBCenter.y, r.btnBRadius)
+            if (profile.showXYButtons) {
+                out += "X" to circleBox(r.btnXCenter.x, r.btnXCenter.y, r.btnXRadius)
+                out += "Y" to circleBox(r.btnYCenter.x, r.btnYCenter.y, r.btnYRadius)
+            }
         }
         if (profile.showTurboButtons) {
             out += "TA" to circleBox(r.turboACenter.x, r.turboACenter.y, r.turboARadius)
@@ -86,10 +96,22 @@ class SkinsAndOverlayLayoutAuditTest {
             out += "SELECT" to pillBox(r.selectCenter.x, r.selectCenter.y, r.selectW, r.selectH)
             out += "START" to pillBox(r.startCenter.x, r.startCenter.y, r.startW, r.startH)
         }
+        if (profile.showStickClicks) {
+            out += "L3" to circleBox(r.l3Center.x, r.l3Center.y, r.l3Radius)
+            out += "R3" to circleBox(r.r3Center.x, r.r3Center.y, r.r3Radius)
+        }
+        if (profile.showHomeTvButtons) {
+            out += "TV" to pillBox(r.tvCenter.x, r.tvCenter.y, r.tvW, r.tvH)
+            out += "HOME" to pillBox(r.homeCenter.x, r.homeCenter.y, r.homeW, r.homeH)
+        }
         val showPlatAct = profile.showPlatformActions || profile.showShoulders
         if (showPlatAct) {
             out += "L" to pillBox(r.shoulderLCenter.x, r.shoulderLCenter.y, r.shoulderLW, r.shoulderLH)
             out += "R" to pillBox(r.shoulderRCenter.x, r.shoulderRCenter.y, r.shoulderRW, r.shoulderRH)
+            if (profile.showZTriggers) {
+                out += "ZL" to pillBox(r.zlCenter.x, r.zlCenter.y, r.zlW, r.zlH)
+                out += "ZR" to pillBox(r.zrCenter.x, r.zrCenter.y, r.zrW, r.zrH)
+            }
         }
         if (profile.showMenuBtn) out += "MENU" to circleBox(r.menuCenter.x, r.menuCenter.y, r.menuRadius)
         if (profile.showRewindBtn) out += "REWIND" to circleBox(r.rewindCenter.x, r.rewindCenter.y, r.rewindRadius)

@@ -117,6 +117,12 @@ public class SingleScreenSessionView : Grid
     private uint _keyboardTurboMask;
     private uint _pointerOverlayTurboMask;
     private uint _hudShakeMask;
+    private float _overlayLx;
+    private float _overlayLy;
+    private float _overlayRx;
+    private float _overlayRy;
+    private OverlayHitboxKind _activeStickDrag = OverlayHitboxKind.Button;
+    private Rect _activeStickBounds;
     private int _activeSlot;
     private bool _isPointerDownOnOverlay;
 
@@ -979,7 +985,12 @@ public class SingleScreenSessionView : Grid
         var vp = _lastViewportRect.Width > 0
             ? _lastViewportRect
             : new Rect(_lcdViewport.Margin.Left, _lcdViewport.Margin.Top, _lcdViewport.Width, _lcdViewport.Height);
-        _overlayImage.Source = GbcaOverlayRenderer.RenderOverlayBitmap(w, h, vp, plat, prof, pressedMask, _pointerOverlayTurboMask, hideControlsDeck: !settings.ShowTouchControls);
+        _overlayImage.Source = GbcaOverlayRenderer.RenderOverlayBitmap(
+            w, h, vp, plat, prof, pressedMask, _pointerOverlayTurboMask,
+            hideControlsDeck: !settings.ShowTouchControls,
+            stickLx: _overlayLx, stickLy: _overlayLy,
+            stickRx: _overlayRx, stickRy: _overlayRy,
+            drcSwapped: StormWiiUUiState.Instance.Emulator.IsDrcSwappedOnTv);
     }
 
     private void OnOverlayPointerPressed(object? sender, PointerPressedEventArgs e)
@@ -988,6 +999,23 @@ public class SingleScreenSessionView : Grid
         _isPointerDownOnOverlay = true;
         e.Pointer.Capture(_overlayImage);
         Point pos = e.GetPosition(_overlayImage);
+        _activeStickDrag = OverlayHitboxKind.Button;
+        foreach (var hb in _hitboxes)
+        {
+            if (!hb.Bounds.Contains(pos)) continue;
+            if (hb.Kind == OverlayHitboxKind.TvSwap)
+            {
+                ToggleDrcSwap();
+                return;
+            }
+            if (hb.Kind is OverlayHitboxKind.LeftStick or OverlayHitboxKind.RightStick)
+            {
+                _activeStickDrag = hb.Kind;
+                _activeStickBounds = hb.Bounds;
+                UpdateStickDrag(pos);
+                return;
+            }
+        }
         UpdatePointerHit(pos);
         UpdateDrcViewportTouch(pos, pressed: true);
     }
@@ -997,9 +1025,36 @@ public class SingleScreenSessionView : Grid
         if (_isPointerDownOnOverlay)
         {
             Point pos = e.GetPosition(_overlayImage);
+            if (_activeStickDrag is OverlayHitboxKind.LeftStick or OverlayHitboxKind.RightStick)
+            {
+                UpdateStickDrag(pos);
+                return;
+            }
             UpdatePointerHit(pos);
             UpdateDrcViewportTouch(pos, pressed: true);
         }
+    }
+
+    private void UpdateStickDrag(Point pos)
+    {
+        float cx = (float)_activeStickBounds.Center.X;
+        float cy = (float)_activeStickBounds.Center.Y;
+        float maxR = (float)Math.Max(8.0, _activeStickBounds.Width * 0.44);
+        float dx = (float)pos.X - cx;
+        float dy = (float)pos.Y - cy;
+        float dist = MathF.Sqrt(dx * dx + dy * dy);
+        if (dist > maxR)
+        {
+            float s = maxR / dist;
+            dx *= s;
+            dy *= s;
+        }
+        float nx = Math.Clamp(dx / maxR, -1f, 1f);
+        float ny = Math.Clamp(-dy / maxR, -1f, 1f);
+        if (_activeStickDrag == OverlayHitboxKind.LeftStick) { _overlayLx = nx; _overlayLy = ny; }
+        else { _overlayRx = nx; _overlayRy = ny; }
+        StormWiiUUiState.Instance.Emulator.SetOverlaySticks(_overlayLx, _overlayLy, _overlayRx, _overlayRy);
+        RefreshOverlayBitmapOnly(_lastOverlayMask == uint.MaxValue ? 0 : _lastOverlayMask);
     }
 
     private void OnOverlayPointerReleased(object? sender, PointerReleasedEventArgs e)
@@ -1076,6 +1131,13 @@ public class SingleScreenSessionView : Grid
         _isPointerDownOnOverlay = false;
         _pointerOverlayMask = 0;
         _pointerOverlayTurboMask = 0;
+        if (_activeStickDrag is OverlayHitboxKind.LeftStick or OverlayHitboxKind.RightStick)
+        {
+            if (_activeStickDrag == OverlayHitboxKind.LeftStick) { _overlayLx = 0f; _overlayLy = 0f; }
+            else { _overlayRx = 0f; _overlayRy = 0f; }
+            StormWiiUUiState.Instance.Emulator.SetOverlaySticks(_overlayLx, _overlayLy, _overlayRx, _overlayRy);
+            _activeStickDrag = OverlayHitboxKind.Button;
+        }
         PushMasks();
         RefreshOverlayBitmapOnly(_lastOverlayMask == uint.MaxValue ? 0 : _lastOverlayMask);
     }

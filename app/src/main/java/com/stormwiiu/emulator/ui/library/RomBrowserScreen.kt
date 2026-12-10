@@ -1132,7 +1132,7 @@ private fun WatermelonLibraryHeader(
                                     fontWeight = FontWeight.Bold,
                                 ),
                             ) {
-                                append("NES")
+                                append("WII U")
                             }
                         },
                         fontFamily = SpaceGrotesk,

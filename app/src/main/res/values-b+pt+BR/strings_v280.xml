@@ -141,4 +141,8 @@
     <string name="key_y">Y</string>
     <string name="key_zl">ZL</string>
     <string name="key_zr">ZR</string>
+
+    <string name="sgw_tab_all">Todos</string>
+    <string name="wiiu_drc_on_tv">GamePad (DRC) ativo na tela principal</string>
+    <string name="wiiu_tv_primary">TV ativa na tela principal</string>
 </resources>

@@ -222,6 +222,7 @@ fun StormGamesWorldScreen(
                 }
             else -> {
                 val list = when (selectedTab) {
+                    SgwStoreTab.ALL -> snapshot.allMainGames
                     SgwStoreTab.WII_U -> snapshot.wiiUGames
                     SgwStoreTab.WII_U_ESHOP -> snapshot.wiiUeShopGames
                     SgwStoreTab.WII_U_HOMEBREW -> snapshot.wiiUHomebrewGames
@@ -486,6 +487,7 @@ fun StormGamesWorldScreen(
 
             // Platform & Section Segmented Tabs with Live Counts
             val tabs = listOf(
+                SgwStoreTab.ALL to "${stringResource(R.string.sgw_tab_all)} (${snapshot.allMainGames.size})",
                 SgwStoreTab.WII_U to "${stringResource(R.string.sgw_tab_wiiu)} (${snapshot.wiiUGames.size})",
                 SgwStoreTab.WII_U_ESHOP to "${stringResource(R.string.sgw_tab_wiiu_eshop)} (${snapshot.wiiUeShopGames.size})",
                 SgwStoreTab.WII_U_HOMEBREW to "${stringResource(R.string.sgw_tab_wiiu_homebrew)} (${snapshot.wiiUHomebrewGames.size})",

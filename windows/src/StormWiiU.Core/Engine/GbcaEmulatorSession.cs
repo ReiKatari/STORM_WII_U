@@ -54,6 +54,10 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
     private uint _overlayMask;
     private uint _keyboardTurboMask;
     private uint _overlayTurboMask;
+    private float _overlayLx;
+    private float _overlayLy;
+    private float _overlayRx;
+    private float _overlayRy;
     private int _turboRateHz = 15;
     private bool _xInputXyAsTurbo = true;
     private string _rsLeftAction = "Rewind";
@@ -191,6 +195,7 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
 
         lock (_coreLock)
         {
+            EnsureSystemPathsLocked(settings);
             NativeCoreBindings.storm_wii_u_set_config(_ctx, &cfg);
             NativeCoreBindings.storm_wii_u_set_upscale(_ctx, Math.Clamp(settings.ResolutionScale, 1, 4), (int)settings.UpscaleMode);
             NativeCoreBindings.storm_wii_u_set_performance(_ctx, effectiveOverclock, Math.Clamp(settings.FrameSkip, 0, 4));
@@ -232,6 +237,7 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
 
         lock (_coreLock)
         {
+            EnsureSystemPathsLocked(settings);
             NativeCoreBindings.storm_wii_u_ra_clear_all(_ctx);
             NativeCoreBindings.storm_wii_u_set_hardcore_mode(_ctx, 0);
 
@@ -319,6 +325,7 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
         if (_ctx == nint.Zero || romBytes.Length == 0) return false;
         lock (_coreLock)
         {
+            EnsureSystemPathsLocked(null);
             StormWiiUConfig cfg = default;
             NativeCoreBindings.storm_wii_u_get_default_config(&cfg);
             cfg.compiler_mode = (int)compilerMode;
@@ -340,6 +347,18 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
             RefreshVideoInfoLocked();
             return true;
         }
+    }
+
+    private void EnsureSystemPathsLocked(GbcaAppSettings? settings)
+    {
+        if (_ctx == nint.Zero || !NativeCoreBindings.IsAvailable) return;
+        StormWiiUPaths.EnsureDirectories();
+        string mlcPath = StormWiiUPaths.MlcDirectory;
+        string fontsDir = StormWiiUPaths.FontsDirectory;
+        string keysPath = (!string.IsNullOrWhiteSpace(settings?.WiiUKeysPath) && File.Exists(settings!.WiiUKeysPath))
+            ? settings.WiiUKeysPath
+            : (File.Exists(StormWiiUPaths.DefaultKeysFilePath) ? StormWiiUPaths.DefaultKeysFilePath : string.Empty);
+        NativeCoreBindings.storm_wii_u_set_system_paths(_ctx, mlcPath, keysPath, fontsDir);
     }
 
     public bool RunSingleFrameForTest(out int width, out int height)
@@ -432,6 +451,13 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
     public void SetOverlayMask(uint mask) => _overlayMask = mask;
     public void SetKeyboardTurboMask(uint mask) => _keyboardTurboMask = mask;
     public void SetOverlayTurboMask(uint mask) => _overlayTurboMask = mask;
+    public void SetOverlaySticks(float lx, float ly, float rx, float ry)
+    {
+        _overlayLx = Math.Clamp(lx, -1f, 1f);
+        _overlayLy = Math.Clamp(ly, -1f, 1f);
+        _overlayRx = Math.Clamp(rx, -1f, 1f);
+        _overlayRy = Math.Clamp(ry, -1f, 1f);
+    }
 
     public void SetFastForward(bool enabled, float multiplier = 3.0f)
     {
@@ -744,8 +770,10 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
 
             double frameStartMs = sw.Elapsed.TotalMilliseconds;
             var gp = _gamepad.PollFullState(_xInputXyAsTurbo);
-            float stickX = gp.LeftThumbX;
-            float stickY = gp.LeftThumbY;
+            float stickX = Math.Abs(_overlayLx) >= Math.Abs(gp.LeftThumbX) ? _overlayLx : gp.LeftThumbX;
+            float stickY = Math.Abs(_overlayLy) >= Math.Abs(gp.LeftThumbY) ? _overlayLy : gp.LeftThumbY;
+            float rightStickX = Math.Abs(_overlayRx) >= Math.Abs(gp.RightThumbX) ? _overlayRx : gp.RightThumbX;
+            float rightStickY = Math.Abs(_overlayRy) >= Math.Abs(gp.RightThumbY) ? _overlayRy : gp.RightThumbY;
 
             bool rsRewind = false;
             bool rsFf = false;
@@ -822,8 +850,8 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
                         combinedMask,
                         stickX,
                         stickY,
-                        gp.RightThumbX,
-                        gp.RightThumbY,
+                        rightStickX,
+                        rightStickY,
                         _touchXNorm,
                         _touchYNorm,
                         _touchDown ? 1 : 0,

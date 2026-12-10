@@ -1876,7 +1876,7 @@ private fun SettingsScreen(
                         summary = stringResource(R.string.about_sgw_sub),
                         onClick = {
                             runCatching {
-                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://stormgamesworld.ru/programs?repo=STORM_NEW")))
+                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://stormgamesworld.ru/programs?repo=STORM_WII_U")))
                             }
                         },
                     )

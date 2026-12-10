@@ -93,6 +93,10 @@ static void init_default_audio_cfg(StormWiiUAudioConfig& cfg) {
 }
 
 static void scale_rgba_bilinear_or_copy(const uint32_t* src, int sw, int sh, int dst_w, int dst_h, std::vector<uint32_t>& out) {
+    if (dst_w <= 0 || dst_h <= 0) {
+        out.clear();
+        return;
+    }
     out.resize(static_cast<size_t>(dst_w) * static_cast<size_t>(dst_h));
     if (!src || sw <= 0 || sh <= 0) {
         std::fill(out.begin(), out.end(), 0xFF000000u);
@@ -102,13 +106,46 @@ static void scale_rgba_bilinear_or_copy(const uint32_t* src, int sw, int sh, int
         std::memcpy(out.data(), src, out.size() * sizeof(uint32_t));
         return;
     }
+    if (sw == 1 && sh == 1) {
+        std::fill(out.begin(), out.end(), src[0]);
+        return;
+    }
+    const float scale_x = static_cast<float>(sw) / static_cast<float>(dst_w);
+    const float scale_y = static_cast<float>(sh) / static_cast<float>(dst_h);
     for (int y = 0; y < dst_h; ++y) {
-        const int sy = (y * sh) / dst_h;
-        const uint32_t* srow = src + static_cast<size_t>(sy) * static_cast<size_t>(sw);
+        const float fy = std::clamp((static_cast<float>(y) + 0.5f) * scale_y - 0.5f, 0.0f, static_cast<float>(sh - 1));
+        const int y0 = static_cast<int>(fy);
+        const int y1 = std::min(y0 + 1, sh - 1);
+        const float wy = fy - static_cast<float>(y0);
+        const int wy_i = static_cast<int>(wy * 256.0f + 0.5f);
+        const int iwy_i = 256 - wy_i;
+        const uint32_t* row0 = src + static_cast<size_t>(y0) * static_cast<size_t>(sw);
+        const uint32_t* row1 = src + static_cast<size_t>(y1) * static_cast<size_t>(sw);
         uint32_t* drow = out.data() + static_cast<size_t>(y) * static_cast<size_t>(dst_w);
         for (int x = 0; x < dst_w; ++x) {
-            const int sx = (x * sw) / dst_w;
-            drow[x] = srow[sx];
+            const float fx = std::clamp((static_cast<float>(x) + 0.5f) * scale_x - 0.5f, 0.0f, static_cast<float>(sw - 1));
+            const int x0 = static_cast<int>(fx);
+            const int x1 = std::min(x0 + 1, sw - 1);
+            const float wx = fx - static_cast<float>(x0);
+            const int wx_i = static_cast<int>(wx * 256.0f + 0.5f);
+            const int iwx_i = 256 - wx_i;
+
+            const uint32_t p00 = row0[x0];
+            const uint32_t p10 = row0[x1];
+            const uint32_t p01 = row1[x0];
+            const uint32_t p11 = row1[x1];
+
+            const int w00 = iwx_i * iwy_i;
+            const int w10 = wx_i * iwy_i;
+            const int w01 = iwx_i * wy_i;
+            const int w11 = wx_i * wy_i;
+
+            const uint32_t c0 = ((p00 & 0xFFu) * w00 + (p10 & 0xFFu) * w10 + (p01 & 0xFFu) * w01 + (p11 & 0xFFu) * w11 + 32768) >> 16;
+            const uint32_t c1 = (((p00 >> 8) & 0xFFu) * w00 + ((p10 >> 8) & 0xFFu) * w10 + ((p01 >> 8) & 0xFFu) * w01 + ((p11 >> 8) & 0xFFu) * w11 + 32768) >> 16;
+            const uint32_t c2 = (((p00 >> 16) & 0xFFu) * w00 + ((p10 >> 16) & 0xFFu) * w10 + ((p01 >> 16) & 0xFFu) * w01 + ((p11 >> 16) & 0xFFu) * w11 + 32768) >> 16;
+            const uint32_t c3 = (((p00 >> 24) & 0xFFu) * w00 + ((p10 >> 24) & 0xFFu) * w10 + ((p01 >> 24) & 0xFFu) * w01 + ((p11 >> 24) & 0xFFu) * w11 + 32768) >> 16;
+
+            drow[x] = (c3 << 24) | (c2 << 16) | (c1 << 8) | c0;
         }
     }
 }
@@ -284,10 +321,14 @@ public:
                       Latte::E_GX2SURFFMT format, uint32 width, uint32 height,
                       uint32 depth, uint32 pitch, uint32 mipLevels, uint32 swizzle,
                       Latte::E_HWTILEMODE tileMode, bool isDepth)
-        : LatteTexture(dim, physAddress, physMipAddress, format, width, height, depth, pitch, mipLevels, swizzle, tileMode, isDepth) {}
+        : LatteTexture(dim, physAddress, physMipAddress, format, width, height, depth, pitch, mipLevels, swizzle, tileMode, isDepth)
+        , pix_w(std::max(1, static_cast<int>(width)))
+        , pix_h(std::max(1, static_cast<int>(height))) {}
 
     void AllocateOnHost() override {
-        const size_t px = static_cast<size_t>(std::max(1, width)) * static_cast<size_t>(std::max(1, height));
+        pix_w = std::max(1, width);
+        pix_h = std::max(1, height);
+        const size_t px = static_cast<size_t>(pix_w) * static_cast<size_t>(pix_h);
         rgba_pixels.assign(px, 0xFF000000u);
     }
 
@@ -295,6 +336,8 @@ public:
         return new LatteTextureView(this, firstMip, mipCount, firstSlice, sliceCount, vdim, vfmt, true);
     }
 
+    int pix_w = 1;
+    int pix_h = 1;
     std::vector<uint32_t> rgba_pixels;
 };
 
@@ -337,12 +380,18 @@ public:
     RendererAPI GetType() override { return RendererAPI::Vulkan; }
 
     void Initialize() override {
-        Renderer::Initialize();
+        if (!initialized_) {
+            Renderer::Initialize();
+            initialized_ = true;
+        }
         g_isGPUInitFinished = true;
     }
 
     void Shutdown() override {
-        Renderer::Shutdown();
+        if (initialized_) {
+            Renderer::Shutdown();
+            initialized_ = false;
+        }
     }
 
     bool IsPadWindowActive() override { return WindowSystem::IsPadWindowOpen(); }
@@ -373,14 +422,25 @@ public:
         if (!texView || !texView->baseTexture) return;
         auto* st = static_cast<StormLatteTexture*>(texView->baseTexture);
         if (st->rgba_pixels.empty()) return;
-        publish_frame(st->rgba_pixels.data(), st->width, st->height, padView);
+        const int fw = st->pix_w > 0 ? st->pix_w : std::max(1, st->width);
+        const int fh = st->pix_h > 0 ? st->pix_h : std::max(1, st->height);
+        if (st->rgba_pixels.size() < static_cast<size_t>(fw) * static_cast<size_t>(fh)) return;
+        publish_frame(st->rgba_pixels.data(), fw, fh, padView);
     }
 
     bool BeginFrame(bool /*mainWindow*/) override { return true; }
     void Flush(bool /*waitIdle*/) override {}
     void NotifyLatteCommandProcessorIdle() override {}
+    bool ImguiBegin(bool /*mainWindow*/) override { return false; }
     void ImguiEnd() override {}
-    ImTextureID GenerateTexture(const std::vector<uint8>& /*data*/, const Vector2i& /*size*/) override { return nullptr; }
+    ImTextureID GenerateTexture(const std::vector<uint8>& data, const Vector2i& size) override {
+        if (size.x > 0 && size.y > 0 &&
+            ((size.x == 1280 && size.y == 720) || (size.x == 854 && size.y == 480)) &&
+            data.size() >= static_cast<size_t>(size.x) * static_cast<size_t>(size.y) * 4u) {
+            publish_frame(reinterpret_cast<const uint32_t*>(data.data()), size.x, size.y, size.x == 854);
+        }
+        return nullptr;
+    }
     void DeleteTexture(ImTextureID /*id*/) override {}
     void DeleteFontTextures() override {}
     void AppendOverlayDebugInfo() override {}
@@ -412,12 +472,19 @@ public:
         const int h = std::max(1, height);
         const size_t n = static_cast<size_t>(w) * static_cast<size_t>(h);
         if (st->rgba_pixels.size() != n) st->rgba_pixels.resize(n);
+        st->pix_w = w;
+        st->pix_h = h;
         std::memcpy(st->rgba_pixels.data(), pixelData, n * sizeof(uint32_t));
     }
 
     void texture_clearColorSlice(LatteTexture* hostTexture, sint32 /*sliceIndex*/, sint32 mipIndex, float r, float g, float b, float a) override {
         if (!hostTexture || mipIndex != 0) return;
         auto* st = static_cast<StormLatteTexture*>(hostTexture);
+        if (st->rgba_pixels.empty()) {
+            st->pix_w = std::max(1, st->width);
+            st->pix_h = std::max(1, st->height);
+            st->rgba_pixels.resize(static_cast<size_t>(st->pix_w) * static_cast<size_t>(st->pix_h));
+        }
         auto clamp_u8 = [](float v) -> uint32_t {
             int iv = static_cast<int>(std::clamp(v, 0.0f, 1.0f) * 255.0f + 0.5f);
             return static_cast<uint32_t>(std::clamp(iv, 0, 255));
@@ -439,7 +506,9 @@ public:
         if (!src || !dst) return;
         auto* s = static_cast<StormLatteTexture*>(src);
         auto* d = static_cast<StormLatteTexture*>(dst);
-        if (s->rgba_pixels.size() == d->rgba_pixels.size()) {
+        if (!s->rgba_pixels.empty()) {
+            d->pix_w = s->pix_w;
+            d->pix_h = s->pix_h;
             d->rgba_pixels = s->rgba_pixels;
         }
     }
@@ -452,7 +521,9 @@ public:
         if (!sourceTexture || !destinationTexture) return;
         auto* s = static_cast<StormLatteTexture*>(sourceTexture);
         auto* d = static_cast<StormLatteTexture*>(destinationTexture);
-        if (s->rgba_pixels.size() == d->rgba_pixels.size()) {
+        if (!s->rgba_pixels.empty()) {
+            d->pix_w = s->pix_w;
+            d->pix_h = s->pix_h;
             d->rgba_pixels = s->rgba_pixels;
         }
     }
@@ -492,6 +563,8 @@ public:
     void occlusionQuery_updateState() override {}
 
 private:
+    bool initialized_ = false;
+
     static void publish_frame(const uint32_t* rgba, int w, int h, bool is_drc) {
         std::lock_guard<std::mutex> lk(g_bridge.mu);
         if (is_drc) {
@@ -654,7 +727,7 @@ static int detect_wiiu_format_by_bytes_and_name(const uint8_t* data, size_t size
     return 0;
 }
 
-static void fill_rom_info_from_format(StormWiiURomInfo& info, int fmt_type, const std::string& title, const uint8_t* data, size_t size) {
+static void fill_rom_info_from_format(StormWiiURomInfo& info, int fmt_type, const std::string& title, const uint8_t* crc_data, size_t crc_size, uint64_t full_rom_size) {
     std::memset(&info, 0, sizeof(info));
     info.format_type = fmt_type;
     info.platform = (fmt_type == 3) ? STORM_PLATFORM_WII_U_ESHOP
@@ -664,9 +737,9 @@ static void fill_rom_info_from_format(StormWiiURomInfo& info, int fmt_type, cons
     std::snprintf(info.game_code, sizeof(info.game_code), "WUP-STORM");
     std::snprintf(info.maker, sizeof(info.maker), "0001");
     std::snprintf(info.region, sizeof(info.region), "USA/EUR/JPN");
-    info.crc32 = (data && size > 0) ? storm::calc_crc32(data, std::min<size_t>(size, 1024u * 1024u)) : 0u;
+    info.crc32 = (crc_data && crc_size > 0) ? storm::calc_crc32(crc_data, std::min<size_t>(crc_size, 1024u * 1024u)) : 0u;
     std::snprintf(info.md5, sizeof(info.md5), "%08x000000000000000000000000", info.crc32);
-    info.rom_size = static_cast<uint32_t>(std::min<size_t>(size, UINT32_MAX));
+    info.rom_size = static_cast<uint32_t>(std::min<uint64_t>(full_rom_size, UINT32_MAX));
     info.hw_flags = STORM_HW_BATTERY | STORM_HW_GAMEPAD_DRC | STORM_HW_GYRO_ACCEL | STORM_HW_TOUCHSCREEN;
     std::snprintf(info.active_core, sizeof(info.active_core), "%s", STORM_CORE_BRAND_NAME);
 }
@@ -703,6 +776,8 @@ struct StormWiiUContext {
 
     bool rom_loaded = false;
     bool cemu_title_running = false;
+    bool has_real_tv_frame = false;
+    bool has_real_drc_frame = false;
     std::string rom_path;
 
     int tv_w = static_cast<int>(kDefaultTvWidth);
@@ -863,14 +938,27 @@ STORM_WII_U_API void storm_wii_u_reset(StormWiiUContext* ctx) {
     ctx->vpp.reset();
     ctx->rewind_buf.reset();
     ctx->frame_counter = 0;
+    ctx->has_real_tv_frame = false;
+    ctx->has_real_drc_frame = false;
 }
 
 STORM_WII_U_API int storm_wii_u_set_config(StormWiiUContext* ctx, const StormWiiUConfig* cfg) {
     if (!ctx || !cfg) return -1;
     std::lock_guard<std::recursive_mutex> lk(ctx->core_mutex);
     ctx->cfg = *cfg;
-    ctx->tv_w = (cfg->tv_resolution_mode == 1) ? 1920 : 1280;
-    ctx->tv_h = (cfg->tv_resolution_mode == 1) ? 1080 : 720;
+    const int new_tv_w = (cfg->tv_resolution_mode == 2) ? 2560 : (cfg->tv_resolution_mode == 1) ? 1920 : 1280;
+    const int new_tv_h = (cfg->tv_resolution_mode == 2) ? 1440 : (cfg->tv_resolution_mode == 1) ? 1080 : 720;
+    if (new_tv_w != ctx->tv_w || new_tv_h != ctx->tv_h) {
+        if (!ctx->tv_rgba.empty() && ctx->tv_rgba.size() == static_cast<size_t>(ctx->tv_w) * static_cast<size_t>(ctx->tv_h)) {
+            std::vector<uint32_t> resized;
+            scale_rgba_bilinear_or_copy(ctx->tv_rgba.data(), ctx->tv_w, ctx->tv_h, new_tv_w, new_tv_h, resized);
+            ctx->tv_rgba.swap(resized);
+        } else {
+            ctx->tv_rgba.assign(static_cast<size_t>(new_tv_w) * static_cast<size_t>(new_tv_h), 0xFF0A1424u);
+        }
+        ctx->tv_w = new_tv_w;
+        ctx->tv_h = new_tv_h;
+    }
     g_bridge.target_tv_w.store(ctx->tv_w);
     g_bridge.target_tv_h.store(ctx->tv_h);
 
@@ -931,6 +1019,29 @@ STORM_WII_U_API int storm_wii_u_set_system_paths(StormWiiUContext* ctx, const ch
     }
     if (fonts_dir && fonts_dir[0]) {
         std::snprintf(ctx->cfg.fonts_dir, sizeof(ctx->cfg.fonts_dir), "%s", fonts_dir);
+        std::error_code ec;
+        fs::path froot(fonts_dir);
+        fs::path dst_shared = ActiveSettings::GetDataPath("resources/sharedFonts");
+        if (!dst_shared.empty()) {
+            fs::create_directories(dst_shared, ec);
+            static constexpr const char* kFontFiles[] = {
+                "CafeCn.ttf", "CafeKr.ttf", "CafeStd.ttf", "CafeTw.ttf"
+            };
+            for (const char* fname : kFontFiles) {
+                const fs::path dst = dst_shared / fname;
+                const fs::path candidates[] = {
+                    froot / fname,
+                    froot / "sharedFonts" / fname,
+                    froot / "resources" / "sharedFonts" / fname,
+                };
+                for (const fs::path& src : candidates) {
+                    if (fs::exists(src, ec) && src != dst) {
+                        fs::copy_file(src, dst, fs::copy_options::overwrite_existing, ec);
+                        break;
+                    }
+                }
+            }
+        }
     }
     return 0;
 }
@@ -942,26 +1053,34 @@ STORM_WII_U_API int storm_wii_u_inspect_rom_file(const char* rom_path, StormWiiU
     std::error_code ec;
     if (!fs::exists(p, ec)) return -1;
 
-    uint8_t hdr[64]{};
-    size_t hdr_read = 0;
     uint64_t fsize = fs::file_size(p, ec);
+    if (ec) fsize = 0;
+
+    static constexpr size_t kInspectReadCap = 65536u;
+    const size_t to_read = (fsize > 0) ? static_cast<size_t>(std::min<uint64_t>(fsize, kInspectReadCap)) : kInspectReadCap;
+    std::vector<uint8_t> buf(to_read, 0);
+    size_t bytes_read = 0;
+#ifdef _WIN32
+    if (FILE* fp = _wfopen(p.wstring().c_str(), L"rb")) {
+#else
     if (FILE* fp = std::fopen(rom_path, "rb")) {
-        hdr_read = std::fread(hdr, 1, sizeof(hdr), fp);
+#endif
+        bytes_read = std::fread(buf.data(), 1, buf.size(), fp);
         std::fclose(fp);
     }
 
     TitleInfo tinfo{p};
-    int fmt = detect_wiiu_format_by_bytes_and_name(hdr, hdr_read, rom_path);
+    int fmt = detect_wiiu_format_by_bytes_and_name(buf.data(), bytes_read, rom_path);
     if (tinfo.IsValid()) {
         std::string name = tinfo.GetMetaTitleName();
         if (name.empty()) name = extract_stem(rom_path);
-        fill_rom_info_from_format(*out_info, fmt != 0 ? fmt : 1, name, hdr, static_cast<size_t>(fsize));
+        fill_rom_info_from_format(*out_info, fmt != 0 ? fmt : 1, name, buf.data(), bytes_read, fsize);
         out_info->title_id = tinfo.GetAppTitleId();
         out_info->title_version = static_cast<int>(tinfo.GetAppTitleVersion());
         return 0;
     }
     if (fmt != 0) {
-        fill_rom_info_from_format(*out_info, fmt, extract_stem(rom_path), hdr, static_cast<size_t>(fsize));
+        fill_rom_info_from_format(*out_info, fmt, extract_stem(rom_path), buf.data(), bytes_read, fsize);
         return 0;
     }
     return -1;
@@ -972,7 +1091,7 @@ STORM_WII_U_API int storm_wii_u_inspect_rom_buffer(const void* data, size_t size
     const auto* bytes = static_cast<const uint8_t*>(data);
     int fmt = detect_wiiu_format_by_bytes_and_name(bytes, size, virtual_name);
     if (fmt == 0) return -1;
-    fill_rom_info_from_format(*out_info, fmt, extract_stem(virtual_name), bytes, size);
+    fill_rom_info_from_format(*out_info, fmt, extract_stem(virtual_name), bytes, size, static_cast<uint64_t>(size));
     return 0;
 }
 
@@ -984,6 +1103,11 @@ STORM_WII_U_API int storm_wii_u_load_rom_file(StormWiiUContext* ctx, const char*
 
     if (storm_wii_u_inspect_rom_file(rom_path, &ctx->rom_info) != 0) {
         return -1;
+    }
+
+    // LatteThread_Exit destroys g_renderer on title shutdown; recreate capture renderer before launch.
+    if (!g_renderer) {
+        g_renderer = std::make_unique<StormCaptureRenderer>();
     }
 
     fs::path p(rom_path);
@@ -1011,6 +1135,8 @@ STORM_WII_U_API int storm_wii_u_load_rom_file(StormWiiUContext* ctx, const char*
     ctx->rom_path = rom_path;
     ctx->rom_loaded = true;
     ctx->cemu_title_running = launched_real;
+    ctx->has_real_tv_frame = false;
+    ctx->has_real_drc_frame = false;
     ctx->compiler.reset_session_stats();
     return 0;
 }
@@ -1038,6 +1164,8 @@ STORM_WII_U_API void storm_wii_u_unload_rom(StormWiiUContext* ctx) {
         CafeSystem::ShutdownTitle();
     }
     ctx->cemu_title_running = false;
+    ctx->has_real_tv_frame = false;
+    ctx->has_real_drc_frame = false;
     ctx->rom_loaded = false;
     ctx->rom_path.clear();
     std::memset(&ctx->rom_info, 0, sizeof(ctx->rom_info));
@@ -1132,14 +1260,16 @@ STORM_WII_U_API int storm_wii_u_run_frame(StormWiiUContext* ctx) {
         ctx->tv_w = tv_slot->width;
         ctx->tv_h = tv_slot->height;
         ctx->tv_rgba = tv_slot->rgba;
-    } else {
+        ctx->has_real_tv_frame = true;
+    } else if (!ctx->has_real_tv_frame) {
         render_idle_status_pattern(ctx->tv_rgba, ctx->tv_w, ctx->tv_h, ctx->frame_counter, false, ctx->keys_mask);
     }
 
     VideoSlot* drc_slot = nullptr;
     if (ctx->drc_triple.try_acquire_read(&drc_slot) && drc_slot && !drc_slot->rgba.empty()) {
         ctx->drc_rgba = drc_slot->rgba;
-    } else {
+        ctx->has_real_drc_frame = true;
+    } else if (!ctx->has_real_drc_frame) {
         render_idle_status_pattern(ctx->drc_rgba, static_cast<int>(kDrcWidth), static_cast<int>(kDrcHeight), ctx->frame_counter, true, ctx->keys_mask);
         if (ctx->drc_host.hasClient()) {
             ctx->drc_host.sendFrame(ctx->drc_rgba.data(), false, (ctx->frame_counter % 60u) == 0u);

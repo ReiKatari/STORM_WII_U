@@ -141,4 +141,8 @@
     <string name="key_y">Y</string>
     <string name="key_zl">ZL</string>
     <string name="key_zr">ZR</string>
+
+    <string name="sgw_tab_all">सभी</string>
+    <string name="wiiu_drc_on_tv">मुख्य स्क्रीन पर GamePad (DRC) सक्रिय</string>
+    <string name="wiiu_tv_primary">मुख्य स्क्रीन पर टीवी सक्रिय</string>
 </resources>

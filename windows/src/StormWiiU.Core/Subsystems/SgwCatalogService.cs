@@ -189,7 +189,7 @@ public sealed class SgwCatalogService
     public const string PrimaryHost = "https://stormgamesworld.ru";
     public const string SgwHostname = "stormgamesworld.ru";
     public const string SgwFallbackIp = "87.255.6.63";
-    public const string UserAgentHeader = "STORM-WIIU/1.0.0 (Windows)";
+    public const string UserAgentHeader = "STORM-WIIU/1.0.1 (Windows)";
     public const int FallbackWiiUPlatformId = 0;
 
     private static readonly TimeSpan s_cacheTtl = TimeSpan.FromMinutes(15);
@@ -1874,6 +1874,14 @@ public sealed class SgwCatalogService
         {
             if (ct.IsCancellationRequested) break;
             if (await TryDownloadCatalogCoverAsync(url, localPath, ct).ConfigureAwait(false))
+            {
+                return localPath;
+            }
+        }
+
+        if (coverConflicts && !string.IsNullOrWhiteSpace(game.CoverUrl))
+        {
+            if (await TryDownloadCatalogCoverAsync(game.CoverUrl, localPath, ct).ConfigureAwait(false))
             {
                 return localPath;
             }

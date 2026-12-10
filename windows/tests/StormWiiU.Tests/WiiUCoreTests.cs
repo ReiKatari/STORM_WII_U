@@ -56,7 +56,7 @@ public sealed unsafe class WiiUCoreTests
         Assert.Equal(StormFsr31Tier.SuperQuality, cfg.Fsr31QualityTier);
         Assert.Equal(StormWiiUDisplayMode.TvOnly, cfg.DisplayMode);
         Assert.True(cfg.AsyncShaderCompile);
-        Assert.Equal("1.0.0", GbcaLoc.AppVersion);
+        Assert.Equal("1.0.1", GbcaLoc.AppVersion);
     }
 
     [Fact]

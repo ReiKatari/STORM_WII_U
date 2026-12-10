@@ -41,7 +41,7 @@ import java.util.concurrent.TimeUnit
  */
 object BoxArtRepository {
     private const val TAG = "BoxArtRepository"
-    private const val USER_AGENT = "STORM-WIIU/1.0.0 (Android)"
+    private const val USER_AGENT = "STORM-WIIU/1.0.1 (Android)"
     private const val FUZZY_MATCH_THRESHOLD = 0.58
 
     private const val REPO_WII_U = "Nintendo_-_Wii_U"
@@ -103,10 +103,10 @@ object BoxArtRepository {
         val libretroDir = encodePathSegment(repo.replace('_', ' '))
         val encoded = encodePathSegment(fileName)
         return listOf(
+            "https://raw.githubusercontent.com/libretro-thumbnails/$repo/master/$folder/$encoded",
+            "https://thumbnails.libretro.com/$libretroDir/$folder/$encoded",
             "https://cdn.jsdelivr.net/gh/libretro-thumbnails/$repo@master/$folder/$encoded",
             "https://fastly.jsdelivr.net/gh/libretro-thumbnails/$repo@master/$folder/$encoded",
-            "https://thumbnails.libretro.com/$libretroDir/$folder/$encoded",
-            "https://raw.githubusercontent.com/libretro-thumbnails/$repo/master/$folder/$encoded",
         )
     }
 
@@ -408,8 +408,30 @@ object BoxArtRepository {
             }
         }
 
+        val sgwMatchUrl = findSgwCoverUrlForRom(rom)
+        if (!sgwMatchUrl.isNullOrBlank()) {
+            val saved = downloadImageToFile(sgwMatchUrl, outFile, httpClientOverride = SgwApiClient.imageHttpClient)
+            if (saved != null) return saved
+        }
+
         failedLibretro[key] = System.currentTimeMillis()
         return null
+    }
+
+    private fun findSgwCoverUrlForRom(rom: RomEntry): String? {
+        val snap = com.stormwiiu.emulator.sgw.SgwCatalogRepository.snapshot.value
+        val candidates = listOf(rom.displayTitle, rom.internalTitle, rom.fileName.substringBeforeLast('.'))
+            .map { normalize(it) }
+            .filter { it.isNotBlank() }
+        if (candidates.isEmpty()) return null
+        val match = snap.allMainGames.firstOrNull { g ->
+            val cu = g.coverUrl?.trim()
+            if (cu.isNullOrBlank()) return@firstOrNull false
+            val gt = normalize(g.title)
+            val gc = g.codeName?.let { normalize(it) } ?: ""
+            candidates.any { c -> c == gt || (gc.isNotBlank() && c == gc) }
+        } ?: return null
+        return match.coverUrl?.trim()?.takeIf { it.isNotBlank() }
     }
 
     private suspend fun fetchRaBoxArt(

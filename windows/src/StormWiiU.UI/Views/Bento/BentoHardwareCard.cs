@@ -61,9 +61,9 @@ public class BentoHardwareCard : AuroraGlassCard
 
         var grid = new UniformGrid { Columns = 2, Rows = 2 };
         grid.Children.Add(CreateStat(GbcaLoc.T("BentoCompilerPrefix"), out _coreVal, "#10B981"));
-        grid.Children.Add(CreateStat("NES:", out _gbSkinVal, "#DC2626"));
-        grid.Children.Add(CreateStat("Famicom:", out _gbcSkinVal, "#B91C1C"));
-        grid.Children.Add(CreateStat("FDS:", out _gbaSkinVal, "#D97706"));
+        grid.Children.Add(CreateStat("Wii U:", out _gbSkinVal, "#009AC7"));
+        grid.Children.Add(CreateStat("eShop:", out _gbcSkinVal, "#2563EB"));
+        grid.Children.Add(CreateStat("Homebrew:", out _gbaSkinVal, "#059669"));
         stack.Children.Add(grid);
 
         var skinsBtn = new AuroraVolumetricButton { Height = 32, HorizontalAlignment = HorizontalAlignment.Stretch, Padding = new Thickness(8, 2) };

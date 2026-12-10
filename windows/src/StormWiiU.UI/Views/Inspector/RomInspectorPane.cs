@@ -405,7 +405,7 @@ public class RomInspectorPane : Border
         }
         if (s.ShowRaBadge)
         {
-            _badgesRow.Children.Add(BentoRomCard.CreateTagBadge("RetroAchievements", Color.Parse("#F59E0B"), true));
+            _badgesRow.Children.Add(BentoRomCard.CreateTagBadge("RA", Color.Parse("#F59E0B"), true));
         }
         _badgesRow.IsVisible = _badgesRow.Children.Count > 0;
 

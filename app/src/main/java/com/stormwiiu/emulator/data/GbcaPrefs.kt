@@ -132,21 +132,23 @@ object GbcaPrefs {
             }
             prefs.edit().putString("core_config_json", json.encodeToString(loaded)).apply()
         }
-        if (!prefs.getBoolean("bios_wiiu_seeded_v1", false)) {
-            val biosDir = bundledBiosDir(appCtx)
-            val keysFile = java.io.File(biosDir, "keys.txt")
+        val bundledKeys = java.io.File(bundledBiosDir(appCtx), "keys.txt")
+        if (!prefs.getBoolean("bios_wiiu_seeded_v1", false) ||
+            (loaded.wiiUKeysPath.isBlank() || !java.io.File(loaded.wiiUKeysPath).isFile)) {
             val nextKeysPath = if (loaded.wiiUKeysPath.isNotBlank() && java.io.File(loaded.wiiUKeysPath).isFile) {
                 loaded.wiiUKeysPath
-            } else if (keysFile.isFile) {
-                keysFile.absolutePath
+            } else if (bundledKeys.isFile) {
+                bundledKeys.absolutePath
             } else {
                 loaded.wiiUKeysPath
             }
-            loaded = loaded.copy(wiiUKeysPath = nextKeysPath)
-            prefs.edit()
-                .putString("core_config_json", json.encodeToString(loaded))
-                .putBoolean("bios_wiiu_seeded_v1", true)
-                .apply()
+            if (nextKeysPath != loaded.wiiUKeysPath || !prefs.getBoolean("bios_wiiu_seeded_v1", false)) {
+                loaded = loaded.copy(wiiUKeysPath = nextKeysPath)
+                prefs.edit()
+                    .putString("core_config_json", json.encodeToString(loaded))
+                    .putBoolean("bios_wiiu_seeded_v1", true)
+                    .apply()
+            }
         }
         if (prefs.getInt("ui_badge_defaults_version", 0) < 1) {
             loaded = loaded.copy(
@@ -158,6 +160,13 @@ object GbcaPrefs {
             prefs.edit()
                 .putString("core_config_json", json.encodeToString(loaded))
                 .putInt("ui_badge_defaults_version", 1)
+                .apply()
+        }
+        if (prefs.getInt("ui_cover_defaults_version", 0) < 1) {
+            loaded = loaded.copy(showLibretroCovers = true)
+            prefs.edit()
+                .putString("core_config_json", json.encodeToString(loaded))
+                .putInt("ui_cover_defaults_version", 1)
                 .apply()
         }
         coreConfigState.value = loaded

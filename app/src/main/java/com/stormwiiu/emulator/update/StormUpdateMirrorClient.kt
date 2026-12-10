@@ -79,7 +79,7 @@ private data class MirrorFetchOutcome(
 object StormUpdateMirrorClient {
     private const val GITHUB_API = "https://api.github.com/repos/ReiKatari/STORM_WII_U/releases"
     private const val GITHUB_RELEASES_HTML = "https://github.com/ReiKatari/STORM_WII_U/releases"
-    private const val SGW_API = "https://stormgamesworld.ru/api/programs/releases?repo=STORM_NEW"
+    private const val SGW_API = "https://stormgamesworld.ru/api/programs/releases?repo=STORM_WII_U"
     private val USER_AGENT: String
         get() = "STORM-WIIU-Updater/${BuildConfig.VERSION_NAME.trim().removePrefix("v").removePrefix("V")}"
 
@@ -276,7 +276,7 @@ object StormUpdateMirrorClient {
                             title = optCleanString(rel, "title").ifBlank { "STORM WII U $ver" },
                             changelogMd = optCleanString(rel, "notes"),
                             publishedAt = published,
-                            releasePageUrl = "https://stormgamesworld.ru/programs?repo=STORM_NEW&tag=$ver",
+                            releasePageUrl = "https://stormgamesworld.ru/programs?repo=STORM_WII_U&tag=$ver",
                             sourceLabel = "STORM GAMES WORLD",
                             apkAsset = apk,
                         )

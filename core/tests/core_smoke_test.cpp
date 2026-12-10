@@ -8,6 +8,8 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <filesystem>
+#include <fstream>
 #include <thread>
 #include <vector>
 
@@ -328,11 +330,72 @@ static bool test_drc_bridge_loopback() {
     return true;
 }
 
+static bool test_large_rom_file_inspection_regression() {
+    namespace fs = std::filesystem;
+    const fs::path temp_path = fs::temp_directory_path() / "storm_wii_u_regression_5mb.rpx";
+    constexpr size_t kLargeSize = 6u * 1024u * 1024u; // 6 MB > 1 MB CRC cap and >> 64 B header
+    {
+        std::vector<uint8_t> chunk(65536u, 0x5Au);
+        std::ofstream out(temp_path, std::ios::binary | std::ios::trunc);
+        if (!out) {
+            std::printf("[FAIL] could not create temp >5MB RPX at %s\n", temp_path.string().c_str());
+            return false;
+        }
+        uint8_t hdr[8] = { 0x7F, 'E', 'L', 'F', 1, 2, 1, 0 };
+        std::memcpy(chunk.data(), hdr, sizeof(hdr));
+        size_t remaining = kLargeSize;
+        while (remaining > 0) {
+            const size_t w = remaining < chunk.size() ? remaining : chunk.size();
+            out.write(reinterpret_cast<const char*>(chunk.data()), static_cast<std::streamsize>(w));
+            std::fill(chunk.begin(), chunk.begin() + 8, 0xA5u);
+            remaining -= w;
+        }
+    }
+
+    StormWiiURomInfo info{};
+    const std::string pstr = temp_path.string();
+    const int rc = storm_wii_u_inspect_rom_file(pstr.c_str(), &info);
+    std::error_code ec;
+    fs::remove(temp_path, ec);
+
+    if (rc != 0 || info.rom_size != kLargeSize || info.crc32 == 0u ||
+        info.platform != STORM_PLATFORM_WII_U_HOMEBREW || info.format_type != 5) {
+        std::printf("[FAIL] large >5MB ROM file inspection regression failed (rc=%d size=%u crc=%08x fmt=%d)\n",
+                    rc, info.rom_size, info.crc32, info.format_type);
+        return false;
+    }
+
+    // Verify invalid/missing paths fail cleanly without crash
+    if (storm_wii_u_inspect_rom_file("", &info) == 0 ||
+        storm_wii_u_inspect_rom_file("Z:\\__nonexistent_storm_wii_u_title__.wuhb", &info) == 0) {
+        std::printf("[FAIL] invalid ROM path should fail cleanly\n");
+        return false;
+    }
+
+    // Verify 1440p config scaling works
+    StormWiiUContext* ctx = storm_wii_u_create();
+    StormWiiUConfig cfg{};
+    storm_wii_u_get_default_config(&cfg);
+    cfg.tv_resolution_mode = 2; // 2560x1440
+    storm_wii_u_set_config(ctx, &cfg);
+    int w = 0, h = 0; float fps = 0.0f;
+    storm_wii_u_get_video_info(ctx, &w, &h, &fps);
+    storm_wii_u_destroy(ctx);
+    if (w != 2560 || h != 1440) {
+        std::printf("[FAIL] 1440p TV config expected 2560x1440, got %dx%d\n", w, h);
+        return false;
+    }
+
+    std::printf("[PASS] Large >5MB ROM Inspection OOB Regression + 1440p Scaling\n");
+    return true;
+}
+
 } // namespace
 
 int main() {
     bool ok = true;
     ok &= test_cemu_core_and_formats();
+    ok &= test_large_rom_file_inspection_regression();
     ok &= test_simd_triple_buffer_and_netplay();
     ok &= test_drc_bridge_loopback();
     if (ok) {
