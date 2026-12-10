@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Storm.AuroraFluid.Kit/Storm.AuroraFluid.Kit.csproj" />
+    <Project Path="src/StormWiiU.Core/StormWiiU.Core.csproj" />
+    <Project Path="src/StormWiiU.UI/StormWiiU.UI.csproj" />
+    <Project Path="src/StormWiiU.Desktop/StormWiiU.Desktop.csproj" />
+  </Folder>
+  <Folder Name="/installer/">
+    <Project Path="installer/StormWiiU.Installer.csproj" />
+  </Folder>
+</Solution>

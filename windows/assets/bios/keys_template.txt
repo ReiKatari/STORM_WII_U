@@ -1,0 +1,3 @@
+# Wii U keys.txt template for Cemu
+# Format: <32-hex key> # Title Name
+# Common Key (required for WUD/WUX): D7B00402659BA2ABD2CB0DB27FA2B656
