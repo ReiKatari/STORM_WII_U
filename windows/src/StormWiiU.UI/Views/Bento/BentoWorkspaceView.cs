@@ -82,8 +82,8 @@ public class BentoWorkspaceView : Grid
         _chipsPanel = new WrapPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
         AddChip(WorkspaceFilterKind.All, AuroraIconKind.FilterFunnel, GbcaLoc.T("FilterAll"), Color.Parse("#38BDF8"));
         AddChip(WorkspaceFilterKind.WiiU, AuroraIconKind.RomCartridge, "Wii U", Color.Parse("#009AC7"));
-        AddChip(WorkspaceFilterKind.WiiUeShop, AuroraIconKind.RomCartridge, "Wii U eShop", Color.Parse("#2563EB"));
-        AddChip(WorkspaceFilterKind.WiiUHomebrew, AuroraIconKind.ShaderPrism, "Wii U Homebrew", Color.Parse("#059669"));
+        AddChip(WorkspaceFilterKind.WiiUeShop, AuroraIconKind.RomCartridge, "Nintendo Wii U (Shop)", Color.Parse("#2563EB"));
+        AddChip(WorkspaceFilterKind.WiiUHomebrew, AuroraIconKind.ShaderPrism, "Nintendo Wii U (Homebrew)", Color.Parse("#059669"));
         AddChip(WorkspaceFilterKind.Favorites, AuroraIconKind.StarFavorite, GbcaLoc.T("FilterFavorites"), Color.Parse("#EF4444"));
         AddChip(WorkspaceFilterKind.RecentlyPlayed, AuroraIconKind.RecentClock, GbcaLoc.T("FilterRecentPlayed"), Color.Parse("#38BDF8"));
         AddChip(WorkspaceFilterKind.Unplayed, AuroraIconKind.FilterFunnel, GbcaLoc.T("FilterUnplayed"), Color.Parse("#A855F7"));

@@ -428,8 +428,8 @@
     <string name="filter_fsr3">AMD FSR 3.1 (Temporal + Reativo + RCAS)</string>
     <string name="vid_builtin_filter">Filtro</string>
     <string name="vid_gpu_info_title">API gráfica e informações da GPU</string>
-    <string name="vid_min_vk_fmt">Vulkan: %1$s (mín. 1.1)</string>
-    <string name="vid_vk_not_supported">Vulkan: Não suportado (mín. 1.1)</string>
+    <string name="vid_min_vk_fmt">Vulkan: %1$s (mín. 1.0)</string>
+    <string name="vid_vk_not_supported">Vulkan: Não suportado (mín. 1.0)</string>
     <string name="vid_min_gles_fmt">OpenGL: %1$s (mín. 3.0)</string>
     <string name="vid_driver_mgr_btn">Gerenciador de drivers GPU (Turnip / Adreno)</string>
     <string name="vid_driver_active_system">Ativo: Padrão do sistema</string>
@@ -583,7 +583,7 @@
 
     <!-- STORM DS / 3DS UI Parity Strings -->
     <string name="sgw_trans_type_text">Texto</string>
-    <string name="sgw_catalog_count_summary">%1$d jogos (Wii U: %2$d, Wii U eShop: %3$d, Wii U Homebrew: %4$d)</string>
+    <string name="sgw_catalog_count_summary">%1$d jogos (Wii U: %2$d, Nintendo Wii U (Shop): %3$d, Nintendo Wii U (Homebrew): %4$d)</string>
     <string name="sgw_filter_all">Todos</string>
     <string name="sgw_filter_installed">Instalado</string>
     <string name="sgw_filter_region_all">Todas regioes</string>
@@ -1166,7 +1166,7 @@
     <string name="rom_browser_navigate_up">Voltar</string>
     <string name="vid_scale_native_res_fmt">%1$dx Nativo (%2$s)</string>
     <string name="renderer_opengl_desc">Máxima compatibilidade com GPUs antigas e drivers (mín. OpenGL 3.0)</string>
-    <string name="renderer_vulkan_desc">Pipeline GPU rápido padrão com fallback automático para OpenGL (mín. Vulkan 1.1)</string>
+    <string name="renderer_vulkan_desc">Pipeline GPU rápido padrão com fallback automático para OpenGL (mín. Vulkan 1.0)</string>
     <string name="opt_lite_desc">Carga mínima: desativa shaders pesados, FSR 3 e geração de quadros</string>
     <string name="opt_balanced_desc">Equilíbrio ideal entre 60 FPS, retrocesso (16 MB) e gráficos LCD nítidos</string>
     <string name="opt_performance_desc">Desempenho máximo com Run-Ahead de 1 quadro e upscaling GPU completo</string>

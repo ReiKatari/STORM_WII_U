@@ -1019,7 +1019,7 @@ private fun SettingsScreen(
                         onClick = { activeChoiceDialog = SettingsChoiceKind.RENDERER },
                     )
 
-                    val vkVer = gfxTelemetry.vulkanDeviceApi.ifBlank { gfxTelemetry.vulkanInstanceApi }.ifBlank { "1.1" }
+                    val vkVer = gfxTelemetry.vulkanDeviceApi.ifBlank { gfxTelemetry.vulkanInstanceApi }.ifBlank { "1.0" }
                     val glesSummary = stringResource(R.string.vid_min_gles_fmt, gfxTelemetry.glesVersion)
                     val vkSummary = if (vkSupported) {
                         stringResource(R.string.vid_min_vk_fmt, vkVer)
@@ -1833,7 +1833,7 @@ private fun SettingsScreen(
                         title = stringResource(R.string.about_version_title),
                         summary = "$cleanAppVer (${BuildConfig.VERSION_CODE}) | Core $cleanCoreVer",
                     )
-                    val vkVerVal = gfxTelemetry.vulkanDeviceApi.ifBlank { gfxTelemetry.vulkanInstanceApi }.ifBlank { "1.1" }
+                    val vkVerVal = gfxTelemetry.vulkanDeviceApi.ifBlank { gfxTelemetry.vulkanInstanceApi }.ifBlank { "1.0" }
                     val vkApiDiag = if (vkSupported) {
                         stringResource(R.string.vid_min_vk_fmt, vkVerVal)
                     } else {

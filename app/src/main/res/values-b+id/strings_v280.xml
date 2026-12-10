@@ -70,11 +70,11 @@
     <string name="bios_wiiu_keys_label">Berkas keys.txt Wii U</string>
     <string name="bios_wiiu_keys_optional">Opsional untuk cakram terenkripsi .wud / .wux (.wua / .rpx / .wuhb tanpa kunci)</string>
     <string name="sgw_tab_wiiu">Nintendo Wii U</string>
-    <string name="sgw_tab_wiiu_eshop">Wii U eShop</string>
-    <string name="sgw_tab_wiiu_homebrew">Wii U Homebrew</string>
+    <string name="sgw_tab_wiiu_eshop">Nintendo Wii U (Shop)</string>
+    <string name="sgw_tab_wiiu_homebrew">Nintendo Wii U (Homebrew)</string>
     <string name="ctrl_section_wiiu">Kontrol Nintendo Wii U</string>
-    <string name="ctrl_section_wiiu_eshop">Kontrol Wii U eShop</string>
-    <string name="ctrl_section_wiiu_homebrew">Kontrol Wii U Homebrew</string>
+    <string name="ctrl_section_wiiu_eshop">Kontrol Nintendo Wii U (Shop)</string>
+    <string name="ctrl_section_wiiu_homebrew">Kontrol Nintendo Wii U (Homebrew)</string>
     <string name="key_plus">Plus (+)</string>
     <string name="key_minus">Minus (-)</string>
     <string name="btn_style_wiiu_gamepad">Wii U GamePad</string>

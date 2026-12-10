@@ -464,7 +464,7 @@ private fun DrawScope.drawNesHardwareChassis(
             }
         }
         HardwareShellForm.ESHOP_DECK -> {
-            // Wii U eShop marquee glow bar
+            // Nintendo Wii U (Shop) marquee glow bar
             val marqueeH = (h * 0.055f).coerceIn(16f, 36f)
             drawRect(
                 brush = Brush.horizontalGradient(listOf(p.accent.copy(alpha = 0.25f * dim), p.accent.copy(alpha = 0.65f * dim), p.accent.copy(alpha = 0.25f * dim))),
@@ -473,7 +473,7 @@ private fun DrawScope.drawNesHardwareChassis(
             )
         }
         HardwareShellForm.HOMEBREW_DEVKIT -> {
-            // Wii U Homebrew Dev Kit diagnostic LED rail
+            // Nintendo Wii U (Homebrew) Dev Kit diagnostic LED rail
             for (i in 0..3) {
                 drawCircle(p.accent.copy(alpha = 0.75f * dim), 4f, Offset(w * 0.08f + i * 14f, h * 0.045f))
             }

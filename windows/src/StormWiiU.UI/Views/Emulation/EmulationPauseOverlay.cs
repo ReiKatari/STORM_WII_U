@@ -391,7 +391,7 @@ public class EmulationPauseOverlay : Border
 
         if (plat == StormPlatform.WiiUeShop)
         {
-            _bodyPanel.Children.Add(CreateCombo("Wii U eShop Skin:", LocalizeSkinNames(Enum.GetNames<WiiUeShopConsoleSkin>()), (int)s.WiiUeShopConsoleSkin, idx =>
+            _bodyPanel.Children.Add(CreateCombo("Nintendo Wii U (Shop) Skin:", LocalizeSkinNames(Enum.GetNames<WiiUeShopConsoleSkin>()), (int)s.WiiUeShopConsoleSkin, idx =>
             {
                 s.WiiUeShopConsoleSkin = (WiiUeShopConsoleSkin)idx;
                 if (idx != 0) s.ConsoleSkinEnabled = true;
@@ -400,7 +400,7 @@ public class EmulationPauseOverlay : Border
         }
         else if (plat == StormPlatform.WiiUHomebrew)
         {
-            _bodyPanel.Children.Add(CreateCombo("Wii U Homebrew Skin:", LocalizeSkinNames(Enum.GetNames<WiiUHomebrewConsoleSkin>()), (int)s.WiiUHomebrewConsoleSkin, idx =>
+            _bodyPanel.Children.Add(CreateCombo("Nintendo Wii U (Homebrew) Skin:", LocalizeSkinNames(Enum.GetNames<WiiUHomebrewConsoleSkin>()), (int)s.WiiUHomebrewConsoleSkin, idx =>
             {
                 s.WiiUHomebrewConsoleSkin = (WiiUHomebrewConsoleSkin)idx;
                 if (idx != 0) s.ConsoleSkinEnabled = true;

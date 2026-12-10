@@ -87,7 +87,7 @@ public sealed partial class GbcaRomLibrary
 
     public GbcaRomLibrary()
     {
-        _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("STORM-WIIU/1.0.1 (Windows)");
+        _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("STORM-WIIU/1.1.0 (Windows)");
         try
         {
             var initial = GbcaSettingsStore.Load();

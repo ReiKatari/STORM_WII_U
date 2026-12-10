@@ -429,8 +429,8 @@ public sealed class CatalogView : Grid
             {
                 CatalogFilterKind.All => $"{GbcaLoc.T("CatalogFilterAll")} ({allGames.Count})",
                 CatalogFilterKind.WiiU => $"Nintendo Wii U ({wiiuCount})",
-                CatalogFilterKind.WiiUeShop => $"Wii U eShop ({eshopCount})",
-                CatalogFilterKind.WiiUHomebrew => $"Wii U Homebrew ({hbCount})",
+                CatalogFilterKind.WiiUeShop => $"Nintendo Wii U (Shop) ({eshopCount})",
+                CatalogFilterKind.WiiUHomebrew => $"Nintendo Wii U (Homebrew) ({hbCount})",
                 CatalogFilterKind.Translations => $"{GbcaLoc.T("CatalogFilterTranslations")} ({transCount})",
                 CatalogFilterKind.Updates => string.Format(CultureInfo.InvariantCulture, GbcaLoc.T("CatalogFilterUpdatesFmt"), updateCount),
                 _ => label.Text

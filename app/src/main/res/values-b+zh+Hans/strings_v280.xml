@@ -92,10 +92,10 @@
     <string name="bios_wiiu_keys_label">Wii U 密钥文件 keys.txt</string>
     <string name="bios_wiiu_keys_optional">加密 .wud / .wux 光盘可选 (.wua / .rpx / .wuhb 无需密钥)</string>
     <string name="sgw_tab_wiiu">Nintendo Wii U</string>
-    <string name="sgw_tab_wiiu_eshop">Wii U eShop</string>
+    <string name="sgw_tab_wiiu_eshop">Nintendo Wii U (Shop)</string>
     <string name="sgw_tab_wiiu_homebrew">Wii U 自制软件</string>
     <string name="ctrl_section_wiiu">Nintendo Wii U 按键设置</string>
-    <string name="ctrl_section_wiiu_eshop">Wii U eShop 按键设置</string>
+    <string name="ctrl_section_wiiu_eshop">Nintendo Wii U (Shop) 按键设置</string>
     <string name="ctrl_section_wiiu_homebrew">Wii U 自制软件按键设置</string>
     <string name="key_plus">Plus (+)</string>
     <string name="key_minus">Minus (-)</string>

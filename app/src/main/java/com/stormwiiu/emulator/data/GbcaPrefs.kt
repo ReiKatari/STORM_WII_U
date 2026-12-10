@@ -133,7 +133,7 @@ object GbcaPrefs {
             prefs.edit().putString("core_config_json", json.encodeToString(loaded)).apply()
         }
         val bundledKeys = java.io.File(bundledBiosDir(appCtx), "keys.txt")
-        if (!prefs.getBoolean("bios_wiiu_seeded_v1", false) ||
+        if (!prefs.getBoolean("bios_wiiu_seeded_v2", false) || loaded.wiiUKeysPath.isBlank() || !java.io.File(loaded.wiiUKeysPath).isFile ||
             (loaded.wiiUKeysPath.isBlank() || !java.io.File(loaded.wiiUKeysPath).isFile)) {
             val nextKeysPath = if (loaded.wiiUKeysPath.isNotBlank() && java.io.File(loaded.wiiUKeysPath).isFile) {
                 loaded.wiiUKeysPath
@@ -142,11 +142,11 @@ object GbcaPrefs {
             } else {
                 loaded.wiiUKeysPath
             }
-            if (nextKeysPath != loaded.wiiUKeysPath || !prefs.getBoolean("bios_wiiu_seeded_v1", false)) {
+            if (nextKeysPath != loaded.wiiUKeysPath || !prefs.getBoolean("bios_wiiu_seeded_v2", false)) {
                 loaded = loaded.copy(wiiUKeysPath = nextKeysPath)
                 prefs.edit()
                     .putString("core_config_json", json.encodeToString(loaded))
-                    .putBoolean("bios_wiiu_seeded_v1", true)
+                    .putBoolean("bios_wiiu_seeded_v2", true)
                     .apply()
             }
         }

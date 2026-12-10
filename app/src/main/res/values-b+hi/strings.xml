@@ -428,8 +428,8 @@
     <string name="filter_fsr3">AMD FSR 3.1 (टेम्पोरल + रिएक्टिव + RCAS)</string>
     <string name="vid_builtin_filter">फिल्टर</string>
     <string name="vid_gpu_info_title">ग्राफ़िक्स API और GPU जानकारी</string>
-    <string name="vid_min_vk_fmt">Vulkan: %1$s (न्यूनतम 1.1)</string>
-    <string name="vid_vk_not_supported">Vulkan: समर्थित नहीं (न्यूनतम 1.1)</string>
+    <string name="vid_min_vk_fmt">Vulkan: %1$s (न्यूनतम 1.0)</string>
+    <string name="vid_vk_not_supported">Vulkan: समर्थित नहीं (न्यूनतम 1.0)</string>
     <string name="vid_min_gles_fmt">OpenGL: %1$s (न्यूनतम 3.0)</string>
     <string name="vid_driver_mgr_btn">GPU ड्राइवर प्रबंधक (Turnip / Adreno)</string>
     <string name="vid_driver_active_system">सक्रिय: सिस्टम डिफ़ॉल्ट</string>
@@ -581,7 +581,7 @@
     <string name="app_orientation_portrait">पोर्ट्रेट</string>
     <string name="app_orientation_landscape">लैंडस्केप</string>
     <string name="sgw_trans_type_text">टेक्स्ट</string>
-    <string name="sgw_catalog_count_summary">%1$d गेम (Wii U: %2$d, Wii U eShop: %3$d, Wii U Homebrew: %4$d)</string>
+    <string name="sgw_catalog_count_summary">%1$d गेम (Wii U: %2$d, Nintendo Wii U (Shop): %3$d, Nintendo Wii U (Homebrew): %4$d)</string>
     <string name="sgw_filter_all">सभी</string>
     <string name="sgw_filter_installed">इंस्टॉल</string>
     <string name="sgw_filter_region_all">सभी क्षेत्र</string>
@@ -1162,7 +1162,7 @@
     <string name="rom_browser_navigate_up">ऊपर जाएँ</string>
     <string name="vid_scale_native_res_fmt">%1$dx नेटिव (%2$s)</string>
     <string name="renderer_opengl_desc">पुराने GPU और ड्राइवरों के साथ अधिकतम संगतता (न्यूनतम OpenGL 3.0)</string>
-    <string name="renderer_vulkan_desc">स्वचालित OpenGL फ़ॉलबैक के साथ डिफ़ॉल्ट हाई-स्पीड GPU पाइपलाइन (न्यूनतम Vulkan 1.1)</string>
+    <string name="renderer_vulkan_desc">स्वचालित OpenGL फ़ॉलबैक के साथ डिफ़ॉल्ट हाई-स्पीड GPU पाइपलाइन (न्यूनतम Vulkan 1.0)</string>
     <string name="opt_lite_desc">न्यूनतम लोड: पुराने डिवाइस के लिए भारी शेडर, FSR 3 और फ़्रेम जनरेशन अक्षम</string>
     <string name="opt_balanced_desc">60 FPS गति, रिवाइंड बफ़र (16 MB) और स्पष्ट LCD विज़ुअल्स का संतुलन</string>
     <string name="opt_performance_desc">आधुनिक हार्डवेयर पर 1-फ़्रेम Run-Ahead और पूर्ण GPU अपस्केलिंग के साथ अधिकतम गति</string>

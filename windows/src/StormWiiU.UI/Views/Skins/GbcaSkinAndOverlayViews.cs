@@ -51,8 +51,8 @@ public class GbcaSkinAndOverlayViews : Grid
 
         _tabsRow = new WrapPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
         AddSystemTab(0, "Wii U", Color.Parse("#009AC7"));
-        AddSystemTab(1, "Wii U eShop", Color.Parse("#2563EB"));
-        AddSystemTab(2, "Wii U Homebrew", Color.Parse("#059669"));
+        AddSystemTab(1, "Nintendo Wii U (Shop)", Color.Parse("#2563EB"));
+        AddSystemTab(2, "Nintendo Wii U (Homebrew)", Color.Parse("#059669"));
         hGrid.Children.Add(_tabsRow);
         Grid.SetColumn(_tabsRow, 1);
 

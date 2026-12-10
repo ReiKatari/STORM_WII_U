@@ -180,7 +180,7 @@ internal partial class SgwCatalogJsonContext : JsonSerializerContext
 
 /// <summary>
 /// Fetches and caches the STORM GAMES WORLD catalog and /translations feed for Nintendo Wii U
-/// (Wii U Disc, Wii U eShop, Wii U Homebrew),
+/// (Wii U Disc, Nintendo Wii U (Shop), Nintendo Wii U (Homebrew)),
 /// matches local ROMs for version/translation updates, and performs resilient HTTP/1.1 downloads
 /// with Smart DNS failover (87.255.6.63), multi-URL fallback, Range resume, and 100% save migration.
 /// </summary>
@@ -189,7 +189,7 @@ public sealed class SgwCatalogService
     public const string PrimaryHost = "https://stormgamesworld.ru";
     public const string SgwHostname = "stormgamesworld.ru";
     public const string SgwFallbackIp = "87.255.6.63";
-    public const string UserAgentHeader = "STORM-WIIU/1.0.1 (Windows)";
+    public const string UserAgentHeader = "STORM-WIIU/1.1.0 (Windows)";
     public const int FallbackWiiUPlatformId = 0;
 
     private static readonly TimeSpan s_cacheTtl = TimeSpan.FromMinutes(15);

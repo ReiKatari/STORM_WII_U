@@ -428,8 +428,8 @@
     <string name="filter_fsr3">AMD FSR 3.1 (Temporel + Réactif + RCAS)</string>
     <string name="vid_builtin_filter">Filtre</string>
     <string name="vid_gpu_info_title">API graphique et infos GPU</string>
-    <string name="vid_min_vk_fmt">Vulkan : %1$s (min. 1.1)</string>
-    <string name="vid_vk_not_supported">Vulkan : Non pris en charge (min. 1.1)</string>
+    <string name="vid_min_vk_fmt">Vulkan : %1$s (min. 1.0)</string>
+    <string name="vid_vk_not_supported">Vulkan : Non pris en charge (min. 1.0)</string>
     <string name="vid_min_gles_fmt">OpenGL : %1$s (min. 3.0)</string>
     <string name="vid_driver_mgr_btn">Gestionnaire de pilotes GPU (Turnip / Adreno)</string>
     <string name="vid_driver_active_system">Actif : Pilote système</string>
@@ -583,7 +583,7 @@
 
     <!-- STORM DS / 3DS UI Parity Strings -->
     <string name="sgw_trans_type_text">Texte</string>
-    <string name="sgw_catalog_count_summary">%1$d jeux (Wii U : %2$d, Wii U eShop : %3$d, Wii U Homebrew : %4$d)</string>
+    <string name="sgw_catalog_count_summary">%1$d jeux (Wii U : %2$d, Nintendo Wii U (Shop) : %3$d, Nintendo Wii U (Homebrew) : %4$d)</string>
     <string name="sgw_filter_all">Tous</string>
     <string name="sgw_filter_installed">Installe</string>
     <string name="sgw_filter_region_all">Toutes regions</string>
@@ -1166,7 +1166,7 @@
     <string name="rom_browser_navigate_up">Niveau supérieur</string>
     <string name="vid_scale_native_res_fmt">%1$dx Natif (%2$s)</string>
     <string name="renderer_opengl_desc">Compatibilité maximale avec les anciens GPU et pilotes (min. OpenGL 3.0)</string>
-    <string name="renderer_vulkan_desc">Pipeline GPU rapide par défaut avec repli automatique sur OpenGL (min. Vulkan 1.1)</string>
+    <string name="renderer_vulkan_desc">Pipeline GPU rapide par défaut avec repli automatique sur OpenGL (min. Vulkan 1.0)</string>
     <string name="opt_lite_desc">Charge minimale : désactive les shaders lourds, FSR 3 et la génération de trames</string>
     <string name="opt_balanced_desc">Équilibre optimal entre 60 FPS, rembobinage (16 Mo) et rendu LCD net</string>
     <string name="opt_performance_desc">Débit maximal avec Run-Ahead 1 image et mise à l\'échelle GPU complète</string>

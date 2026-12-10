@@ -91,10 +91,13 @@ JNIEXPORT void JNICALL Java_ru_stormgames_wiiu_NativeCore_nativeDestroy(JNIEnv*,
 
 JNIEXPORT void JNICALL Java_ru_stormgames_wiiu_NativeCore_nativeReset(JNIEnv*, jclass, jlong handle) {
     storm_wii_u_reset(reinterpret_cast<StormWiiUContext*>(handle));
+    storm::pp_bump_frame_seq();
 }
 
 JNIEXPORT jint JNICALL Java_ru_stormgames_wiiu_NativeCore_nativeLoadRomFile(JNIEnv* env, jclass, jlong handle, jstring path) {
-    return storm_wii_u_load_rom_file(reinterpret_cast<StormWiiUContext*>(handle), jstring_to_std(env, path).c_str());
+    int rc = storm_wii_u_load_rom_file(reinterpret_cast<StormWiiUContext*>(handle), jstring_to_std(env, path).c_str());
+    if (rc == 0) storm::pp_bump_frame_seq();
+    return rc;
 }
 
 JNIEXPORT jint JNICALL Java_ru_stormgames_wiiu_NativeCore_nativeLoadRomBuffer(JNIEnv* env, jclass, jlong handle, jbyteArray data, jstring name) {
@@ -103,6 +106,7 @@ JNIEXPORT jint JNICALL Java_ru_stormgames_wiiu_NativeCore_nativeLoadRomBuffer(JN
     jbyte* ptr = env->GetByteArrayElements(data, nullptr);
     int rc = storm_wii_u_load_rom_buffer(reinterpret_cast<StormWiiUContext*>(handle), ptr, static_cast<size_t>(len), jstring_to_std(env, name).c_str());
     env->ReleaseByteArrayElements(data, ptr, JNI_ABORT);
+    if (rc == 0) storm::pp_bump_frame_seq();
     return rc;
 }
 
@@ -190,7 +194,9 @@ JNIEXPORT void JNICALL Java_ru_stormgames_wiiu_NativeCore_nativeSetDrcSwap(JNIEn
 }
 
 JNIEXPORT jint JNICALL Java_ru_stormgames_wiiu_NativeCore_nativeRunFrame(JNIEnv*, jclass, jlong handle) {
-    return storm_wii_u_run_frame(reinterpret_cast<StormWiiUContext*>(handle));
+    int rc = storm_wii_u_run_frame(reinterpret_cast<StormWiiUContext*>(handle));
+    if (rc == 0) storm::pp_bump_frame_seq();
+    return rc;
 }
 
 JNIEXPORT void JNICALL Java_ru_stormgames_wiiu_NativeCore_nativeSetFastForward(JNIEnv*, jclass, jlong handle, jfloat mult) {
@@ -236,7 +242,9 @@ JNIEXPORT void JNICALL Java_ru_stormgames_wiiu_NativeCore_nativeFlushRewindAudio
 }
 
 JNIEXPORT jint JNICALL Java_ru_stormgames_wiiu_NativeCore_nativeRewindStep(JNIEnv*, jclass, jlong handle) {
-    return storm_wii_u_rewind_step(reinterpret_cast<StormWiiUContext*>(handle));
+    int rc = storm_wii_u_rewind_step(reinterpret_cast<StormWiiUContext*>(handle));
+    if (rc == 0) storm::pp_bump_frame_seq();
+    return rc;
 }
 JNIEXPORT jint JNICALL Java_ru_stormgames_wiiu_NativeCore_nativeRewindAvailableFrames(JNIEnv*, jclass, jlong handle) {
     return storm_wii_u_rewind_available_frames(reinterpret_cast<const StormWiiUContext*>(handle));
@@ -245,7 +253,9 @@ JNIEXPORT jint JNICALL Java_ru_stormgames_wiiu_NativeCore_nativeSaveStateFile(JN
     return storm_wii_u_save_state_file(reinterpret_cast<StormWiiUContext*>(handle), jstring_to_std(env, path).c_str());
 }
 JNIEXPORT jint JNICALL Java_ru_stormgames_wiiu_NativeCore_nativeLoadStateFile(JNIEnv* env, jclass, jlong handle, jstring path) {
-    return storm_wii_u_load_state_file(reinterpret_cast<StormWiiUContext*>(handle), jstring_to_std(env, path).c_str());
+    int rc = storm_wii_u_load_state_file(reinterpret_cast<StormWiiUContext*>(handle), jstring_to_std(env, path).c_str());
+    if (rc == 0) storm::pp_bump_frame_seq();
+    return rc;
 }
 JNIEXPORT jint JNICALL Java_ru_stormgames_wiiu_NativeCore_nativeSaveSramFile(JNIEnv* env, jclass, jlong handle, jstring path) {
     return storm_wii_u_save_sram_file(reinterpret_cast<StormWiiUContext*>(handle), jstring_to_std(env, path).c_str());
