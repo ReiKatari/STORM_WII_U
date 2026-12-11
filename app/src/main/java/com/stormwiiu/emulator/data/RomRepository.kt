@@ -25,12 +25,24 @@ object RomRepository {
     private val ARCHIVE_EXTENSIONS = setOf("zip", "7z")
     private val AUTO_DISCOVERY_SUBDIRS = listOf(
         "CONSOLES/Nintendo Wii U",
+        "CONSOLES/Nintendo Wii U (Shop)",
+        "CONSOLES/Nintendo Wii U (Homebrew)",
         "CONSOLES/Nintendo Wii U eShop",
         "CONSOLES/Nintendo Wii U Homebrew",
         "CONSOLES/Wii U",
         "Wii U",
         "WiiU",
     )
+
+    private fun resolvePlatformFromPath(pathOrUri: String, detectedPlatform: Int): Int {
+        val low = pathOrUri.lowercase()
+        return when {
+            "(shop)" in low || "eshop" in low || "wii u shop" in low -> NativeCore.PLATFORM_WII_U_ESHOP
+            "(homebrew)" in low || "homebrew" in low -> NativeCore.PLATFORM_WII_U_HOMEBREW
+            "nintendo wii u" in low || "/wii u/" in low || "/wiiu/" in low -> NativeCore.PLATFORM_WII_U
+            else -> detectedPlatform
+        }
+    }
     private val VALID_PLATFORMS = setOf(
         NativeCore.PLATFORM_WII_U,
         NativeCore.PLATFORM_WII_U_ESHOP,
@@ -266,7 +278,7 @@ object RomRepository {
             uriString = Uri.fromFile(file).toString(),
             fileName = name,
             internalTitle = info.title.ifBlank { name.substringBeforeLast('.') },
-            platform = info.platform,
+            platform = resolvePlatformFromPath(file.absolutePath, info.platform),
             gameCode = info.gameCode,
             region = resolveNormalizedRomRegion(info.region, name),
             crc32 = info.crc32,
@@ -319,7 +331,7 @@ object RomRepository {
             uriString = uri.toString(),
             fileName = name,
             internalTitle = info.title.ifBlank { name.substringBeforeLast('.') },
-            platform = info.platform,
+            platform = resolvePlatformFromPath(uri.toString(), info.platform),
             gameCode = info.gameCode,
             region = resolveNormalizedRomRegion(info.region, name),
             crc32 = info.crc32,

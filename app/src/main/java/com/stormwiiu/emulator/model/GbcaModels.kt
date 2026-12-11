@@ -9,8 +9,8 @@ enum class ConsoleSystem(
     val linkedGroup: String,
 ) {
     WII_U("Nintendo Wii U", "Nintendo Wii U", "wiiu_family"),
-    WII_U_ESHOP("Nintendo Wii U eShop", "Nintendo Wii U eShop", "wiiu_family"),
-    WII_U_HOMEBREW("Nintendo Wii U Homebrew", "Nintendo Wii U Homebrew", "wiiu_family");
+    WII_U_ESHOP("Nintendo Wii U (Shop)", "Nintendo Wii U (Shop)", "wiiu_family"),
+    WII_U_HOMEBREW("Nintendo Wii U (Homebrew)", "Nintendo Wii U (Homebrew)", "wiiu_family");
 
     fun matchesLinkedGroup(other: ConsoleSystem): Boolean =
         this == other || linkedGroup == other.linkedGroup
@@ -137,25 +137,25 @@ data class OrientationControlsLayout(
                 selectPos = CustomControlPos(0.360f, 0.925f, 1.0f),
                 startPos = CustomControlPos(0.640f, 0.925f, 1.0f),
                 lPos = CustomControlPos(0.255f, 0.460f, 0.92f),
-                rPos = CustomControlPos(0.745f, 0.460f, 0.92f),
+                rPos = CustomControlPos(0.735f, 0.485f, 0.98f),
                 rewindBtnPos = CustomControlPos(0.090f, qy, 1.0f),
                 fastForwardBtnPos = CustomControlPos(0.254f, qy, 1.0f),
                 menuBtnPos = CustomControlPos(0.418f, qy, 1.0f),
                 quickSaveBtnPos = CustomControlPos(0.582f, qy, 1.0f),
                 quickLoadBtnPos = CustomControlPos(0.746f, qy, 1.0f),
                 screenshotBtnPos = CustomControlPos(0.910f, qy, 1.0f),
-                turboAPos = CustomControlPos(0.935f, 0.538f, 0.90f),
-                turboBPos = CustomControlPos(0.835f, 0.538f, 0.90f),
-                rightStickPos = CustomControlPos(0.505f, 0.695f, 0.88f),
-                leftStickPos = CustomControlPos(0.175f, 0.595f, 0.90f),
-                btnXPos = CustomControlPos(0.835f, 0.625f, 0.94f),
-                btnYPos = CustomControlPos(0.735f, 0.710f, 0.94f),
-                zlPos = CustomControlPos(0.100f, 0.460f, 0.92f),
-                zrPos = CustomControlPos(0.900f, 0.460f, 0.92f),
-                l3Pos = CustomControlPos(0.120f, 0.925f, 0.85f),
-                r3Pos = CustomControlPos(0.880f, 0.925f, 0.85f),
-                homeBtnPos = CustomControlPos(0.585f, 0.460f, 0.88f),
-                tvBtnPos = CustomControlPos(0.415f, 0.460f, 0.88f),
+                turboAPos = CustomControlPos(0.910f, 0.560f, 1.05f),
+                turboBPos = CustomControlPos(0.780f, 0.560f, 1.05f),
+                rightStickPos = CustomControlPos(0.545f, 0.815f, 0.90f),
+                leftStickPos = CustomControlPos(0.180f, 0.620f, 0.96f),
+                btnXPos = CustomControlPos(0.815f, 0.605f, 1.02f),
+                btnYPos = CustomControlPos(0.715f, 0.680f, 1.02f),
+                zlPos = CustomControlPos(0.105f, 0.485f, 0.98f),
+                zrPos = CustomControlPos(0.895f, 0.485f, 0.98f),
+                l3Pos = CustomControlPos(0.115f, 0.935f, 0.88f),
+                r3Pos = CustomControlPos(0.885f, 0.935f, 0.88f),
+                homeBtnPos = CustomControlPos(0.580f, 0.485f, 0.90f),
+                tvBtnPos = CustomControlPos(0.420f, 0.485f, 0.90f),
             )
         }
 
@@ -207,7 +207,7 @@ data class ScreenRectConfig(
 
 @Serializable
 data class SystemOverlayProfile(
-    val layoutVersion: Int = 10,
+    val layoutVersion: Int = 11,
     val layoutPreset: String = OverlayLayoutPreset.CLASSIC_HANDHELD.key,
     val buttonStyle: String = "storm_neon",
     val customAccentColorHex: String = "",
@@ -227,7 +227,7 @@ data class SystemOverlayProfile(
     val showABButtons: Boolean = true,
     val showStartSelect: Boolean = true,
     val showPlatformActions: Boolean = true, // Mic on Famicom, Disk Flip/Eject on FDS, Coin on Vs./PC10
-    val showShoulders: Boolean = false, // Legacy alias
+    val showShoulders: Boolean = true, // L / R / ZL / ZR enabled by default
     val showQuickStrip: Boolean = true,
     val showMenuBtn: Boolean = true,
     val showRewindBtn: Boolean = true,
@@ -238,6 +238,7 @@ data class SystemOverlayProfile(
     val separateABButtons: Boolean = false,
     val abSpacingPercent: Int = 132,
     val useAnalogStick: Boolean = true,
+    val swapDpadAndStick: Boolean = false,
     val showLeftStick: Boolean = true,
     val showRightStick: Boolean = true,
     val showXYButtons: Boolean = true,
@@ -245,7 +246,7 @@ data class SystemOverlayProfile(
     val showStickClicks: Boolean = true,
     val showHomeTvButtons: Boolean = true,
     val rightStickMapping: String = RightStickMapping.AB_LR.key,
-    val showTurboButtons: Boolean = true,
+    val showTurboButtons: Boolean = false,
     val portraitScreen: ScreenRectConfig = ScreenRectConfig(
         useCustom = false, screenPreset = 0, hideSkinInFullscreen = true, centerX = 0.50f, centerY = 0.30f, widthFraction = 0.94f, heightFraction = 0.43f, aspectMode = 0, rotationDeg = 0,
     ),

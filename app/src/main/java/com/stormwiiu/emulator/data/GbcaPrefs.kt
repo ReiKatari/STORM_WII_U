@@ -82,26 +82,32 @@ object GbcaPrefs {
 
     fun defaultOverlayFor(system: ConsoleSystem): SystemOverlayProfile = when (system) {
         ConsoleSystem.WII_U_ESHOP -> SystemOverlayProfile(
-            layoutVersion = 10,
+            layoutVersion = 11,
             buttonStyle = "wiiu_white",
             shaderOverlay = NativeCore.FILTER_NEAREST,
-            showPlatformActions = false,
+            showPlatformActions = true,
+            showShoulders = true,
+            showTurboButtons = false,
             portraitControls = OrientationControlsLayout.defaultPortrait(system),
             landscapeControls = OrientationControlsLayout.defaultLandscape(system),
         )
         ConsoleSystem.WII_U_HOMEBREW -> SystemOverlayProfile(
-            layoutVersion = 10,
+            layoutVersion = 11,
             buttonStyle = "storm_neon",
             shaderOverlay = NativeCore.FILTER_NEAREST,
-            showPlatformActions = false,
+            showPlatformActions = true,
+            showShoulders = true,
+            showTurboButtons = false,
             portraitControls = OrientationControlsLayout.defaultPortrait(system),
             landscapeControls = OrientationControlsLayout.defaultLandscape(system),
         )
         ConsoleSystem.WII_U -> SystemOverlayProfile(
-            layoutVersion = 10,
+            layoutVersion = 11,
             buttonStyle = "wiiu_gamepad",
             shaderOverlay = NativeCore.FILTER_NEAREST,
             showPlatformActions = true,
+            showShoulders = true,
+            showTurboButtons = false,
             portraitControls = OrientationControlsLayout.defaultPortrait(system),
             landscapeControls = OrientationControlsLayout.defaultLandscape(system),
         )
@@ -339,9 +345,9 @@ object GbcaPrefs {
         if (!raw.isNullOrBlank()) {
             val decoded = runCatching { json.decodeFromString<SystemOverlayProfile>(raw) }.getOrNull()
             if (decoded != null) {
-                if (decoded.layoutVersion < 10) {
+                if (decoded.layoutVersion < 11) {
                     val migrated = decoded.copy(
-                        layoutVersion = 10,
+                        layoutVersion = 11,
                         portraitControls = OrientationControlsLayout.defaultPortrait(system),
                         landscapeControls = OrientationControlsLayout.defaultLandscape(system),
                     )

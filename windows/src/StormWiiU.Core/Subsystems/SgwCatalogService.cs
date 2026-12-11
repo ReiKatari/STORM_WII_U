@@ -189,7 +189,7 @@ public sealed class SgwCatalogService
     public const string PrimaryHost = "https://stormgamesworld.ru";
     public const string SgwHostname = "stormgamesworld.ru";
     public const string SgwFallbackIp = "87.255.6.63";
-    public const string UserAgentHeader = "STORM-WIIU/1.1.0 (Windows)";
+    public const string UserAgentHeader = "STORM-WIIU/1.2.0 (Windows)";
     public const int FallbackWiiUPlatformId = 0;
 
     private static readonly TimeSpan s_cacheTtl = TimeSpan.FromMinutes(15);
