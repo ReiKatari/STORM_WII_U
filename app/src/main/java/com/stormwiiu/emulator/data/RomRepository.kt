@@ -21,7 +21,7 @@ import java.security.MessageDigest
 import java.util.zip.ZipInputStream
 
 object RomRepository {
-    private val ROM_EXTENSIONS = setOf("wud", "wux", "wua", "wuhb", "rpx", "elf")
+    private val ROM_EXTENSIONS = setOf("wud", "wux", "wua", "wuhb", "rpx", "elf", "iso", "tmd")
     private val ARCHIVE_EXTENSIONS = setOf("zip", "7z")
     private val AUTO_DISCOVERY_SUBDIRS = listOf(
         "CONSOLES/Nintendo Wii U",
@@ -39,20 +39,34 @@ object RomRepository {
         "WiiU",
     )
 
-    internal fun resolvePlatformFromPath(pathOrUri: String, detectedPlatform: Int, isLoadiinePackage: Boolean = false): Int {
+    internal fun resolvePlatformFromPath(
+        pathOrUri: String,
+        detectedPlatform: Int,
+        isLoadiinePackage: Boolean = false,
+        formatType: Int = 0,
+    ): Int {
         val decoded = runCatching { Uri.decode(pathOrUri) }.getOrDefault(pathOrUri)
         val low = decoded.replace('\\', '/').lowercase()
         val folderPart = low.substringBeforeLast('/', missingDelimiterValue = "")
+        val hasLoadiineCode = isLoadiinePackage || "/code/" in low || folderPart.endsWith("/code")
         return when {
-            "(homebrew)" in folderPart || "homebrew" in folderPart -> NativeCore.PLATFORM_WII_U_HOMEBREW
-            "(shop)" in folderPart || "eshop" in folderPart || "wii u shop" in folderPart -> NativeCore.PLATFORM_WII_U_ESHOP
-            "nintendo wii u" in folderPart || "/wii u/" in folderPart || "/wiiu/" in folderPart ||
+            // 1. .wuhb and .elf ALWAYS classify as Homebrew regardless of parent folder
+            formatType == 4 || formatType == 6 || low.endsWith(".wuhb") || low.endsWith(".elf") -> NativeCore.PLATFORM_WII_U_HOMEBREW
+            // 2. Explicit Homebrew folder
+            "(homebrew)" in folderPart || "homebrew" in folderPart || "(homebrew)" in low -> NativeCore.PLATFORM_WII_U_HOMEBREW
+            // 3. Standalone .rpx (not Loadiine code/) classifies as Homebrew
+            !hasLoadiineCode && (formatType == 5 || low.endsWith(".rpx")) -> NativeCore.PLATFORM_WII_U_HOMEBREW
+            // 4. eShop / Shop folders for retail / Loadiine packages
+            "(shop)" in folderPart || "eshop" in folderPart || "wii u shop" in folderPart ||
+                "(shop)" in low || "eshop" in low || "wii u shop" in low -> NativeCore.PLATFORM_WII_U_ESHOP
+            // 5. Loadiine packages and retail Wii U formats (.wua, .wux, .wud, .iso, NUS title.tmd)
+            hasLoadiineCode ||
+                formatType in setOf(1, 2, 3, 7) ||
+                low.endsWith(".wua") || low.endsWith(".wux") || low.endsWith(".wud") ||
+                low.endsWith(".iso") || low.endsWith("title.tmd") ||
+                "nintendo wii u" in folderPart || "/wii u/" in folderPart || "/wiiu/" in folderPart ||
                 folderPart.endsWith("/wii u") || folderPart.endsWith("/wiiu") ||
                 folderPart == "wii u" || folderPart == "wiiu" -> NativeCore.PLATFORM_WII_U
-            isLoadiinePackage -> NativeCore.PLATFORM_WII_U
-            "(homebrew)" in low || "homebrew" in low || low.endsWith(".wuhb") || low.endsWith(".elf") || low.endsWith(".rpx") -> NativeCore.PLATFORM_WII_U_HOMEBREW
-            "(shop)" in low || "eshop" in low || "wii u shop" in low -> NativeCore.PLATFORM_WII_U_ESHOP
-            low.endsWith(".wua") || low.endsWith(".wux") || low.endsWith(".wud") -> NativeCore.PLATFORM_WII_U
             else -> detectedPlatform
         }
     }
@@ -106,7 +120,9 @@ object RomRepository {
             getAutoDiscoveredDirs().isNotEmpty()
 
     suspend fun scanFolders(context: Context, forceRescan: Boolean = false): List<RomEntry> = withContext(Dispatchers.IO) {
-        val existingByUri = WiiUPrefs.getCachedRoms().associateBy { it.uriString }
+        val existingByUri = WiiUPrefs.getCachedRoms()
+            .filterNot { it.isCloudSgw || it.uriString.startsWith("sgw://") }
+            .associateBy { it.uriString }
         val result = mutableListOf<RomEntry>()
         val folders = WiiUPrefs.getRomFolders()
         val scannedLocalDirKeys = HashSet<String>()
@@ -203,13 +219,14 @@ object RomRepository {
             val name = child.name
             val ext = name.substringAfterLast('.', "").lowercase()
             if (ext !in ROM_EXTENSIONS && ext !in ARCHIVE_EXTENSIONS) continue
+            if (ext == "tmd" && !name.equals("title.tmd", ignoreCase = true)) continue
             val uri = Uri.fromFile(child)
             val uriStr = uri.toString()
             val isArchive = ext in ARCHIVE_EXTENSIONS
             val childSize = child.length()
             val prev = existingByUri[uriStr]
             if (!forceRescan && prev != null && prev.platform in VALID_PLATFORMS && prev.md5.isNotBlank() && (isArchive || childSize <= 0L || prev.romSize == childSize)) {
-                val fixedPlat = resolvePlatformFromPath(prev.uriString, prev.platform)
+                val fixedPlat = resolvePlatformFromPath(prev.uriString, prev.platform, formatType = prev.prgKb)
                 out.add(if (fixedPlat != prev.platform) prev.copy(platform = fixedPlat) else prev)
                 continue
             }
@@ -256,13 +273,14 @@ object RomRepository {
             }
             val ext = childName.substringAfterLast('.', "").lowercase()
             if (ext !in ROM_EXTENSIONS && ext !in ARCHIVE_EXTENSIONS) continue
+            if (ext == "tmd" && !childName.equals("title.tmd", ignoreCase = true)) continue
 
             val uriStr = child.uri.toString()
             val isArchive = ext in ARCHIVE_EXTENSIONS
             val childSize = child.length()
             val prev = existingByUri[uriStr]
             if (!forceRescan && prev != null && prev.platform in VALID_PLATFORMS && prev.md5.isNotBlank() && (isArchive || childSize <= 0L || prev.romSize == childSize)) {
-                val fixedPlat = resolvePlatformFromPath(prev.uriString, prev.platform)
+                val fixedPlat = resolvePlatformFromPath(prev.uriString, prev.platform, formatType = prev.prgKb)
                 out.add(if (fixedPlat != prev.platform) prev.copy(platform = fixedPlat) else prev)
                 continue
             }
@@ -305,7 +323,7 @@ object RomRepository {
             uriString = Uri.fromFile(file).toString(),
             fileName = name,
             internalTitle = info.title.ifBlank { name.substringBeforeLast('.') },
-            platform = resolvePlatformFromPath(file.absolutePath, info.platform),
+            platform = resolvePlatformFromPath(file.absolutePath, info.platform, formatType = info.formatType),
             gameCode = info.gameCode,
             region = resolveNormalizedRomRegion(info.region, name),
             crc32 = info.crc32,
@@ -352,7 +370,7 @@ object RomRepository {
             uriString = uri.toString(),
             fileName = name,
             internalTitle = info.title.ifBlank { name.substringBeforeLast('.') },
-            platform = resolvePlatformFromPath(uri.toString(), info.platform),
+            platform = resolvePlatformFromPath(uri.toString(), info.platform, formatType = info.formatType),
             gameCode = info.gameCode,
             region = resolveNormalizedRomRegion(info.region, name),
             crc32 = info.crc32,
@@ -378,6 +396,14 @@ object RomRepository {
             if (uri.scheme == "file") {
                 val f = uri.path?.let(::File)
                 if (f != null && f.isFile) return@withContext f
+            }
+            if (ext == "rpx" && uri.scheme == "content") {
+                val stagedRpx = stageSafLoadiinePackage(context, uri, rom.fileName, cacheDir)
+                if (stagedRpx != null) return@withContext stagedRpx
+            }
+            if (rom.fileName.equals("title.tmd", ignoreCase = true) && uri.scheme == "content") {
+                val stagedTmd = stageSafNusPackage(context, uri, cacheDir)
+                if (stagedTmd != null) return@withContext stagedTmd
             }
             val safeName = rom.fileName.replace(Regex("[^A-Za-z0-9._-]"), "_")
             val outFile = File(cacheDir, safeName)
@@ -584,7 +610,8 @@ object RomRepository {
         val uriStr = rpxDoc.uri.toString()
         val prev = existingByUri[uriStr]
         if (!forceRescan && prev != null && prev.platform in VALID_PLATFORMS && prev.md5.isNotBlank()) {
-            return prev
+            val fixedPlat = resolvePlatformFromPath("${dir.name.orEmpty()}/${rpxDoc.uri}", prev.platform, isLoadiinePackage = true, formatType = prev.prgKb)
+            return if (fixedPlat != prev.platform) prev.copy(platform = fixedPlat) else prev
         }
         val xml = runCatching {
             context.contentResolver.openInputStream(metaXmlDoc.uri)?.bufferedReader()?.use { it.readText() }
@@ -606,6 +633,58 @@ object RomRepository {
             lastPlayedEpochMs = prev?.lastPlayedEpochMs ?: 0L,
             totalPlaySeconds = prev?.totalPlaySeconds ?: 0L,
         )
+    }
+
+    private fun copyDocTreeRecursive(context: Context, srcDir: DocumentFile, dstDir: File) {
+        dstDir.mkdirs()
+        for (child in runCatching { srcDir.listFiles().toList() }.getOrDefault(emptyList())) {
+            val cname = child.name ?: continue
+            val safeChildName = cname.replace(Regex("[^A-Za-z0-9._()\\s-]"), "_")
+            if (child.isDirectory) {
+                copyDocTreeRecursive(context, child, File(dstDir, safeChildName))
+            } else {
+                val outFile = File(dstDir, safeChildName)
+                if (outFile.isFile && outFile.length() > 0L) continue
+                runCatching {
+                    context.contentResolver.openInputStream(child.uri)?.use { input ->
+                        FileOutputStream(outFile).use { output -> input.copyTo(output, bufferSize = 256 * 1024) }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun stageSafLoadiinePackage(context: Context, rpxUri: Uri, fileName: String, cacheDir: File): File? {
+        val codeDirDoc = runCatching {
+            com.stormwiiu.emulator.sgw.RomFileReplacementManager.findSafParentDirectory(context, rpxUri)
+        }.getOrNull() ?: return null
+        if (!codeDirDoc.name.equals("code", ignoreCase = true)) return null
+        val pkgDirDoc = runCatching {
+            com.stormwiiu.emulator.sgw.RomFileReplacementManager.findSafParentDirectory(context, codeDirDoc.uri)
+        }.getOrNull() ?: return null
+        val pkgChildren = runCatching { pkgDirDoc.listFiles().toList() }.getOrDefault(emptyList())
+        val metaDoc = pkgChildren.firstOrNull { it.isDirectory && it.name.equals("meta", ignoreCase = true) } ?: return null
+        val contentDoc = pkgChildren.firstOrNull { it.isDirectory && it.name.equals("content", ignoreCase = true) }
+
+        val pkgSlug = (pkgDirDoc.name ?: fileName.substringBeforeLast('.')).replace(Regex("[^A-Za-z0-9._-]"), "_")
+        val pkgRoot = File(cacheDir, "loadiine_$pkgSlug").apply { mkdirs() }
+        copyDocTreeRecursive(context, codeDirDoc, File(pkgRoot, "code"))
+        copyDocTreeRecursive(context, metaDoc, File(pkgRoot, "meta"))
+        if (contentDoc != null) {
+            copyDocTreeRecursive(context, contentDoc, File(pkgRoot, "content"))
+        }
+        val codeOut = File(pkgRoot, "code")
+        return codeOut.listFiles()?.firstOrNull { it.isFile && it.extension.equals("rpx", ignoreCase = true) }
+    }
+
+    private fun stageSafNusPackage(context: Context, tmdUri: Uri, cacheDir: File): File? {
+        val nusDirDoc = runCatching {
+            com.stormwiiu.emulator.sgw.RomFileReplacementManager.findSafParentDirectory(context, tmdUri)
+        }.getOrNull() ?: return null
+        val nusSlug = (nusDirDoc.name ?: "nus_title").replace(Regex("[^A-Za-z0-9._-]"), "_")
+        val nusRoot = File(cacheDir, "nus_$nusSlug").apply { mkdirs() }
+        copyDocTreeRecursive(context, nusDirDoc, nusRoot)
+        return File(nusRoot, "title.tmd").takeIf { it.isFile }
     }
 
     fun getRomStorageKey(rom: RomEntry): String {

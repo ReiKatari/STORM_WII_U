@@ -189,7 +189,7 @@ public sealed class SgwCatalogService
     public const string PrimaryHost = "https://stormgamesworld.ru";
     public const string SgwHostname = "stormgamesworld.ru";
     public const string SgwFallbackIp = "87.255.6.63";
-    public const string UserAgentHeader = "STORM-WIIU/1.3.3 (Windows)";
+    public const string UserAgentHeader = "STORM-WIIU/1.3.4 (Windows)";
     public const int FallbackWiiUPlatformId = 0;
 
     private static readonly TimeSpan s_cacheTtl = TimeSpan.FromMinutes(15);
@@ -1766,7 +1766,7 @@ public sealed class SgwCatalogService
             {
                 finalRomFileName = SanitizeFileName(baseFileName);
                 string ext = Path.GetExtension(finalRomFileName).ToLowerInvariant();
-                if (ext is not (".wud" or ".wux" or ".wua" or ".wuhb" or ".rpx" or ".elf"))
+                if (ext is not (".wud" or ".wux" or ".wua" or ".wuhb" or ".rpx" or ".elf" or ".iso" or ".tmd"))
                 {
                     finalRomFileName = Path.GetFileNameWithoutExtension(finalRomFileName) + preferredExt;
                 }
@@ -2334,7 +2334,7 @@ public sealed class SgwCatalogService
                         .FirstOrDefault(f =>
                         {
                             string ext = Path.GetExtension(f).ToLowerInvariant();
-                            return ext is ".wud" or ".wux" or ".wua" or ".wuhb" or ".rpx" or ".elf" && new FileInfo(f).Length > 512;
+                            return ext is ".wud" or ".wux" or ".wua" or ".wuhb" or ".rpx" or ".elf" or ".iso" or ".tmd" && new FileInfo(f).Length > 512;
                         });
                     if (!string.IsNullOrWhiteSpace(foundRom))
                     {
@@ -2374,7 +2374,7 @@ public sealed class SgwCatalogService
         {
             if (string.IsNullOrWhiteSpace(entry.Name) || entry.Length <= 0 || entry.Length > maxRomBytes) continue;
             string ext = Path.GetExtension(entry.Name).ToLowerInvariant();
-            if (ext is ".wud" or ".wux" or ".wua" or ".wuhb" or ".rpx" or ".elf")
+            if (ext is ".wud" or ".wux" or ".wua" or ".wuhb" or ".rpx" or ".elf" or ".iso" or ".tmd")
             {
                 match = entry;
                 break;

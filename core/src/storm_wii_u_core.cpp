@@ -832,24 +832,31 @@ static int detect_wiiu_format_by_bytes_and_name(const uint8_t* data, size_t size
         return 5; // RPX
     }
     if (size >= 4 && data[0] == 'W' && data[1] == 'U' && data[2] == 'H' && data[3] == 'B') return 4; // WUHB
-    if (low.ends_with(".wud")) return 1;
+    if (low.ends_with(".wud") || low.ends_with(".iso")) return 1;
     if (low.ends_with(".wux")) return 2;
     if (low.ends_with(".wua")) return 3;
     if (low.ends_with(".wuhb")) return 4;
     if (low.ends_with(".rpx")) return 5;
     if (low.ends_with(".elf")) return 6;
+    if (low.ends_with("title.tmd") || low.ends_with(".tmd")) return 7;
     return 0;
 }
 
 static int resolve_wiiu_platform_for_format(int fmt_type, const char* path_hint) {
     const std::string low = path_hint ? to_lower_ascii(path_hint) : "";
+    // .wuhb and .elf ALWAYS classify as Homebrew regardless of parent folder
+    if (fmt_type == 4 || fmt_type == 6 || low.ends_with(".wuhb") || low.ends_with(".elf")) {
+        return STORM_PLATFORM_WII_U_HOMEBREW;
+    }
+    const bool is_loadiine = low.find("/code/") != std::string::npos || low.find("\\code\\") != std::string::npos;
     const bool mentions_homebrew = low.find("homebrew") != std::string::npos;
     const bool mentions_eshop = low.find("eshop") != std::string::npos || low.find("(shop)") != std::string::npos || low.find("wii u shop") != std::string::npos;
-    const bool mentions_retail_dir = low.find("nintendo wii u") != std::string::npos || low.find("/wii u/") != std::string::npos || low.find("/wiiu/") != std::string::npos;
     if (mentions_homebrew) return STORM_PLATFORM_WII_U_HOMEBREW;
+    // Standalone .rpx (without Loadiine code/) is Homebrew
+    if (fmt_type == 5 && !is_loadiine) {
+        return STORM_PLATFORM_WII_U_HOMEBREW;
+    }
     if (mentions_eshop) return STORM_PLATFORM_WII_U_ESHOP;
-    if (mentions_retail_dir) return STORM_PLATFORM_WII_U;
-    if (fmt_type == 4 || fmt_type == 5 || fmt_type == 6) return STORM_PLATFORM_WII_U_HOMEBREW;
     return STORM_PLATFORM_WII_U;
 }
 

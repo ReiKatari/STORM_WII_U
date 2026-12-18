@@ -142,7 +142,7 @@ public class RomInspectorPane : Border
                     [
                         new FilePickerFileType(WiiULoc.T("DialogRomFilterName"))
                         {
-                            Patterns = ["*.wud", "*.wux", "*.wua", "*.wuhb", "*.rpx", "*.elf", "*.zip", "*.7z"]
+                            Patterns = ["*.wud", "*.wux", "*.wua", "*.wuhb", "*.rpx", "*.elf", "*.iso", "*.tmd", "*.zip", "*.7z"]
                         },
                         FilePickerFileTypes.All
                     ]

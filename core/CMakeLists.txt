@@ -127,6 +127,10 @@ if(ANDROID)
     if(CMAKE_SYSTEM_PROCESSOR MATCHES "(aarch64)|(AARCH64)|(arm64)|(ARM64)")
         file(GLOB_RECURSE ADRENOTOOLS_LIB "${CEMU_HEADLESS_BUILD_DIR}/dependencies/libadrenotools/*.a")
         file(GLOB_RECURSE XBYAK_A64_LIB "${CEMU_HEADLESS_BUILD_DIR}/dependencies/xbyak_aarch64/*.a" "${CEMU_HEADLESS_BUILD_DIR}/lib/*.a")
+        if(ADRENOTOOLS_LIB)
+            target_include_directories(storm_wii_u_core PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/third_party/libadrenotools/include")
+            target_compile_definitions(storm_wii_u_core PRIVATE STORM_HAS_ADRENOTOOLS=1)
+        endif()
     endif()
     target_link_libraries(storm_wii_u_core PRIVATE
         -Wl,--start-group

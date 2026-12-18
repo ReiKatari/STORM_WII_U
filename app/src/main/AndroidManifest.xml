@@ -91,6 +91,10 @@
                 <data android:pathPattern=".*\\.RPX" />
                 <data android:pathPattern=".*\\.elf" />
                 <data android:pathPattern=".*\\.ELF" />
+                <data android:pathPattern=".*\\.iso" />
+                <data android:pathPattern=".*\\.ISO" />
+                <data android:pathPattern=".*\\.tmd" />
+                <data android:pathPattern=".*\\.TMD" />
             </intent-filter>
         </activity>
 

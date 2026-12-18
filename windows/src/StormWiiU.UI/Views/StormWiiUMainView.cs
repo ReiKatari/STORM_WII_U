@@ -440,7 +440,7 @@ public class StormWiiUMainView : Grid
             AllowMultiple = false,
             FileTypeFilter =
             [
-                new FilePickerFileType(WiiULoc.T("DialogRomFilterName")) { Patterns = ["*.wud", "*.wux", "*.wua", "*.wuhb", "*.rpx", "*.elf", "*.zip", "*.7z"] },
+                new FilePickerFileType(WiiULoc.T("DialogRomFilterName")) { Patterns = ["*.wud", "*.wux", "*.wua", "*.wuhb", "*.rpx", "*.elf", "*.iso", "*.tmd", "*.zip", "*.7z"] },
                 FilePickerFileTypes.All
             ]
         });

@@ -2,25 +2,25 @@
   "schema": "storm.emu.qa/1",
   "emulator": "STORM WII U",
   "package": "com.stormwiiu.emulator",
-  "version": "1.3.3",
-  "version_code": 133,
-  "artifact_path": "releases/STORM_WII_U_1.3.3.apk",
-  "artifact_sha256": "b46aad5e6e34daa7b715b8702155dd2227d234ee2dda6fce333ef44051741912",
+  "version": "1.3.4",
+  "version_code": 134,
+  "artifact_path": "releases/STORM_WII_U_1.3.4.apk",
+  "artifact_sha256": "b25f4e25c27c0ef18e0dfc90ce38050a27c13d53383c9e5703e7168b8156ba31",
   "release_artifacts": {
     "android_apk": {
-      "path": "releases/STORM_WII_U_1.3.3.apk",
-      "sha256": "b46aad5e6e34daa7b715b8702155dd2227d234ee2dda6fce333ef44051741912",
-      "size_bytes": 38084556
+      "path": "releases/STORM_WII_U_1.3.4.apk",
+      "sha256": "b25f4e25c27c0ef18e0dfc90ce38050a27c13d53383c9e5703e7168b8156ba31",
+      "size_bytes": 38089512
     },
     "windows_setup": {
-      "path": "releases/STORM_WII_U_1.3.3_Setup.exe",
-      "sha256": "f2f51aeeaf8625db39034a5e240f6bb54bae8248b78cf8b6b9d616c72cd72461",
-      "size_bytes": 147883944
+      "path": "releases/STORM_WII_U_1.3.4_Setup.exe",
+      "sha256": "e75dbffacc5061efe2bb73c6faa466a7f9b2de5b4d8b8cbc5fe8b2113971fabf",
+      "size_bytes": 147884456
     },
     "windows_zip": {
-      "path": "releases/STORM_WII_U_1.3.3_Windows.zip",
-      "sha256": "d1bc61f5458ec9f65934a4bc82cc571cdc72ead34a71e8e3707e687ccf0c9a77",
-      "size_bytes": 95846791
+      "path": "releases/STORM_WII_U_1.3.4_Windows.zip",
+      "sha256": "8e6311fe1935cd17d54f931b79f81f91f6f4825da6890b6a1464865e7422c652",
+      "size_bytes": 95847211
     }
   },
   "device": {
@@ -73,9 +73,9 @@
     "Sega Mega-Tech": 59.92,
     "Sega Mega Play": 58.57
   },
-  "notes": "EQ8 Ultra 280-rule release: fixed missing regular Nintendo Wii U games (decoded SAF folder priority + real SGW platform ID 203), colored animated hotkey icons below screen, TV-only exit, no top SGW banner, MOD dropdown, full-width Sort bar with 4 new icons, compact title",
-  "verified_at_utc": "2026-12-18T09:55:43Z",
-  "previous_version": "1.3.2",
+  "notes": "EQ8 Ultra 280-rule release: restored .wuhb/.elf/standalone .rpx strictly to Nintendo Wii U (Homebrew), added full retail .iso, NUS title.tmd and SAF Loadiine (code+meta+content) support, enabled STORM_HAS_ADRENOTOOLS=1, SELinux-safe MaliSX2 + panvkPreferred",
+  "verified_at_utc": "2026-12-18T11:06:59Z",
+  "previous_version": "1.3.3",
   "platforms_verified": [
     {
       "platform": "Nintendo Wii U",

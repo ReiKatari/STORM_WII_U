@@ -445,8 +445,7 @@ object VulkanDriverRepository {
 
         val malisx2Supported = maliArch.isSupportedByMalisx2() &&
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
-            is64BitArmProcess() &&
-            (hasMaliKbaseKernel() || detectPanfrostKernel())
+            is64BitArmProcess()
 
         val turnipCapable = adrenoSub != AdrenoSubFamily.NON_ADRENO &&
             adrenoSub != AdrenoSubFamily.ADRENO_LEGACY_OR_UNKNOWN

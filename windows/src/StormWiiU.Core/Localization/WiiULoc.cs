@@ -8,12 +8,12 @@ namespace StormWiiU.Core.Localization;
 public sealed record WiiULanguageInfo(string Code, string NativeName, string EnglishName);
 
 /// <summary>
-/// Complete 12-language localization dictionary for STORM WII U 1.3.3
+/// Complete 12-language localization dictionary for STORM WII U 1.3.4
 /// Enforces 100% key parity across all 12 languages, full words, and zero em-dashes.
 /// </summary>
 public static class WiiULoc
 {
-    public const string AppVersion = "1.3.3";
+    public const string AppVersion = "1.3.4";
 
     public static event Action<string>? LanguageChanged;
 

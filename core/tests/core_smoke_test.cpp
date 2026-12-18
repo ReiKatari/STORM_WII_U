@@ -78,6 +78,21 @@ static bool test_cemu_core_and_formats() {
         storm_wii_u_destroy(ctx);
         return false;
     }
+    std::vector<uint8_t> wuhb(64, 0);
+    wuhb[0] = 'W'; wuhb[1] = 'U'; wuhb[2] = 'H'; wuhb[3] = 'B';
+    if (storm_wii_u_inspect_rom_buffer(wuhb.data(), wuhb.size(), "CONSOLES/Nintendo Wii U/Connect4U.wuhb", &rinfo) != 0 ||
+        rinfo.platform != STORM_PLATFORM_WII_U_HOMEBREW || rinfo.format_type != 4) {
+        std::printf("[FAIL] inspect WUHB inside Nintendo Wii U must stay HOMEBREW\n");
+        storm_wii_u_destroy(ctx);
+        return false;
+    }
+    std::vector<uint8_t> iso_dummy(64, 0);
+    if (storm_wii_u_inspect_rom_buffer(iso_dummy.data(), iso_dummy.size(), "CONSOLES/Nintendo Wii U/game.iso", &rinfo) != 0 ||
+        rinfo.platform != STORM_PLATFORM_WII_U || rinfo.format_type != 1) {
+        std::printf("[FAIL] inspect retail WUD ISO failed\n");
+        storm_wii_u_destroy(ctx);
+        return false;
+    }
 
     if (storm_wii_u_load_rom_buffer(ctx, rpx.data(), rpx.size(), "smoke_test.rpx") != 0) {
         std::printf("[FAIL] load_rom_buffer failed\n");

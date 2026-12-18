@@ -60,7 +60,7 @@ public sealed unsafe class WiiUCoreTests
         Assert.False(cfg.SgwDirectPlayEnabled);
         Assert.True(cfg.HideTouchOnGamepad);
         Assert.Equal(1.0f, cfg.RewindSpeed);
-        Assert.Equal("1.3.3", WiiULoc.AppVersion);
+        Assert.Equal("1.3.4", WiiULoc.AppVersion);
     }
 
     [Fact]

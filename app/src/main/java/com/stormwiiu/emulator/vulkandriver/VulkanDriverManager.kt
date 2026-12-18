@@ -484,6 +484,18 @@ object VulkanDriverManager {
                 if (matches.size == 1) return matches.first()
                 if (matches.size > 1) throw DriverException(DriverException.Reason.AmbiguousDriver)
             }
+        } else {
+            val panvkPreferred = listOf(
+                "libvulkan_panfrost.so",
+                "vulkan.panfrost.so",
+                "vulkan.panvk.so",
+                "libvulkan_mali.so",
+            )
+            panvkPreferred.forEach { name ->
+                val matches = soFiles.filter { it.name.equals(name, ignoreCase = true) }
+                if (matches.size == 1) return matches.first()
+                if (matches.size > 1) throw DriverException(DriverException.Reason.AmbiguousDriver)
+            }
         }
 
         val genericMatches = soFiles.filter { file ->

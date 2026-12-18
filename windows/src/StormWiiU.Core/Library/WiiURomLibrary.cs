@@ -87,7 +87,7 @@ public sealed partial class WiiURomLibrary
 
     public WiiURomLibrary()
     {
-        _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("STORM-WIIU/1.3.3 (Windows)");
+        _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("STORM-WIIU/1.3.4 (Windows)");
         try
         {
             var initial = WiiUSettingsStore.Load();
@@ -151,7 +151,7 @@ public sealed partial class WiiURomLibrary
     public static bool IsSupportedRomExtension(string filePath)
     {
         string ext = Path.GetExtension(filePath).ToLowerInvariant();
-        return ext is ".wud" or ".wux" or ".wua" or ".wuhb" or ".rpx" or ".elf" or ".zip" or ".7z";
+        return ext is ".wud" or ".wux" or ".wua" or ".wuhb" or ".rpx" or ".elf" or ".iso" or ".tmd" or ".zip" or ".7z";
     }
 
     public async Task ScanDirectoriesAsync(IEnumerable<string>? userFolders, CancellationToken ct = default)
@@ -204,6 +204,11 @@ public sealed partial class WiiURomLibrary
                         .Where(f =>
                         {
                             if (!IsSupportedRomExtension(f)) return false;
+                            if (Path.GetExtension(f).Equals(".tmd", StringComparison.OrdinalIgnoreCase) &&
+                                !Path.GetFileName(f).Equals("title.tmd", StringComparison.OrdinalIgnoreCase))
+                            {
+                                return false;
+                            }
                             string? parent = Path.GetDirectoryName(f);
                             return parent == null || !loadiineRoots.Contains(Path.GetFullPath(parent));
                         });
@@ -263,7 +268,7 @@ public sealed partial class WiiURomLibrary
             foreach (var f in Directory.EnumerateFiles(tmp, "*.*", SearchOption.AllDirectories))
             {
                 string ext = Path.GetExtension(f).ToLowerInvariant();
-                if (ext is ".wud" or ".wux" or ".wua" or ".wuhb" or ".rpx" or ".elf")
+                if (ext is ".wud" or ".wux" or ".wua" or ".wuhb" or ".rpx" or ".elf" or ".iso" or ".tmd")
                 {
                     if (new FileInfo(f).Length > 256L * 1024 * 1024) return false;
                     romBytes = File.ReadAllBytes(f);
@@ -293,7 +298,7 @@ public sealed partial class WiiURomLibrary
             {
                 if (string.IsNullOrEmpty(entry.Name) || entry.Length <= 0 || entry.Length > maxRomBytes) continue;
                 string ext = Path.GetExtension(entry.Name).ToLowerInvariant();
-                if (ext is ".wud" or ".wux" or ".wua" or ".wuhb" or ".rpx" or ".elf")
+                if (ext is ".wud" or ".wux" or ".wua" or ".wuhb" or ".rpx" or ".elf" or ".iso" or ".tmd")
                 {
                     match = entry;
                     break;
@@ -511,7 +516,8 @@ public sealed partial class WiiURomLibrary
         bool isWuhb = ext == ".wuhb";
         bool isRpx = ext == ".rpx";
         bool isElf = ext == ".elf" || (data.Length >= 4 && data[0] == 0x7F && data[1] == (byte)'E' && data[2] == (byte)'L' && data[3] == (byte)'F');
-        bool isWud = ext == ".wud" || (data.Length >= 10 && data[0] == (byte)'W' && data[1] == (byte)'U' && data[2] == (byte)'P' && data[3] == (byte)'-');
+        bool isWud = ext is ".wud" or ".iso" || (data.Length >= 10 && data[0] == (byte)'W' && data[1] == (byte)'U' && data[2] == (byte)'P' && data[3] == (byte)'-');
+        bool isTmd = ext == ".tmd" || lower.EndsWith("title.tmd", StringComparison.OrdinalIgnoreCase);
 
         if (isWuhb || (isElf && !isRpx))
         {
@@ -537,11 +543,18 @@ public sealed partial class WiiURomLibrary
             info.hw_flags |= (uint)(StormHwFlags.GamepadDrc | StormHwFlags.Battery);
             info.format_type = 1;
         }
+        else if (isTmd)
+        {
+            plat = (lower.Contains("eshop") || lower.Contains("(shop)")) ? StormPlatform.WiiUeShop : StormPlatform.WiiU;
+            info.hw_flags |= (uint)(StormHwFlags.GamepadDrc | StormHwFlags.Battery);
+            info.format_type = 7;
+        }
         else if (isRpx)
         {
-            plat = lower.Contains("eshop") ? StormPlatform.WiiUeShop : StormPlatform.WiiU;
+            bool isLoadiine = lower.Contains("/code/") || lower.Contains("\\code\\");
+            plat = !isLoadiine ? StormPlatform.WiiUHomebrew : (lower.Contains("eshop") || lower.Contains("(shop)") ? StormPlatform.WiiUeShop : StormPlatform.WiiU);
             info.hw_flags |= (uint)(StormHwFlags.GamepadDrc | StormHwFlags.Touchscreen);
-            info.format_type = 4;
+            info.format_type = 5;
         }
         if (plat == StormPlatform.None) return false;
 

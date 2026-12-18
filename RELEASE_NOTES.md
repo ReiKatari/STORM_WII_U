@@ -1,45 +1,39 @@
-# STORM WII U 1.3.3
+# STORM WII U 1.3.4
 
 ## Русский (RU)
-- **Кристально чистый звук и стабильность Android 13 / TV Box:** полностью устранены принудительные глухие low-pass фильтры звука и инверсия Oboe DRC (возвращено чистое звучание эталона 1.3.0), перенесены защита пересоздания Vulkan-семафоров, безопасный жизненный цикл пользовательских ICD-драйверов (`safe_close_vk_lib`), единственная активная видеоповерхность и троттленный ADPF, исключающие белый экран и вылеты на Android 13 и ТВ-приставках.
-- **Истинно замедленная перемотка Rewind:** скорость 0.5x откалибрована до плавного покадрового замедления (~6 кадров/сек назад с учетом интервала снимков) для миллисекундного контроля, сохранены единые 3 жеста (короткое нажатие, удержание, двойной клик для кругового меню скорости) для Ускорения и Перемотки.
-- **Крупные горячие клавиши и идеальные оверлеи:** горячие клавиши в горизонтальном режиме увеличены в 1.5+ раза (от 44dp) с гарантированным резервом пространства без наложения и обрезки кнопок платформ (MIC, COIN, L/R, ZL/ZR), во всех эмуляторах применена единая прямоугольная портретная панель горячих клавиш и аутентичная ровная геометрия реальных контроллеров без наклонов.
-- **Полная унификация главного экрана, Настроек и Windows x64:** внедрена единая строка сортировки в стиле STORM GCW (выпадающий список с иконками A-Z, Недавние, По времени, Платформа + счетчик игр + Сетка/Список), двойные выпадающие фильтры Категорий и Платформ с иконками, единый 12-раздельный хаб Настроек, 5 канонических профилей STORM COMPILER, 4 профиля производительности, очищенные рабочие шейдеры и уникальные безели.
-- **Платформенные улучшения STORM WII U:** Исправлена классификация игр Nintendo Wii U в RomRepository и storm_wii_u_core.cpp (корректное URL-декодирование SAF URI, приоритет папки Nintendo Wii U даже для .wuhb и .wua по умолчанию для Wii U); исправлен ID платформы SGW (203 для Nintendo Wii U, -1 для eShop/Homebrew с динамическим подбором); портретная панель горячих клавиш перенесена под игровой экран с цветными анимированными иконками по эталону STORM NES; удалена верхняя плашка обновлений SGW, кнопка выхода скрыта на телефонах и планшетах, внедрены выпадающий фильтр MOD с уникальными иконками и панель «Сортировка» с 4 новыми иконками (280 правил EQ8 Ultra).
+- **Строгая классификация Homebrew и полная поддержка форматов Wii U:** файлы `.wuhb`, `.elf` и отдельные `.rpx` снова строго относятся к категории `Nintendo Wii U (Homebrew)` независимо от родительской папки (даже внутри `Nintendo Wii U`), а все розничные форматы Wii U (`.wua`, `.wux`, `.wud`, `.iso`, NUS `title.tmd` и Loadiine `code/*.rpx` с `meta/` и `content/`, включая запуск через Android SAF `content://`) полностью поддерживаются и корректно запускаются.
+- **Полная поддержка драйверов MaliSX2 / MediaTek и Adrenotools:** снята блокировка SELinux при проверке `/dev/mali0` на Android 11+, добавлен резервный поиск PanVK/Panfrost (`libvulkan_panfrost.so`, `vulkan.panfrost.so`, `vulkan.panvk.so`, `libvulkan_mali.so`) и включено определение `STORM_HAS_ADRENOTOOLS=1` в CMake для ARM64 Android.
 
 ## English (EN)
-- **Crystal-Clear Audio & Android 13 / TV Box Stability:** eliminated forced muffled audio low-pass filters and Oboe DRC issues (restoring crystal-clear 1.3.0-grade fidelity), deployed Vulkan acquire semaphore recreation, safe custom ICD lifecycle (`safe_close_vk_lib`), single active video surface allocation, and throttled ADPF to eliminate 2-3 minute white-screen exits on Android 13 TV boxes.
-- **True Slow-Motion Rewind Calibration:** calibrated 0.5x rewind to smooth millisecond-accurate slow motion (~6 game frames/sec backward, capture-interval compensated) with unified 3-gesture controls (tap toggle, hold momentary, double-tap radial speed wheel) for both Fast-Forward and Rewind.
-- **Larger Landscape Hotkeys & Authentic Overlays:** enlarged landscape wing hotkeys by 1.5x+ (>= 44dp) with dedicated clearance preventing MIC/COIN/shoulder overlap, unified edge-to-edge rectangular portrait hotkey bars, and authentic straight real-hardware controller geometry across all platforms.
-- **Full Home, Settings & Windows x64 Unification:** unified STORM GCW-style Sort Bar (icon dropdown + game counter + Grid/List toggle), dual Category + Platform icon dropdowns, 12-section Settings hub, 5 canonical STORM COMPILER modes, 4 Performance modes, deduplicated working shaders, and unique platform bezels.
-- **STORM WII U Highlights:** Fixed Nintendo Wii U local ROM classification in RomRepository and storm_wii_u_core.cpp (SAF URI URL-decoding, folder-first priority for Nintendo Wii U even on .wuhb, and .wua defaulting to Wii U); fixed SGW platform IDs (WII_U=203, WII_U_ESHOP=-1, WII_U_HOMEBREW=-1 with negative-ID guards); moved portrait hotkey bar below the game screen with colored animated icons matching STORM NES; removed top SGW banner, gated Exit to Android TV only, added MOD dropdown with unique icons and full-width Sort bar with 4 new icons (280-rule EQ8 Ultra).
+- **Strict Homebrew Classification & Full Retail Wii U Formats:** `.wuhb`, `.elf`, and standalone `.rpx` titles are strictly classified under `Nintendo Wii U (Homebrew)` regardless of parent folder, while all retail Wii U formats (`.wua`, `.wux`, `.wud`, `.iso`, NUS `title.tmd`, and Loadiine `code/*.rpx` with `meta/` and `content/`, including Android SAF `content://` staging) are fully supported.
+- **Full MaliSX2 / MediaTek & Adrenotools Driver Support:** removed the Android 11+ SELinux `/dev/mali0` detection blocker for MaliSX2, added PanVK/Panfrost library fallback (`libvulkan_panfrost.so`, `vulkan.panfrost.so`, `vulkan.panvk.so`, `libvulkan_mali.so`), and enabled `STORM_HAS_ADRENOTOOLS=1` in Android ARM64 CMake builds.
 
 ## Español (ES)
-- **STORM WII U 1.3.3:** Audio cristalino sin filtro low-pass forzado, estabilidad total en Android 13 y TV Box (semaforos Vulkan y superficie unica), rebobinado 0.5x en camara lenta real, teclas rapidas horizontales 1.5x mas grandes sin solapamiento, barra de ordenacion unificada estilo STORM GCW, 12 secciones de Ajustes y paridad completa en Windows x64.
+- **STORM WII U 1.3.4:** Clasificacion estricta de `.wuhb`, `.elf` y `.rpx` independientes en `Nintendo Wii U (Homebrew)`, soporte completo de formatos comerciales (`.wua`, `.wux`, `.wud`, `.iso`, NUS `title.tmd` y Loadiine por SAF), desbloqueo de MaliSX2 en Android 11+ y `STORM_HAS_ADRENOTOOLS=1`.
 
 ## Français (FR)
-- **STORM WII U 1.3.3:** Audio cristallin sans filtre passe-bas force, stabilite Android 13 / TV Box (semaphores Vulkan et surface unique), rembobinage 0.5x au ralenti precis, raccourcis paysage agrandis 1.5x sans chevauchement, barre de tri unifiee style STORM GCW, 12 sections de Parametres et parite Windows x64 complete.
+- **STORM WII U 1.3.4:** Classification stricte des titres `.wuhb`, `.elf` et `.rpx` autonomes dans `Nintendo Wii U (Homebrew)`, prise en charge complete des formats commerciaux (`.wua`, `.wux`, `.wud`, `.iso`, NUS `title.tmd` et Loadiine via SAF), support MaliSX2 debloque sous Android 11+ et `STORM_HAS_ADRENOTOOLS=1`.
 
 ## Deutsch (DE)
-- **STORM WII U 1.3.3:** Kristallklarer Ton ohne erzwungenen Tiefpassfilter, volle Android 13 / TV-Box-Stabilitaet (Vulkan-Semaphoren und Einzelflaeche), echtes Zeitlupen-Rewind bei 0.5x, 1.5x groessere Querformat-Hotkeys ohne Ueberlappung, einheitliche STORM GCW-Sortierleiste, 12 Einstellungsbereiche und Windows x64 Paritaet.
+- **STORM WII U 1.3.4:** Strikte Einordnung von `.wuhb`, `.elf` und eigenstaendigen `.rpx` in `Nintendo Wii U (Homebrew)`, volle Unterstuetzung aller Retail-Formate (`.wua`, `.wux`, `.wud`, `.iso`, NUS `title.tmd` und Loadiine per SAF), MaliSX2-Unterstuetzung ohne Android-11+-SELinux-Blockade und `STORM_HAS_ADRENOTOOLS=1`.
 
 ## Italiano (IT)
-- **STORM WII U 1.3.3:** Audio cristallino senza filtro passa-basso forzato, stabilita completa su Android 13 e TV Box (semafori Vulkan e superficie singola), riavvolgimento 0.5x al rallentatore reale, tasti rapidi orizzontali 1.5x piu grandi senza sovrapposizioni, barra ordinamento stile STORM GCW, 12 sezioni Impostazioni e parita Windows x64.
+- **STORM WII U 1.3.4:** Classificazione rigorosa di `.wuhb`, `.elf` e `.rpx` standalone in `Nintendo Wii U (Homebrew)`, supporto completo per tutti i formati retail (`.wua`, `.wux`, `.wud`, `.iso`, NUS `title.tmd` e Loadiine via SAF), sblocco MaliSX2 su Android 11+ e `STORM_HAS_ADRENOTOOLS=1`.
 
 ## Português (PT-BR)
-- **STORM WII U 1.3.3:** Audio cristalino sem filtro passa-baixa forcado, estabilidade total no Android 13 e TV Box (semaforos Vulkan e superficie unica), retrocesso 0.5x em camera lenta real, atalhos horizontais 1.5x maiores sem sobreposicao, barra de ordenacao unificada estilo STORM GCW, 12 secoes de Configuracoes e paridade Windows x64.
+- **STORM WII U 1.3.4:** Classificacao estrita de `.wuhb`, `.elf` e `.rpx` isolados em `Nintendo Wii U (Homebrew)`, suporte completo aos formatos comerciais (`.wua`, `.wux`, `.wud`, `.iso`, NUS `title.tmd` e Loadiine via SAF), suporte MaliSX2 desbloqueado no Android 11+ e `STORM_HAS_ADRENOTOOLS=1`.
 
 ## Bahasa Indonesia (ID)
-- **STORM WII U 1.3.3:** Audio jernih tanpa filter low-pass paksa, stabilitas penuh Android 13 / TV Box (semafor Vulkan dan permukaan tunggal), rewind 0.5x gerak lambat presisi, tombol pintas lanskap 1.5x lebih besar tanpa tumpang tindih, bilah urut terpadu gaya STORM GCW, 12 halaman Pengaturan, dan paritas Windows x64.
+- **STORM WII U 1.3.4:** Klasifikasi ketat `.wuhb`, `.elf`, dan `.rpx` mandiri ke `Nintendo Wii U (Homebrew)`, dukungan penuh format ritel Wii U (`.wua`, `.wux`, `.wud`, `.iso`, NUS `title.tmd`, dan Loadiine lewat SAF), dukungan MaliSX2 tanpa blokir SELinux Android 11+, serta `STORM_HAS_ADRENOTOOLS=1`.
 
 ## 日本語 (JA)
-- **STORM WII U 1.3.3:** 強制ローパスフィルタを除去したクリアな音質、Android 13 / TV Box向けVulkanセマフォ再生成・単一サーフェスによる安定化、真のスローモーション0.5x巻き戻し、重なりのない1.5倍大型横画面ホットキー、STORM GCW形式の並び替えバー、12カテゴリ統一設定およびWindows x64完全統一を実現しました。
+- **STORM WII U 1.3.4:** `.wuhb`・`.elf`・単体`.rpx`をフォルダに関わらず厳格に`Nintendo Wii U (Homebrew)`へ分類し、`.wua`/`.wux`/`.wud`/`.iso`/NUS `title.tmd`/SAF経由Loadiineの全形式に対応、Android 11+のSELinux制限を回避したMaliSX2対応と`STORM_HAS_ADRENOTOOLS=1`を有効化しました。
 
 ## 한국어 (KO)
-- **STORM WII U 1.3.3:** 강제 로우패스 필터를 제거한 선명한 오디오, Android 13 / TV 박스 안정화(Vulkan 세마포어 재생성 및 단일 서피스), 진정한 슬로우모션 0.5x 되감기, 겹침 없는 1.5배 대형 가로 핫키, STORM GCW 스타일 정렬 바, 12개 통합 설정 페이지 및 Windows x64 완전 통일을 적용했습니다.
+- **STORM WII U 1.3.4:** `.wuhb`, `.elf` 및 단독 `.rpx` 파일을 상위 폴더와 무관하게 `Nintendo Wii U (Homebrew)`로 엄격 분류하고 `.wua`/`.wux`/`.wud`/`.iso`/NUS `title.tmd`/SAF Loadiine 전체 포맷을 지원하며, Android 11+ SELinux 차단을 해제한 MaliSX2 및 `STORM_HAS_ADRENOTOOLS=1`을 적용했습니다.
 
 ## 简体中文 (ZH-Hans)
-- **STORM WII U 1.3.3:** 彻底移除强制闷音低通滤波并恢复清澈音质，全面加固 Android 13 与电视盒子稳定性（Vulkan 信号量重建与单一画面层），精准校准 0.5x 慢动作倒带，横屏快捷键放大 1.5 倍以上且零重叠，统一 STORM GCW 风格排序栏、12 大设置页面及 Windows x64 完整体验。
+- **STORM WII U 1.3.4:** 无论位于何种目录，`.wuhb`、`.elf` 与独立 `.rpx` 均严格归类至 `Nintendo Wii U (Homebrew)`；完整支持 `.wua`/`.wux`/`.wud`/`.iso`/NUS `title.tmd` 与 SAF Loadiine 目录；解除 Android 11+ SELinux 对 MaliSX2 的限制并启用 `STORM_HAS_ADRENOTOOLS=1`。
 
 ## हिन्दी (HI)
-- **STORM WII U 1.3.3:** जबरन मफल लो-पास ऑडियो हटाकर साफ ध्वनि, Android 13 और TV Box स्थिरता (Vulkan सेमाफोर और सिंगल सरफेस), सटीक स्लो-मोशन 0.5x रिवाइंड, बिना ओवरलैप 1.5x बड़े लैंडस्केप हॉटकी, STORM GCW शैली की सॉर्ट बार, 12 एकीकृत सेटिंग पेज और Windows x64 पूर्ण समानता जोड़ी गई है।
+- **STORM WII U 1.3.4:** `.wuhb`, `.elf` और स्टैंडअलोन `.rpx` को पैरेंट फ़ोल्डर की परवाह किए बिना `Nintendo Wii U (Homebrew)` में सख्ती से वर्गीकृत किया गया, `.wua`/`.wux`/`.wud`/`.iso`/NUS `title.tmd` और SAF Loadiine का पूर्ण समर्थन जोड़ा गया, Android 11+ SELinux MaliSX2 अवरोध हटाया गया और `STORM_HAS_ADRENOTOOLS=1` सक्षम किया गया।
