@@ -497,17 +497,12 @@ fun RomBrowserScreen(
                             selected = filter,
                             onFilterSelected = onFilterChange,
                             hasActiveModFilter = modFilter != RomModFilter.NONE,
+                            modSelected = modFilter,
+                            totalModCount = totalModRomsCount,
+                            modOptions = availableModOptions,
+                            onModFilterSelected = onModFilterChange,
                             contentPadding = PaddingValues(start = 6.dp, end = 8.dp, top = 8.dp, bottom = 4.dp),
                         )
-                        if (availableModOptions.isNotEmpty()) {
-                            ModFilterChipsRow(
-                                selected = modFilter,
-                                totalModCount = totalModRomsCount,
-                                options = availableModOptions,
-                                onModFilterSelected = onModFilterChange,
-                                contentPadding = PaddingValues(start = 6.dp, end = 8.dp, top = 2.dp, bottom = 4.dp),
-                            )
-                        }
                         if (!searchOpen) {
                             LibrarySectionHeader(
                                 title = folderTitle?.takeIf { inFolder && it.isNotBlank() } ?: stringResource(R.string.library_all_games),
@@ -565,15 +560,11 @@ fun RomBrowserScreen(
                     selected = filter,
                     onFilterSelected = onFilterChange,
                     hasActiveModFilter = modFilter != RomModFilter.NONE,
+                    modSelected = modFilter,
+                    totalModCount = totalModRomsCount,
+                    modOptions = availableModOptions,
+                    onModFilterSelected = onModFilterChange,
                 )
-                if (availableModOptions.isNotEmpty()) {
-                    ModFilterChipsRow(
-                        selected = modFilter,
-                        totalModCount = totalModRomsCount,
-                        options = availableModOptions,
-                        onModFilterSelected = onModFilterChange,
-                    )
-                }
                 if (showContinueShelf) {
                     ContinuePlayingShelf(
                         roms = continuePlayingRoms,
@@ -1318,9 +1309,14 @@ private fun FilterChipsRow(
     onFilterSelected: (RomFilter) -> Unit,
     modifier: Modifier = Modifier,
     hasActiveModFilter: Boolean = false,
+    modSelected: RomModFilter = RomModFilter.NONE,
+    totalModCount: Int = 0,
+    modOptions: List<RomModFilterOption> = emptyList(),
+    onModFilterSelected: (RomModFilter) -> Unit = {},
     contentPadding: PaddingValues = PaddingValues(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 6.dp),
 ) {
     val allLabel = stringResource(R.string.rom_filter_all)
+    val allShortLabel = stringResource(R.string.filter_all)
     val favLabel = stringResource(R.string.rom_filter_favorites)
     val recentLabel = stringResource(R.string.library_filter_recent)
     val unplayedLabel = stringResource(R.string.library_filter_unplayed)
@@ -1330,7 +1326,7 @@ private fun FilterChipsRow(
     val hbLabel = stringResource(R.string.sgw_tab_wiiu_homebrew)
     val rusLabel = stringResource(R.string.library_filter_rus)
     val raLabel = stringResource(R.string.library_filter_ra)
-    val allPlatformsLabel = "${stringResource(R.string.info_platform)}: $allLabel"
+    val allPlatformsLabel = "${stringResource(R.string.info_platform)}: $allShortLabel"
 
     val categoryItems = remember(allLabel, favLabel, recentLabel, unplayedLabel, savesLabel, rusLabel, raLabel) {
         listOf(
@@ -1373,6 +1369,7 @@ private fun FilterChipsRow(
             selectedValue = selectedCategory,
             onSelect = onFilterSelected,
             compact = true,
+            iconOnlyTrigger = true,
             modifier = Modifier.weight(1f),
         )
         StormIconDropdown(
@@ -1380,8 +1377,30 @@ private fun FilterChipsRow(
             selectedValue = selectedPlatform,
             onSelect = onFilterSelected,
             compact = true,
+            iconOnlyTrigger = true,
             modifier = Modifier.weight(1f),
         )
+        if (modOptions.isNotEmpty()) {
+            val allModsLabel = stringResource(R.string.rom_filter_mods_all)
+            val modDropdownItems = buildList {
+                add(StormDropdownItem<RomModFilter>(RomModFilter.NONE, allModsLabel, iconRes = R.drawable.ic_mod_all, badge = totalModCount.toString()))
+                modOptions.forEach { opt ->
+                    add(StormDropdownItem<RomModFilter>(RomModFilter.SPECIFIC(opt.tag), opt.tag, iconRes = modTagIconRes(opt.tag), badge = opt.count.toString()))
+                }
+            }
+            val activeModKey: RomModFilter = when (modSelected) {
+                is RomModFilter.SPECIFIC -> modOptions.firstOrNull { it.tag.equals(modSelected.tag, ignoreCase = true) }?.let { RomModFilter.SPECIFIC(it.tag) } ?: RomModFilter.NONE
+                else -> RomModFilter.NONE
+            }
+            StormIconDropdown(
+                items = modDropdownItems,
+                selectedValue = activeModKey,
+                onSelect = { chosen -> if (chosen != modSelected) onModFilterSelected(chosen) },
+                compact = true,
+                iconOnlyTrigger = true,
+                modifier = Modifier.weight(1f),
+            )
+        }
     }
 }
 

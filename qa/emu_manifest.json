@@ -2,25 +2,25 @@
   "schema": "storm.emu.qa/1",
   "emulator": "STORM WII U",
   "package": "com.stormwiiu.emulator",
-  "version": "1.3.4",
-  "version_code": 134,
-  "artifact_path": "releases/STORM_WII_U_1.3.4.apk",
-  "artifact_sha256": "b25f4e25c27c0ef18e0dfc90ce38050a27c13d53383c9e5703e7168b8156ba31",
+  "version": "1.3.5",
+  "version_code": 135,
+  "artifact_path": "releases/STORM_WII_U_1.3.5.apk",
+  "artifact_sha256": "c1b30c2ee6beacc668ab62b4915bd8a7bd2d19fe9d4549e7fb699e441b668405",
   "release_artifacts": {
     "android_apk": {
-      "path": "releases/STORM_WII_U_1.3.4.apk",
-      "sha256": "b25f4e25c27c0ef18e0dfc90ce38050a27c13d53383c9e5703e7168b8156ba31",
-      "size_bytes": 38089512
+      "path": "releases/STORM_WII_U_1.3.5.apk",
+      "sha256": "c1b30c2ee6beacc668ab62b4915bd8a7bd2d19fe9d4549e7fb699e441b668405",
+      "size_bytes": 38317138
     },
     "windows_setup": {
-      "path": "releases/STORM_WII_U_1.3.4_Setup.exe",
-      "sha256": "e75dbffacc5061efe2bb73c6faa466a7f9b2de5b4d8b8cbc5fe8b2113971fabf",
+      "path": "releases/STORM_WII_U_1.3.5_Setup.exe",
+      "sha256": "a1bae5082e6d86191f33eef5b9781722a77c2f5989195028c0cc1977a859098c",
       "size_bytes": 147884456
     },
     "windows_zip": {
-      "path": "releases/STORM_WII_U_1.3.4_Windows.zip",
-      "sha256": "8e6311fe1935cd17d54f931b79f81f91f6f4825da6890b6a1464865e7422c652",
-      "size_bytes": 95847211
+      "path": "releases/STORM_WII_U_1.3.5_Windows.zip",
+      "sha256": "454e6acdbb1ea46604b81dab3d70c0a352039ad51a4bb6a1ee52fa48be66e0d2",
+      "size_bytes": 95847194
     }
   },
   "device": {
@@ -32,7 +32,7 @@
     "resolution": "1440x3120",
     "gpu": "Adreno 830"
   },
-  "rules_version_audited": 280,
+  "rules_version_audited": 285,
   "screen_categories_verified": [
     "about_credits",
     "ingame_hud",
@@ -73,9 +73,9 @@
     "Sega Mega-Tech": 59.92,
     "Sega Mega Play": 58.57
   },
-  "notes": "EQ8 Ultra 280-rule release: restored .wuhb/.elf/standalone .rpx strictly to Nintendo Wii U (Homebrew), added full retail .iso, NUS title.tmd and SAF Loadiine (code+meta+content) support, enabled STORM_HAS_ADRENOTOOLS=1, SELinux-safe MaliSX2 + panvkPreferred",
-  "verified_at_utc": "2026-12-18T11:06:59Z",
-  "previous_version": "1.3.3",
+  "notes": "EQ8 Ultra 285-rule release (Block 20: NES gold circular hotkey bar, authentic cross D-Pads, 5x 3D portrait skins per platform, auto Portrait 3D Skin / Landscape Bezel)",
+  "verified_at_utc": "2026-12-18T15:34:40Z",
+  "previous_version": "1.3.4",
   "platforms_verified": [
     {
       "platform": "Nintendo Wii U",

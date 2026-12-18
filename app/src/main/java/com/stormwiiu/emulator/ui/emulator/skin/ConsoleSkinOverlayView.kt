@@ -43,6 +43,13 @@ import com.stormwiiu.emulator.R
 import com.stormwiiu.emulator.StormWiiUApplication
 import com.stormwiiu.emulator.model.ConsoleSystem
 import com.stormwiiu.emulator.model.ScreenRectConfig
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 enum class WiiUSkinId(
     val key: String,
@@ -256,7 +263,7 @@ fun computeGameViewportRect(
     if (skinId == WiiUSkinId.NONE) {
         val wideLandscape = isLandscape && srcAspect > 1.55f
         val availW = if (wideLandscape) cw * 0.64f else if (isLandscape) containerW.toFloat().coerceAtLeast(64f) else cw * 0.94f
-        val availH = if (wideLandscape) ch * 0.78f else if (isLandscape) containerH.toFloat().coerceAtLeast(64f) else ch * 0.43f
+        val availH = if (isLandscape) containerH.toFloat().coerceAtLeast(64f) else ch * 0.43f
         var targetW: Float
         var targetH: Float
         if (availW / availH > srcAspect) {
@@ -308,14 +315,154 @@ fun computeGameViewportRect(
     return Rect(left, top, left + targetW, top + targetH)
 }
 
+
+internal data class Skin3DCutout(
+    val left: Float,
+    val top: Float,
+    val right: Float,
+    val bottom: Float,
+)
+
+internal data class Skin3DManifestEntry(
+    val id: String,
+    val platform: String,
+    val style: String,
+    val assetFile: String,
+    val dual: Boolean,
+    val cutout: Skin3DCutout?,
+)
+
+object Skin3DRepository {
+    val STYLES: List<String> = listOf(
+        "classic_3d",
+        "pearl_white_3d",
+        "cobalt_matte_3d",
+        "obsidian_3d",
+        "atomic_smoke_3d",
+    )
+
+    private val bitmapCache = android.util.LruCache<String, ImageBitmap>(24)
+    @Volatile private var manifestCache: Map<String, Skin3DManifestEntry>? = null
+
+    fun is3DStyleKey(key: String?): Boolean {
+        if (key.isNullOrBlank()) return false
+        val low = key.trim().lowercase()
+        return low in STYLES || STYLES.any { low.endsWith("__$it") }
+    }
+
+    fun styleTitleRes(style: String): Int = when (style.lowercase()) {
+        "pearl_white_3d" -> R.string.skin_3d_pearl_white
+        "cobalt_matte_3d" -> R.string.skin_3d_cobalt_matte
+        "obsidian_3d" -> R.string.skin_3d_obsidian
+        "atomic_smoke_3d" -> R.string.skin_3d_atomic_smoke
+        else -> R.string.skin_3d_classic
+    }
+
+    fun extractStyle(skinKey: String?): String {
+        val low = skinKey?.trim()?.lowercase().orEmpty()
+        for (st in STYLES) {
+            if (low == st || low.endsWith("__$st")) return st
+        }
+        return when {
+            listOf("white", "pearl", "silver", "light", "beige").any { it in low } -> "pearl_white_3d"
+            listOf("blue", "cobalt", "indigo", "cyan", "glacier", "ice", "teal", "sky", "aqua", "mint").any { it in low } -> "cobalt_matte_3d"
+            listOf("black", "matte", "obsidian", "carbon", "graphite", "dark", "deluxe", "midnight").any { it in low } -> "obsidian_3d"
+            listOf("clear", "transparent", "crystal", "atomic", "smoke", "aurora", "neon", "style").any { it in low } -> "atomic_smoke_3d"
+            else -> "classic_3d"
+        }
+    }
+
+    fun resolvePlatformDir(system: ConsoleSystem?, skinKey: String? = null): String {
+        return when (system) {
+            ConsoleSystem.WII_U_ESHOP -> "wiiu_shop"
+            ConsoleSystem.WII_U_HOMEBREW -> "wiiu_homebrew"
+            else -> "wiiu"
+        }
+    }
+
+    fun displayLabel(context: Context, system: ConsoleSystem, skinKey: String?): String {
+        if (is3DStyleKey(skinKey)) {
+            return context.getString(styleTitleRes(extractStyle(skinKey)))
+        }
+        return WiiUSkinId.fromKey(skinKey, system).localizedLabel(context)
+    }
+
+    private fun ensureManifest(context: Context): Map<String, Skin3DManifestEntry> {
+        manifestCache?.let { return it }
+        val parsed = runCatching {
+            val raw = context.assets.open("skins3d/skins3d_manifest.json").bufferedReader().use { it.readText() }
+            val root = org.json.JSONObject(raw)
+            val arr = root.optJSONArray("skins") ?: org.json.JSONArray()
+            val map = LinkedHashMap<String, Skin3DManifestEntry>(arr.length())
+            for (i in 0 until arr.length()) {
+                val obj = arr.optJSONObject(i) ?: continue
+                val plat = obj.optString("platform").trim()
+                val style = obj.optString("style").trim()
+                val asset = obj.optString("assetFile").trim()
+                if (plat.isEmpty() || style.isEmpty() || asset.isEmpty()) continue
+                val cArr = obj.optJSONArray("cutouts")
+                val c0 = cArr?.optJSONObject(0)?.let {
+                    Skin3DCutout(
+                        left = it.optDouble("left", 0.06).toFloat(),
+                        top = it.optDouble("top", 0.11).toFloat(),
+                        right = it.optDouble("right", 0.94).toFloat(),
+                        bottom = it.optDouble("bottom", 0.41).toFloat(),
+                    )
+                }
+                val entry = Skin3DManifestEntry(
+                    id = obj.optString("id", "${plat}__${style}"),
+                    platform = plat,
+                    style = style,
+                    assetFile = asset,
+                    dual = obj.optBoolean("dual", false),
+                    cutout = c0,
+                )
+                map["$plat/$style"] = entry
+            }
+            map
+        }.getOrElse { emptyMap() }
+        if (parsed.isNotEmpty()) {
+            manifestCache = parsed
+        }
+        return parsed
+    }
+
+    fun loadSkinBitmap(context: Context, platformDir: String, style: String): ImageBitmap? {
+        val cacheKey = "$platformDir/$style"
+        bitmapCache.get(cacheKey)?.let { return it }
+        val manifest = ensureManifest(context)
+        val candidatePath = manifest[cacheKey]?.assetFile ?: "$platformDir/$style.webp"
+        val bmp = runCatching {
+            context.assets.open("skins3d/$candidatePath").use { stream ->
+                android.graphics.BitmapFactory.decodeStream(stream)?.asImageBitmap()
+            }
+        }.getOrNull() ?: return null
+        bmp.prepareToDraw()
+        bitmapCache.put(cacheKey, bmp)
+        return bmp
+    }
+}
+
 @Composable
 fun ConsoleSkinOverlayView(
     skinId: WiiUSkinId,
     screenRect: Rect,
     dimmingPercent: Int = 100,
     modifier: Modifier = Modifier,
+    skinKeyOverride: String? = null,
 ) {
-    if (skinId == WiiUSkinId.NONE) return
+    if (skinId == WiiUSkinId.NONE && !Skin3DRepository.is3DStyleKey(skinKeyOverride)) return
+    val context = LocalContext.current
+    val effectiveKey = skinKeyOverride?.takeIf { it.isNotBlank() && !it.equals("none", ignoreCase = true) } ?: skinId.key
+    val platformDir = remember(skinId.system, effectiveKey) {
+        Skin3DRepository.resolvePlatformDir(skinId.system, effectiveKey)
+    }
+    val style3D = remember(effectiveKey) { Skin3DRepository.extractStyle(effectiveKey) }
+    val webpSkinBitmap by produceState<ImageBitmap?>(initialValue = null, platformDir, style3D) {
+        value = withContext(Dispatchers.IO) {
+            Skin3DRepository.loadSkinBitmap(context, platformDir, style3D)
+        }
+    }
     val palette = remember(skinId) { resolvePalette(skinId) }
     val dimFactor = (dimmingPercent.coerceIn(30, 100) / 100f)
     val density = LocalDensity.current
@@ -330,7 +477,7 @@ fun ConsoleSkinOverlayView(
         var renderedW by remember { mutableIntStateOf(0) }
         var renderedH by remember { mutableIntStateOf(0) }
 
-        LaunchedEffect(wInt, hInt, skinId, screenRect, dimmingPercent) {
+        LaunchedEffect(wInt, hInt, skinId, screenRect, dimmingPercent, webpSkinBitmap) {
             if (renderedW != 0 && (renderedW != wInt || renderedH != hInt)) {
                 kotlinx.coroutines.delay(45L)
             }
@@ -349,8 +496,20 @@ fun ConsoleSkinOverlayView(
                     val holePath = Path().apply {
                         addRoundRect(RoundRect(rect = screenRect, cornerRadius = CornerRadius(6f, 6f)))
                     }
+                    val photoBmp = webpSkinBitmap
                     clipPath(holePath, clipOp = ClipOp.Difference) {
-                        drawNesHardwareChassis(w, h, screenRect, palette, dimFactor)
+                        if (photoBmp != null) {
+                            val dimFilter = if (dimFactor < 0.999f) {
+                                ColorFilter.colorMatrix(ColorMatrix().apply { setToScale(dimFactor, dimFactor, dimFactor, 1f) })
+                            } else null
+                            drawImage(
+                                image = photoBmp,
+                                dstSize = IntSize(wInt, hInt),
+                                colorFilter = dimFilter,
+                            )
+                        } else {
+                            drawNesHardwareChassis(w, h, screenRect, palette, dimFactor)
+                        }
                     }
                     drawRoundRect(
                         color = Color.Black.copy(alpha = 0.85f),

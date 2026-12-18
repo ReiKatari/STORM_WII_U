@@ -1456,6 +1456,7 @@ fun <T> StormIconDropdown(
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
     compact: Boolean = false,
+    iconOnlyTrigger: Boolean = false,
 ) {
     val colors = watermelon
     var expanded by remember { mutableStateOf(false) }
@@ -1464,6 +1465,7 @@ fun <T> StormIconDropdown(
     Box(modifier = modifier) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = if (iconOnlyTrigger) Arrangement.Center else Arrangement.Start,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(if (compact) 36.dp else 42.dp)
@@ -1471,57 +1473,61 @@ fun <T> StormIconDropdown(
                 .background(colors.surface2)
                 .border(1.dp, if (expanded) colors.green else colors.line, RoundedCornerShape(if (compact) 10.dp else 12.dp))
                 .clickable { expanded = true }
-                .padding(horizontal = 10.dp),
+                .padding(horizontal = if (iconOnlyTrigger) 8.dp else 10.dp),
         ) {
             if (selectedItem.iconVector != null) {
                 Icon(
                     imageVector = selectedItem.iconVector,
-                    contentDescription = null,
+                    contentDescription = if (iconOnlyTrigger) selectedItem.label else null,
                     tint = colors.green,
-                    modifier = Modifier.size(if (compact) 18.dp else 22.dp),
+                    modifier = Modifier.size(if (iconOnlyTrigger) 20.dp else if (compact) 18.dp else 22.dp),
                 )
             } else {
                 Image(
                     painter = painterResource(id = selectedItem.iconRes),
-                    contentDescription = null,
+                    contentDescription = if (iconOnlyTrigger) selectedItem.label else null,
                     contentScale = ContentScale.Fit,
-                    modifier = Modifier.size(if (compact) 20.dp else 24.dp),
+                    modifier = Modifier.size(if (iconOnlyTrigger) 24.dp else if (compact) 20.dp else 24.dp),
                 )
             }
-            Spacer(Modifier.width(8.dp))
-            Text(
-                text = selectedItem.label,
-                color = colors.text,
-                fontFamily = SpaceGrotesk,
-                fontSize = if (compact) 11.5.sp else 12.5.sp,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-            if (!selectedItem.badge.isNullOrBlank()) {
-                Spacer(Modifier.width(6.dp))
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(colors.greenDim)
-                        .padding(horizontal = 6.dp, vertical = 2.dp),
-                ) {
-                    Text(
-                        text = selectedItem.badge,
-                        color = colors.green,
-                        fontFamily = WatermelonMono,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                    )
+            if (iconOnlyTrigger) {
+                Spacer(Modifier.width(4.dp))
+            } else {
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = selectedItem.label,
+                    color = colors.text,
+                    fontFamily = SpaceGrotesk,
+                    fontSize = if (compact) 11.5.sp else 12.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                if (!selectedItem.badge.isNullOrBlank()) {
+                    Spacer(Modifier.width(6.dp))
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(colors.greenDim)
+                            .padding(horizontal = 6.dp, vertical = 2.dp),
+                    ) {
+                        Text(
+                            text = selectedItem.badge,
+                            color = colors.green,
+                            fontFamily = WatermelonMono,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
                 }
+                Spacer(Modifier.width(4.dp))
             }
-            Spacer(Modifier.width(4.dp))
             Icon(
                 imageVector = Icons.Filled.ArrowDropDown,
                 contentDescription = null,
                 tint = colors.green,
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(if (iconOnlyTrigger) 16.dp else 20.dp),
             )
         }
 

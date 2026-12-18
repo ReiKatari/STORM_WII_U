@@ -1553,7 +1553,8 @@ val fsrQualities = listOf(
                 )
                 val pmBezelActive = curBezelStyle != com.stormwiiu.emulator.ui.emulator.skin.SystemBezelStyle.NONE
                 val pmSkinLocked = pmBezelActive || cfg.aspectMode == 2 || cfg.depth3dMode != 0
-                val pmBezelLocked = cfg.consoleSkinEnabled || cfg.aspectMode == 2
+                val pmAutoSB = WiiUPrefs.autoSkinBezelOrientationState.value
+                val pmBezelLocked = (!pmAutoSB && cfg.consoleSkinEnabled) || cfg.aspectMode == 2
 
                 Row(
                     modifier = Modifier
@@ -1582,7 +1583,7 @@ val fsrQualities = listOf(
                         )
                     }
                     StormDsSwitch(
-                        checked = cfg.consoleSkinEnabled && !pmBezelActive,
+                        checked = cfg.consoleSkinEnabled && (pmAutoSB || !pmBezelActive),
                         enabled = !pmSkinLocked,
                         onCheckedChange = { c ->
                             WiiUPrefs.setConsoleSkinEnabled(c)

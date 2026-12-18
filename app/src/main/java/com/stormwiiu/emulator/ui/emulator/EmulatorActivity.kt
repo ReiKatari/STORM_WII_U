@@ -425,6 +425,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                 val skinDim = WiiUPrefs.skinDimmingStateFor(activeSystem).intValue
                 val overlayProfile = WiiUPrefs.overlayStateFor(activeSystem).value
                 val coreCfg = WiiUPrefs.coreConfigState.value
+                val autoSkinBezel = WiiUPrefs.autoSkinBezelOrientationState.value
                 val skinId = remember(skinKey, activeSystem, coreCfg.consoleSkinEnabled) {
                     if (coreCfg.consoleSkinEnabled) WiiUSkinId.fromKey(skinKey, activeSystem) else WiiUSkinId.NONE
                 }
@@ -464,6 +465,10 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                     val hPx = with(density) { maxHeight.toPx() }.roundToInt().coerceAtLeast(1)
                     val isLandscape = wPx > hPx
                     val activeScreenCfg = if (isLandscape) overlayProfile.landscapeScreen else overlayProfile.portraitScreen
+                    val orientationSkinId = remember(skinKey, activeSystem, coreCfg.consoleSkinEnabled, autoSkinBezel, isLandscape) {
+                        val skinOn = if (autoSkinBezel) !isLandscape else coreCfg.consoleSkinEnabled
+                        if (skinOn) WiiUSkinId.fromKey(skinKey, activeSystem) else WiiUSkinId.NONE
+                    }
 
                     LaunchedEffect(activeScreenCfg.rotationDeg) {
                         activeRotationDeg = activeScreenCfg.rotationDeg
@@ -479,14 +484,14 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                     val vpSafeR = vpSafeInsets.getRight(vpDensity, vpLayoutDir).toFloat()
                     val vpSafeB = vpSafeInsets.getBottom(vpDensity).toFloat()
                     val screenRect = remember(
-                        wPx, hPx, activeSystem, skinId, aspectMode,
+                        wPx, hPx, activeSystem, orientationSkinId, aspectMode,
                         videoWidthState.intValue, videoHeightState.intValue, activeScreenCfg,
                         vpSafeL, vpSafeT, vpSafeR, vpSafeB,
                     ) {
                         computeGameViewportRect(
                             containerW = wPx,
                             containerH = hPx,
-                            skinId = skinId,
+                            skinId = orientationSkinId,
                             aspectMode = aspectMode,
                             nativeW = videoWidthState.intValue,
                             nativeH = videoHeightState.intValue,
@@ -536,11 +541,11 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                         )
                     }
 
-                    val effectiveSkinId = remember(skinId, activeScreenCfg, screenRect, wPx, hPx) {
+                    val effectiveSkinId = remember(orientationSkinId, activeScreenCfg, screenRect, wPx, hPx) {
                         val isFullscreenMode = activeScreenCfg.screenPreset == 1 ||
                             activeScreenCfg.screenPreset == 2 ||
                             (activeScreenCfg.useCustom && activeScreenCfg.widthFraction >= 0.96f && activeScreenCfg.heightFraction >= 0.88f)
-                        if (isFullscreenMode && activeScreenCfg.hideSkinInFullscreen) WiiUSkinId.NONE else skinId
+                        if (isFullscreenMode && activeScreenCfg.hideSkinInFullscreen) WiiUSkinId.NONE else orientationSkinId
                     }
 
                     ConsoleSkinOverlayView(
@@ -548,9 +553,20 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                         screenRect = screenRect,
                         dimmingPercent = skinDim,
                         modifier = Modifier.fillMaxSize(),
+                        skinKeyOverride = if (effectiveSkinId != WiiUSkinId.NONE) skinKey else null,
                     )
-                    if (effectiveSkinId == WiiUSkinId.NONE &&
-                        com.stormwiiu.emulator.ui.emulator.skin.SystemBezelStyle.fromKey(overlayProfile.bezelStyle) !=
+                    val effectiveBezelStyle = if (autoSkinBezel && isLandscape) {
+                        if (overlayProfile.bezelStyle.isBlank() || overlayProfile.bezelStyle.equals("none", ignoreCase = true)) {
+                            "hardware_art"
+                        } else {
+                            overlayProfile.bezelStyle
+                        }
+                    } else {
+                        overlayProfile.bezelStyle
+                    }
+                    val showBezel = if (autoSkinBezel) isLandscape else (effectiveSkinId == WiiUSkinId.NONE)
+                    if (showBezel &&
+                        com.stormwiiu.emulator.ui.emulator.skin.SystemBezelStyle.fromKey(effectiveBezelStyle) !=
                         com.stormwiiu.emulator.ui.emulator.skin.SystemBezelStyle.NONE
                     ) {
                         val isFullscreenMode = activeScreenCfg.screenPreset == 1 ||
@@ -559,7 +575,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                         if (!isFullscreenMode || !activeScreenCfg.hideSkinInFullscreen) {
                             com.stormwiiu.emulator.ui.emulator.skin.ConsoleBezelOverlayView(
                                 system = activeSystem,
-                                profile = overlayProfile,
+                                profile = overlayProfile.copy(bezelStyle = effectiveBezelStyle),
                                 screenRect = screenRect,
                                 modifier = Modifier.fillMaxSize(),
                             )
@@ -1105,7 +1121,9 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         val ov = WiiUPrefs.getOverlayProfile(activeSystem)
         val activeScreen = if (isLand) ov.landscapeScreen else ov.portraitScreen
         val skinKey = WiiUPrefs.getSkinKey(activeSystem)
-        val skinId = if (cfg.consoleSkinEnabled) com.stormwiiu.emulator.ui.emulator.skin.WiiUSkinId.fromKey(skinKey, activeSystem) else com.stormwiiu.emulator.ui.emulator.skin.WiiUSkinId.NONE
+        val autoSkinBezel = WiiUPrefs.autoSkinBezelOrientationState.value
+        val skinOn = if (autoSkinBezel) !isLand else cfg.consoleSkinEnabled
+        val skinId = if (skinOn) com.stormwiiu.emulator.ui.emulator.skin.WiiUSkinId.fromKey(skinKey, activeSystem) else com.stormwiiu.emulator.ui.emulator.skin.WiiUSkinId.NONE
         val rect = com.stormwiiu.emulator.ui.emulator.skin.computeGameViewportRect(
             containerW = cw,
             containerH = ch,

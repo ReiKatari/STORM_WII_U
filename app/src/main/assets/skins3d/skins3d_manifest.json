@@ -1,0 +1,230 @@
+{
+  "version": 1,
+  "skins": [
+    {
+      "id": "wiiu__classic_3d",
+      "platform": "wiiu",
+      "style": "classic_3d",
+      "assetFile": "wiiu/classic_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.05,
+          "top": 0.125,
+          "right": 0.95,
+          "bottom": 0.3531
+        }
+      ]
+    },
+    {
+      "id": "wiiu__pearl_white_3d",
+      "platform": "wiiu",
+      "style": "pearl_white_3d",
+      "assetFile": "wiiu/pearl_white_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.05,
+          "top": 0.125,
+          "right": 0.95,
+          "bottom": 0.3531
+        }
+      ]
+    },
+    {
+      "id": "wiiu__cobalt_matte_3d",
+      "platform": "wiiu",
+      "style": "cobalt_matte_3d",
+      "assetFile": "wiiu/cobalt_matte_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.05,
+          "top": 0.125,
+          "right": 0.95,
+          "bottom": 0.3531
+        }
+      ]
+    },
+    {
+      "id": "wiiu__obsidian_3d",
+      "platform": "wiiu",
+      "style": "obsidian_3d",
+      "assetFile": "wiiu/obsidian_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.05,
+          "top": 0.125,
+          "right": 0.95,
+          "bottom": 0.3531
+        }
+      ]
+    },
+    {
+      "id": "wiiu__atomic_smoke_3d",
+      "platform": "wiiu",
+      "style": "atomic_smoke_3d",
+      "assetFile": "wiiu/atomic_smoke_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.05,
+          "top": 0.125,
+          "right": 0.95,
+          "bottom": 0.3531
+        }
+      ]
+    },
+    {
+      "id": "wiiu_homebrew__classic_3d",
+      "platform": "wiiu_homebrew",
+      "style": "classic_3d",
+      "assetFile": "wiiu_homebrew/classic_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.05,
+          "top": 0.125,
+          "right": 0.95,
+          "bottom": 0.3531
+        }
+      ]
+    },
+    {
+      "id": "wiiu_homebrew__pearl_white_3d",
+      "platform": "wiiu_homebrew",
+      "style": "pearl_white_3d",
+      "assetFile": "wiiu_homebrew/pearl_white_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.05,
+          "top": 0.125,
+          "right": 0.95,
+          "bottom": 0.3531
+        }
+      ]
+    },
+    {
+      "id": "wiiu_homebrew__cobalt_matte_3d",
+      "platform": "wiiu_homebrew",
+      "style": "cobalt_matte_3d",
+      "assetFile": "wiiu_homebrew/cobalt_matte_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.05,
+          "top": 0.125,
+          "right": 0.95,
+          "bottom": 0.3531
+        }
+      ]
+    },
+    {
+      "id": "wiiu_homebrew__obsidian_3d",
+      "platform": "wiiu_homebrew",
+      "style": "obsidian_3d",
+      "assetFile": "wiiu_homebrew/obsidian_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.05,
+          "top": 0.125,
+          "right": 0.95,
+          "bottom": 0.3531
+        }
+      ]
+    },
+    {
+      "id": "wiiu_homebrew__atomic_smoke_3d",
+      "platform": "wiiu_homebrew",
+      "style": "atomic_smoke_3d",
+      "assetFile": "wiiu_homebrew/atomic_smoke_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.05,
+          "top": 0.125,
+          "right": 0.95,
+          "bottom": 0.3531
+        }
+      ]
+    },
+    {
+      "id": "wiiu_shop__classic_3d",
+      "platform": "wiiu_shop",
+      "style": "classic_3d",
+      "assetFile": "wiiu_shop/classic_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.05,
+          "top": 0.125,
+          "right": 0.95,
+          "bottom": 0.3531
+        }
+      ]
+    },
+    {
+      "id": "wiiu_shop__pearl_white_3d",
+      "platform": "wiiu_shop",
+      "style": "pearl_white_3d",
+      "assetFile": "wiiu_shop/pearl_white_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.05,
+          "top": 0.125,
+          "right": 0.95,
+          "bottom": 0.3531
+        }
+      ]
+    },
+    {
+      "id": "wiiu_shop__cobalt_matte_3d",
+      "platform": "wiiu_shop",
+      "style": "cobalt_matte_3d",
+      "assetFile": "wiiu_shop/cobalt_matte_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.05,
+          "top": 0.125,
+          "right": 0.95,
+          "bottom": 0.3531
+        }
+      ]
+    },
+    {
+      "id": "wiiu_shop__obsidian_3d",
+      "platform": "wiiu_shop",
+      "style": "obsidian_3d",
+      "assetFile": "wiiu_shop/obsidian_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.05,
+          "top": 0.125,
+          "right": 0.95,
+          "bottom": 0.3531
+        }
+      ]
+    },
+    {
+      "id": "wiiu_shop__atomic_smoke_3d",
+      "platform": "wiiu_shop",
+      "style": "atomic_smoke_3d",
+      "assetFile": "wiiu_shop/atomic_smoke_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.05,
+          "top": 0.125,
+          "right": 0.95,
+          "bottom": 0.3531
+        }
+      ]
+    }
+  ]
+}

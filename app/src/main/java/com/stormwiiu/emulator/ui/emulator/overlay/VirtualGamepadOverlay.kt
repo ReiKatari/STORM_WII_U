@@ -123,6 +123,8 @@ import kotlin.math.atan2
 import kotlin.math.hypot
 import kotlin.math.roundToInt
 import androidx.compose.animation.core.tween
+import androidx.compose.material.icons.filled.ControlCamera
+import androidx.compose.material.icons.filled.Gamepad
 
 private const val DPAD_DIRECTION_MASK =
     NativeCore.KEY_UP or NativeCore.KEY_DOWN or NativeCore.KEY_LEFT or NativeCore.KEY_RIGHT
@@ -318,7 +320,7 @@ fun computeOverlayControlRects(
             }
             dpadC = shiftEdge(activeControls.dpadPos, false)
             lStickC = shiftEdge(activeControls.leftStickPos, false)
-            rStickC = ptAt(activeControls.rightStickPos)
+            rStickC = shiftEdge(activeControls.rightStickPos, true)
             abBase = shiftEdge(activeControls.abPos, true)
             selectC = ptAt(activeControls.selectPos)
             startC = ptAt(activeControls.startPos)
@@ -1340,7 +1342,31 @@ fun VirtualGamepadOverlay(
             onHapticTick = { triggerHapticTick(vibrator, profile.hapticsEnabled) },
         )
 
+        val crimsonAccent = Color(0xFFEF4444)
+        val stickModeIcon = when (leftMode) {
+            LeftControlMode.FLOATING_STICK -> Icons.Filled.ControlCamera
+            LeftControlMode.STICK -> Icons.Filled.SportsEsports
+            LeftControlMode.DPAD -> Icons.Filled.Gamepad
+        }
+
         if (!isLandscape) {
+            val dockWDp = with(density) { w.toDp() }
+            val portraitCount = (
+                (if (profile.showMenuBtn || !showAnyQuick) 1 else 0) +
+                    (if (showAnyQuick && profile.showQuickSaveBtn) 1 else 0) +
+                    (if (showAnyQuick && profile.showQuickLoadBtn) 1 else 0) +
+                    (if (showAnyQuick && profile.showFastForwardBtn) 1 else 0) +
+                    (if (showAnyQuick && profile.showRewindBtn) 1 else 0) +
+                    (if (showAnyQuick && profile.showScreenshotBtn) 1 else 0) +
+                    (if (showAnyQuick) 2 else 0)
+                ).coerceAtLeast(1)
+            val availW = (dockWDp - 16.dp).coerceAtLeast(80.dp)
+            val desiredGap = (6.dp * hotkeyScale).coerceIn(4.dp, 8.dp)
+            val desiredPortBtn = (34.dp * hotkeyScale).coerceIn(28.dp, 38.dp)
+            val portGap = if (portraitCount <= 1) 0.dp else ((availW - desiredPortBtn * portraitCount) / (portraitCount - 1)).coerceIn(4.dp, desiredGap)
+            val maxFitPortBtn = if (portraitCount <= 1) availW else (availW - portGap * (portraitCount - 1)) / portraitCount
+            val portBtnDp = if (maxFitPortBtn >= 28.dp) minOf(desiredPortBtn, maxFitPortBtn).coerceIn(28.dp, 38.dp) else maxFitPortBtn.coerceAtLeast(22.dp)
+
             // PortraitDockBar: full-width edge-to-edge sharp rectangular hotkey dock below gameRect.bottom
             Row(
                 modifier = Modifier
@@ -1348,19 +1374,19 @@ fun VirtualGamepadOverlay(
                     .fillMaxWidth()
                     .height(dockHeightDp)
                     .background(Color(0xEB0B0F1A), RectangleShape)
-                    .border(0.8.dp, style.glow.copy(alpha = 0.28f), RectangleShape)
+                    .border(0.8.dp, crimsonAccent.copy(alpha = 0.28f), RectangleShape)
                     .padding(horizontal = 8.dp)
                     .alpha(alpha.coerceIn(0.55f, 1.0f)),
-                horizontalArrangement = Arrangement.SpaceEvenly,
+                horizontalArrangement = Arrangement.spacedBy(portGap, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (profile.showMenuBtn || !showAnyQuick) {
                     StormDrawerIconButton(
                         icon = OverlayCustomizationKit.resolveIcon(profile.buttonIconOverrides["MENU"]) ?: Icons.Filled.Menu,
                         accent = Color.White,
-                        borderGlow = style.glow,
+                        borderGlow = crimsonAccent,
                         active = false,
-                        sizeDp = 34.dp,
+                        sizeDp = portBtnDp,
                         onClick = { triggerHapticTick(vibrator, profile.hapticsEnabled); onOpenMenu() },
                     )
                 }
@@ -1368,9 +1394,9 @@ fun VirtualGamepadOverlay(
                     StormDrawerIconButton(
                         icon = OverlayCustomizationKit.resolveIcon(profile.buttonIconOverrides["QUICK_SAVE"]) ?: Icons.Filled.Save,
                         accent = Color(0xFF38BDF8),
-                        borderGlow = style.glow,
+                        borderGlow = crimsonAccent,
                         active = false,
-                        sizeDp = 34.dp,
+                        sizeDp = portBtnDp,
                         onClick = { triggerHapticTick(vibrator, profile.hapticsEnabled); onQuickSave() },
                     )
                 }
@@ -1378,20 +1404,20 @@ fun VirtualGamepadOverlay(
                     StormDrawerIconButton(
                         icon = OverlayCustomizationKit.resolveIcon(profile.buttonIconOverrides["QUICK_LOAD"]) ?: Icons.Filled.Upload,
                         accent = Color(0xFFA855F7),
-                        borderGlow = style.glow,
+                        borderGlow = crimsonAccent,
                         active = false,
-                        sizeDp = 34.dp,
+                        sizeDp = portBtnDp,
                         onClick = { triggerHapticTick(vibrator, profile.hapticsEnabled); onQuickLoad() },
                     )
                 }
                 if (showAnyQuick && profile.showFastForwardBtn) {
                     StormSpeedHotkeyDrawerButton(
                         icon = OverlayCustomizationKit.resolveIcon(profile.buttonIconOverrides["FAST_FORWARD"]) ?: Icons.Filled.FastForward,
-                        accent = style.glow,
-                        borderGlow = style.glow,
+                        accent = crimsonAccent,
+                        borderGlow = crimsonAccent,
                         active = fastForwardActive || ffRadialState.visible,
                         controller = ffController,
-                        sizeDp = 34.dp,
+                        sizeDp = portBtnDp,
                     )
                 }
                 if (showAnyQuick && profile.showRewindBtn) {
@@ -1401,34 +1427,34 @@ fun VirtualGamepadOverlay(
                         borderGlow = Color(0xFF00E5FF),
                         active = rewindActive || rewindRadialState.visible,
                         controller = rwController,
-                        sizeDp = 34.dp,
+                        sizeDp = portBtnDp,
                     )
                 }
                 if (showAnyQuick && profile.showScreenshotBtn) {
                     StormDrawerIconButton(
                         icon = OverlayCustomizationKit.resolveIcon(profile.buttonIconOverrides["SCREENSHOT"]) ?: Icons.Filled.CameraAlt,
                         accent = Color(0xFF00E5FF),
-                        borderGlow = style.glow,
+                        borderGlow = crimsonAccent,
                         active = false,
-                        sizeDp = 34.dp,
+                        sizeDp = portBtnDp,
                         onClick = { triggerHapticTick(vibrator, profile.hapticsEnabled); onTakeScreenshot() },
                     )
                 }
                 if (showAnyQuick) {
                     StormDrawerIconButton(
-                        icon = if (leftMode == LeftControlMode.FLOATING_STICK) Icons.Filled.TouchApp else Icons.Filled.SportsEsports,
-                        accent = style.glow,
-                        borderGlow = style.glow,
+                        icon = stickModeIcon,
+                        accent = crimsonAccent,
+                        borderGlow = crimsonAccent,
                         active = leftMode != LeftControlMode.DPAD,
-                        sizeDp = 34.dp,
+                        sizeDp = portBtnDp,
                         onClick = cycleLeftModeAction,
                     )
                     StormDrawerIconButton(
                         icon = Icons.Filled.SwapHoriz,
-                        accent = style.glow,
-                        borderGlow = style.glow,
+                        accent = crimsonAccent,
+                        borderGlow = crimsonAccent,
                         active = profile.leftHandedMirror,
-                        sizeDp = 34.dp,
+                        sizeDp = portBtnDp,
                         onClick = toggleLeftHandedAction,
                     )
                 }
@@ -1441,7 +1467,7 @@ fun VirtualGamepadOverlay(
                     .fillMaxWidth()
                     .statusBarsPadding()
                     .displayCutoutPadding()
-                    .padding(top = 6.dp, start = 8.dp, end = 8.dp)
+                    .padding(horizontal = 6.dp).padding(top = 6.dp)
                     .alpha(alpha.coerceIn(0.55f, 1.0f)),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.Top,
@@ -1452,7 +1478,7 @@ fun VirtualGamepadOverlay(
                             StormDrawerIconButton(
                                 icon = OverlayCustomizationKit.resolveIcon(profile.buttonIconOverrides["MENU"]) ?: Icons.Filled.Menu,
                                 accent = Color.White,
-                                borderGlow = style.glow,
+                                borderGlow = crimsonAccent,
                                 active = false,
                                 sizeDp = symmetricBtnDp,
                                 onClick = { triggerHapticTick(vibrator, profile.hapticsEnabled); onOpenMenu() },
@@ -1462,7 +1488,7 @@ fun VirtualGamepadOverlay(
                             StormDrawerIconButton(
                                 icon = OverlayCustomizationKit.resolveIcon(profile.buttonIconOverrides["QUICK_SAVE"]) ?: Icons.Filled.Save,
                                 accent = Color(0xFF38BDF8),
-                                borderGlow = style.glow,
+                                borderGlow = crimsonAccent,
                                 active = false,
                                 sizeDp = symmetricBtnDp,
                                 onClick = { triggerHapticTick(vibrator, profile.hapticsEnabled); onQuickSave() },
@@ -1475,7 +1501,7 @@ fun VirtualGamepadOverlay(
                                 StormDrawerIconButton(
                                     icon = OverlayCustomizationKit.resolveIcon(profile.buttonIconOverrides["QUICK_LOAD"]) ?: Icons.Filled.Upload,
                                     accent = Color(0xFFA855F7),
-                                    borderGlow = style.glow,
+                                    borderGlow = crimsonAccent,
                                     active = false,
                                     sizeDp = symmetricBtnDp,
                                     onClick = { triggerHapticTick(vibrator, profile.hapticsEnabled); onQuickLoad() },
@@ -1484,8 +1510,8 @@ fun VirtualGamepadOverlay(
                             if (profile.showFastForwardBtn) {
                                 StormSpeedHotkeyDrawerButton(
                                     icon = OverlayCustomizationKit.resolveIcon(profile.buttonIconOverrides["FAST_FORWARD"]) ?: Icons.Filled.FastForward,
-                                    accent = style.glow,
-                                    borderGlow = style.glow,
+                                    accent = crimsonAccent,
+                                    borderGlow = crimsonAccent,
                                     active = fastForwardActive || ffRadialState.visible,
                                     controller = ffController,
                                     sizeDp = symmetricBtnDp,
@@ -1514,7 +1540,7 @@ fun VirtualGamepadOverlay(
                                 StormDrawerIconButton(
                                     icon = OverlayCustomizationKit.resolveIcon(profile.buttonIconOverrides["SCREENSHOT"]) ?: Icons.Filled.CameraAlt,
                                     accent = Color(0xFF00E5FF),
-                                    borderGlow = style.glow,
+                                    borderGlow = crimsonAccent,
                                     active = false,
                                     sizeDp = symmetricBtnDp,
                                     onClick = { triggerHapticTick(vibrator, profile.hapticsEnabled); onTakeScreenshot() },
@@ -1523,17 +1549,17 @@ fun VirtualGamepadOverlay(
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             StormDrawerIconButton(
-                                icon = if (leftMode == LeftControlMode.FLOATING_STICK) Icons.Filled.TouchApp else Icons.Filled.SportsEsports,
-                                accent = style.glow,
-                                borderGlow = style.glow,
+                                icon = stickModeIcon,
+                                accent = crimsonAccent,
+                                borderGlow = crimsonAccent,
                                 active = leftMode != LeftControlMode.DPAD,
                                 sizeDp = symmetricBtnDp,
                                 onClick = cycleLeftModeAction,
                             )
                             StormDrawerIconButton(
                                 icon = Icons.Filled.SwapHoriz,
-                                accent = style.glow,
-                                borderGlow = style.glow,
+                                accent = crimsonAccent,
+                                borderGlow = crimsonAccent,
                                 active = profile.leftHandedMirror,
                                 sizeDp = symmetricBtnDp,
                                 onClick = toggleLeftHandedAction,
@@ -1549,7 +1575,7 @@ fun VirtualGamepadOverlay(
         StormRewindRadialMenu(
             state = rewindRadialState,
             currentSpeed = currentRewindSpeed,
-            accentColor = style.glow,
+            accentColor = Color(0xFF00E5FF),
             viewportW = w,
             viewportH = h,
             safeLeftPx = safeLeftPx,
@@ -1561,7 +1587,7 @@ fun VirtualGamepadOverlay(
         StormFastForwardRadialMenu(
             state = ffRadialState,
             currentSpeed = currentFfSpeed,
-            accentColor = style.glow,
+            accentColor = crimsonAccent,
             viewportW = w,
             viewportH = h,
             safeLeftPx = safeLeftPx,
@@ -1582,7 +1608,7 @@ private fun StormSpeedHotkeyDrawerButton(
     controller: SpeedHotkeyGestureController,
     sizeDp: androidx.compose.ui.unit.Dp = 42.dp,
 ) {
-    val shape = RoundedCornerShape(12.dp)
+    val shape = CircleShape
     var isPressed by remember { mutableStateOf(false) }
     val highlighted = active || isPressed
     val activeAccent = lerp(borderGlow, accent, 0.35f)
@@ -1681,7 +1707,7 @@ private fun StormDrawerIconButton(
     onClick: () -> Unit,
     sizeDp: androidx.compose.ui.unit.Dp = 42.dp,
 ) {
-    val shape = RoundedCornerShape(12.dp)
+    val shape = CircleShape
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val highlighted = active || isPressed
@@ -1842,17 +1868,7 @@ private fun Modern3DDpad(
     val normalStrokePx = with(density) { 1.5.dp.toPx() }
     val pressedStrokePx = with(density) { 2.4.dp.toPx() }
 
-    val wellBrush = remember(center, wellR, style) {
-        Brush.radialGradient(
-            colors = listOf(
-                Color(0xBB05070D),
-                style.dpadBgBottom.copy(alpha = 0.56f),
-                style.dpadBgBottom.copy(alpha = 0.34f),
-            ),
-            center = center,
-            radius = wellR,
-        )
-    }
+
     val crossBodyBrush = remember(crossBoxHalf, armLen, style) {
         Brush.verticalGradient(
             colors = listOf(style.dpadBgTop, style.dpadBgBottom),
@@ -1878,18 +1894,25 @@ private fun Modern3DDpad(
         val tiltY = downAnim - upAnim
         val press = maxOf(upAnim, downAnim, leftAnim, rightAnim)
 
-        drawCircle(brush = wellBrush, radius = wellR, center = center)
-        drawCircle(
-            color = lerp(style.dpadBorder.copy(alpha = 0.48f), style.glow.copy(alpha = 0.72f), press * 0.45f),
-            radius = wellR,
-            center = center,
+        val socketPad = (armWidth * 0.14f).coerceIn(4f, 11f)
+        val socketPath = buildUnifiedCrossPath(
+            cx = center.x,
+            cy = center.y + 1.5f,
+            armWidth = armWidth + socketPad * 2f,
+            armLen = armLen + socketPad * 2f,
+            outerCornerRadius = outerCornerR + socketPad * 0.35f,
+            innerFilletRadius = (innerFilletR - socketPad * 0.15f).coerceAtLeast(1.5f),
+        )
+        drawPath(socketPath, Color(0xD805070B))
+        drawPath(
+            path = socketPath,
+            color = Color.Black.copy(alpha = 0.72f),
             style = Stroke(width = 2.4f),
         )
-        drawCircle(
-            color = Color.White.copy(alpha = 0.12f),
-            radius = wellR - 2.4f,
-            center = center,
-            style = Stroke(width = 1.2f),
+        drawPath(
+            path = socketPath,
+            color = lerp(style.dpadBorder.copy(alpha = 0.38f), style.glow.copy(alpha = 0.70f), press * 0.50f),
+            style = Stroke(width = 1.5f),
         )
 
         // Contact shadow shifts opposite the depressed side (tighter under pressed arm, deeper under lifted arm)
