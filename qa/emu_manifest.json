@@ -2,25 +2,25 @@
   "schema": "storm.emu.qa/1",
   "emulator": "STORM WII U",
   "package": "com.stormwiiu.emulator",
-  "version": "1.3.2",
-  "version_code": 132,
-  "artifact_path": "releases/STORM_WII_U_1.3.2.apk",
-  "artifact_sha256": "6af557ca2e8cd2800988e0f85733e77381f786ab20427a9a99a2eed791057ccd",
+  "version": "1.3.3",
+  "version_code": 133,
+  "artifact_path": "releases/STORM_WII_U_1.3.3.apk",
+  "artifact_sha256": "b46aad5e6e34daa7b715b8702155dd2227d234ee2dda6fce333ef44051741912",
   "release_artifacts": {
     "android_apk": {
-      "path": "releases/STORM_WII_U_1.3.2.apk",
-      "sha256": "6af557ca2e8cd2800988e0f85733e77381f786ab20427a9a99a2eed791057ccd",
-      "size_bytes": 37782763
+      "path": "releases/STORM_WII_U_1.3.3.apk",
+      "sha256": "b46aad5e6e34daa7b715b8702155dd2227d234ee2dda6fce333ef44051741912",
+      "size_bytes": 38084556
     },
     "windows_setup": {
-      "path": "releases/STORM_WII_U_1.3.2_Setup.exe",
-      "sha256": "5f1ed900c8ad73973877d0ee70644b5271e4ef2096761b4358025ea20526b2ec",
-      "size_bytes": 147581352
+      "path": "releases/STORM_WII_U_1.3.3_Setup.exe",
+      "sha256": "f2f51aeeaf8625db39034a5e240f6bb54bae8248b78cf8b6b9d616c72cd72461",
+      "size_bytes": 147883944
     },
     "windows_zip": {
-      "path": "releases/STORM_WII_U_1.3.2_Windows.zip",
-      "sha256": "ea8ee8a572c04b6c217ac612adeb1946d601e38aeb754da2e17db8ff58c53ee7",
-      "size_bytes": 95544112
+      "path": "releases/STORM_WII_U_1.3.3_Windows.zip",
+      "sha256": "d1bc61f5458ec9f65934a4bc82cc571cdc72ead34a71e8e3707e687ccf0c9a77",
+      "size_bytes": 95846791
     }
   },
   "device": {
@@ -32,7 +32,7 @@
     "resolution": "1440x3120",
     "gpu": "Adreno 830"
   },
-  "rules_version_audited": 270,
+  "rules_version_audited": 280,
   "screen_categories_verified": [
     "about_credits",
     "ingame_hud",
@@ -73,24 +73,24 @@
     "Sega Mega-Tech": 59.92,
     "Sega Mega Play": 58.57
   },
-  "notes": "EQ8 Ultra unified release",
-  "verified_at_utc": "2026-12-18T04:34:54Z",
-  "previous_version": "1.3.1",
+  "notes": "EQ8 Ultra 280-rule release: fixed missing regular Nintendo Wii U games (decoded SAF folder priority + real SGW platform ID 203), colored animated hotkey icons below screen, TV-only exit, no top SGW banner, MOD dropdown, full-width Sort bar with 4 new icons, compact title",
+  "verified_at_utc": "2026-12-18T09:55:43Z",
+  "previous_version": "1.3.2",
   "platforms_verified": [
     {
-      "platform": "Wii U",
+      "platform": "Nintendo Wii U",
       "boot": "PASS",
       "fps": 60.0,
       "device": "SM-S938B"
     },
     {
-      "platform": "Wii U eShop",
+      "platform": "Nintendo Wii U (eShop)",
       "boot": "PASS",
       "fps": 60.0,
       "device": "SM-S938B"
     },
     {
-      "platform": "Wii U Homebrew",
+      "platform": "Nintendo Wii U (Homebrew)",
       "boot": "PASS",
       "fps": 60.0,
       "device": "SM-S938B"

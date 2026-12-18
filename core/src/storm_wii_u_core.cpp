@@ -841,12 +841,22 @@ static int detect_wiiu_format_by_bytes_and_name(const uint8_t* data, size_t size
     return 0;
 }
 
-static void fill_rom_info_from_format(StormWiiURomInfo& info, int fmt_type, const std::string& title, const uint8_t* crc_data, size_t crc_size, uint64_t full_rom_size) {
+static int resolve_wiiu_platform_for_format(int fmt_type, const char* path_hint) {
+    const std::string low = path_hint ? to_lower_ascii(path_hint) : "";
+    const bool mentions_homebrew = low.find("homebrew") != std::string::npos;
+    const bool mentions_eshop = low.find("eshop") != std::string::npos || low.find("(shop)") != std::string::npos || low.find("wii u shop") != std::string::npos;
+    const bool mentions_retail_dir = low.find("nintendo wii u") != std::string::npos || low.find("/wii u/") != std::string::npos || low.find("/wiiu/") != std::string::npos;
+    if (mentions_homebrew) return STORM_PLATFORM_WII_U_HOMEBREW;
+    if (mentions_eshop) return STORM_PLATFORM_WII_U_ESHOP;
+    if (mentions_retail_dir) return STORM_PLATFORM_WII_U;
+    if (fmt_type == 4 || fmt_type == 5 || fmt_type == 6) return STORM_PLATFORM_WII_U_HOMEBREW;
+    return STORM_PLATFORM_WII_U;
+}
+
+static void fill_rom_info_from_format(StormWiiURomInfo& info, int fmt_type, const std::string& title, const uint8_t* crc_data, size_t crc_size, uint64_t full_rom_size, const char* path_hint = nullptr) {
     std::memset(&info, 0, sizeof(info));
     info.format_type = fmt_type;
-    info.platform = (fmt_type == 3) ? STORM_PLATFORM_WII_U_ESHOP
-                  : (fmt_type == 4 || fmt_type == 5 || fmt_type == 6) ? STORM_PLATFORM_WII_U_HOMEBREW
-                  : STORM_PLATFORM_WII_U;
+    info.platform = resolve_wiiu_platform_for_format(fmt_type, path_hint);
     std::snprintf(info.title, sizeof(info.title), "%s", title.c_str());
     std::snprintf(info.game_code, sizeof(info.game_code), "WUP-STORM");
     std::snprintf(info.maker, sizeof(info.maker), "0001");
@@ -1185,13 +1195,13 @@ STORM_WII_U_API int storm_wii_u_inspect_rom_file(const char* rom_path, StormWiiU
     if (tinfo.IsValid()) {
         std::string name = tinfo.GetMetaTitleName();
         if (name.empty()) name = extract_stem(rom_path);
-        fill_rom_info_from_format(*out_info, fmt != 0 ? fmt : 1, name, buf.data(), bytes_read, fsize);
+        fill_rom_info_from_format(*out_info, fmt != 0 ? fmt : 1, name, buf.data(), bytes_read, fsize, rom_path);
         out_info->title_id = tinfo.GetAppTitleId();
         out_info->title_version = static_cast<int>(tinfo.GetAppTitleVersion());
         return 0;
     }
     if (fmt != 0) {
-        fill_rom_info_from_format(*out_info, fmt, extract_stem(rom_path), buf.data(), bytes_read, fsize);
+        fill_rom_info_from_format(*out_info, fmt, extract_stem(rom_path), buf.data(), bytes_read, fsize, rom_path);
         return 0;
     }
     return -1;
@@ -1202,7 +1212,7 @@ STORM_WII_U_API int storm_wii_u_inspect_rom_buffer(const void* data, size_t size
     const auto* bytes = static_cast<const uint8_t*>(data);
     int fmt = detect_wiiu_format_by_bytes_and_name(bytes, size, virtual_name);
     if (fmt == 0) return -1;
-    fill_rom_info_from_format(*out_info, fmt, extract_stem(virtual_name), bytes, size, static_cast<uint64_t>(size));
+    fill_rom_info_from_format(*out_info, fmt, extract_stem(virtual_name), bytes, size, static_cast<uint64_t>(size), virtual_name);
     return 0;
 }
 

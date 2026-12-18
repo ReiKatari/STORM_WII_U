@@ -67,8 +67,14 @@ static bool test_cemu_core_and_formats() {
     }
     std::vector<uint8_t> wua(64, 0);
     if (storm_wii_u_inspect_rom_buffer(wua.data(), wua.size(), "title.wua", &rinfo) != 0 ||
-        rinfo.platform != STORM_PLATFORM_WII_U_ESHOP || rinfo.format_type != 3) {
+        rinfo.platform != STORM_PLATFORM_WII_U || rinfo.format_type != 3) {
         std::printf("[FAIL] inspect WUA failed\n");
+        storm_wii_u_destroy(ctx);
+        return false;
+    }
+    if (storm_wii_u_inspect_rom_buffer(wua.data(), wua.size(), "eshop/title.wua", &rinfo) != 0 ||
+        rinfo.platform != STORM_PLATFORM_WII_U_ESHOP || rinfo.format_type != 3) {
+        std::printf("[FAIL] inspect eShop WUA failed\n");
         storm_wii_u_destroy(ctx);
         return false;
     }

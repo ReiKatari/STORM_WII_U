@@ -39,13 +39,20 @@ object RomRepository {
         "WiiU",
     )
 
-    private fun resolvePlatformFromPath(pathOrUri: String, detectedPlatform: Int, isLoadiinePackage: Boolean = false): Int {
-        val low = pathOrUri.lowercase()
+    internal fun resolvePlatformFromPath(pathOrUri: String, detectedPlatform: Int, isLoadiinePackage: Boolean = false): Int {
+        val decoded = runCatching { Uri.decode(pathOrUri) }.getOrDefault(pathOrUri)
+        val low = decoded.replace('\\', '/').lowercase()
+        val folderPart = low.substringBeforeLast('/', missingDelimiterValue = "")
         return when {
-            "(shop)" in low || "eshop" in low || "wii u shop" in low -> NativeCore.PLATFORM_WII_U_ESHOP
-            "(homebrew)" in low || "homebrew" in low || low.endsWith(".wuhb") || low.endsWith(".elf") -> NativeCore.PLATFORM_WII_U_HOMEBREW
+            "(homebrew)" in folderPart || "homebrew" in folderPart -> NativeCore.PLATFORM_WII_U_HOMEBREW
+            "(shop)" in folderPart || "eshop" in folderPart || "wii u shop" in folderPart -> NativeCore.PLATFORM_WII_U_ESHOP
+            "nintendo wii u" in folderPart || "/wii u/" in folderPart || "/wiiu/" in folderPart ||
+                folderPart.endsWith("/wii u") || folderPart.endsWith("/wiiu") ||
+                folderPart == "wii u" || folderPart == "wiiu" -> NativeCore.PLATFORM_WII_U
             isLoadiinePackage -> NativeCore.PLATFORM_WII_U
-            "nintendo wii u" in low || "/wii u/" in low || "/wiiu/" in low -> NativeCore.PLATFORM_WII_U
+            "(homebrew)" in low || "homebrew" in low || low.endsWith(".wuhb") || low.endsWith(".elf") || low.endsWith(".rpx") -> NativeCore.PLATFORM_WII_U_HOMEBREW
+            "(shop)" in low || "eshop" in low || "wii u shop" in low -> NativeCore.PLATFORM_WII_U_ESHOP
+            low.endsWith(".wua") || low.endsWith(".wux") || low.endsWith(".wud") -> NativeCore.PLATFORM_WII_U
             else -> detectedPlatform
         }
     }
@@ -69,8 +76,10 @@ object RomRepository {
     fun getAutoDiscoveredDirs(): List<File> {
         val gamesRoots = buildList {
             add(File("/storage/emulated/0/GAMES"))
+            add(File("/storage/emulated/0/Games"))
             runCatching { Environment.getExternalStorageDirectory() }.getOrNull()?.let { ext ->
                 add(File(ext, "GAMES"))
+                add(File(ext, "Games"))
             }
         }.distinctBy { runCatching { it.canonicalPath }.getOrDefault(it.absolutePath) }
 
@@ -200,7 +209,8 @@ object RomRepository {
             val childSize = child.length()
             val prev = existingByUri[uriStr]
             if (!forceRescan && prev != null && prev.platform in VALID_PLATFORMS && prev.md5.isNotBlank() && (isArchive || childSize <= 0L || prev.romSize == childSize)) {
-                out.add(prev)
+                val fixedPlat = resolvePlatformFromPath(prev.uriString, prev.platform)
+                out.add(if (fixedPlat != prev.platform) prev.copy(platform = fixedPlat) else prev)
                 continue
             }
             val inspected = inspectUri(context, uri, name)?.let { fresh ->
@@ -252,7 +262,8 @@ object RomRepository {
             val childSize = child.length()
             val prev = existingByUri[uriStr]
             if (!forceRescan && prev != null && prev.platform in VALID_PLATFORMS && prev.md5.isNotBlank() && (isArchive || childSize <= 0L || prev.romSize == childSize)) {
-                out.add(prev)
+                val fixedPlat = resolvePlatformFromPath(prev.uriString, prev.platform)
+                out.add(if (fixedPlat != prev.platform) prev.copy(platform = fixedPlat) else prev)
                 continue
             }
 
@@ -325,10 +336,12 @@ object RomRepository {
                     readBoundedHeader(stream, 65536)
                 } ?: ByteArray(0)
                 if (head.isEmpty()) return@runCatching null
-                NativeCore.inspectRomBuffer(head, "${uri.path ?: ""}/$name")
+                val decodedPath = runCatching { Uri.decode(uri.path ?: "") }.getOrDefault(uri.path ?: "")
+                NativeCore.inspectRomBuffer(head, "$decodedPath/$name")
             } else {
                 val archiveHead = inspectArchiveHeader(context, uri, name, ext) ?: return@runCatching null
-                NativeCore.inspectRomBuffer(archiveHead.headerBytes, "${uri.path ?: ""}/${archiveHead.innerName}")
+                val decodedPath = runCatching { Uri.decode(uri.path ?: "") }.getOrDefault(uri.path ?: "")
+                NativeCore.inspectRomBuffer(archiveHead.headerBytes, "$decodedPath/${archiveHead.innerName}")
                     ?.copy(romSize = archiveHead.uncompressedSize.takeIf { it > 0L } ?: archiveHead.headerBytes.size.toLong())
             }
         }.getOrNull() ?: return null

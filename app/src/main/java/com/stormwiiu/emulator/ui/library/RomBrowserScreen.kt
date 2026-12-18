@@ -383,48 +383,7 @@ fun RomBrowserScreen(
                 )
             }
 
-            if (!searchOpen && gameUpdatesMap.isNotEmpty()) {
-                var bannerDismissed by rememberSaveable(gameUpdatesMap.size) { mutableStateOf(false) }
-                if (!bannerDismissed) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 4.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(colors.greenDim)
-                            .border(1.dp, colors.green, RoundedCornerShape(10.dp))
-                            .clickable { onOpenCatalog(true) }
-                            .padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = stringResource(R.string.sgw_banner_updates_available, gameUpdatesMap.size),
-                            color = colors.text,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Text(
-                            text = stringResource(R.string.sgw_banner_open_updates),
-                            color = colors.green,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = 4.dp),
-                        )
-                        IconButton(
-                            onClick = { bannerDismissed = true },
-                            modifier = Modifier.size(40.dp),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.Close,
-                                contentDescription = stringResource(R.string.close),
-                                tint = colors.text2,
-                                modifier = Modifier.size(16.dp),
-                            )
-                        }
-                    }
-                }
-            }
+            // Removed per E272: cloud header icon already renders the red numeric badge.
 
             if (!searchOpen) {
                 Row(
@@ -1061,9 +1020,9 @@ private fun WatermelonLibraryHeader(
         else -> 22.dp
     }
     val barTitleSize = when {
-        ultraCompactBar -> 15.5.sp
-        compactBar -> 16.5.sp
-        else -> 18.sp
+        ultraCompactBar -> 14.sp
+        compactBar -> 15.sp
+        else -> 15.5.sp
     }
 
     BackHandler(enabled = searchOpen) {
@@ -1245,18 +1204,22 @@ private fun WatermelonLibraryHeader(
                 IconButton(onClick = onOpenSettings, modifier = Modifier.size(barBtnSize)) {
                     Icon(Icons.Filled.Tune, contentDescription = stringResource(R.string.settings), tint = colors.text2, modifier = Modifier.size(barIconSize))
                 }
-                val exitBtnSrc = remember { MutableInteractionSource() }
-                IconButton(
-                    onClick = { showFullExitConfirm = true },
-                    interactionSource = exitBtnSrc,
-                    modifier = Modifier.size(barBtnSize).stormTvFocusRing(exitBtnSrc, CircleShape),
-                ) {
-                    Icon(
-                        Icons.AutoMirrored.Filled.ExitToApp,
-                        contentDescription = stringResource(R.string.pause_exit),
-                        tint = colors.red,
-                        modifier = Modifier.size(barIconSize),
-                    )
+                val tvContext = LocalContext.current
+                val isTvDevice = remember(tvContext) { com.stormwiiu.emulator.ui.common.StormTvMode.isTv(tvContext) }
+                if (isTvDevice) {
+                    val exitBtnSrc = remember { MutableInteractionSource() }
+                    IconButton(
+                        onClick = { showFullExitConfirm = true },
+                        interactionSource = exitBtnSrc,
+                        modifier = Modifier.size(barBtnSize).stormTvFocusRing(exitBtnSrc, CircleShape),
+                    ) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.ExitToApp,
+                            contentDescription = stringResource(R.string.pause_exit),
+                            tint = colors.red,
+                            modifier = Modifier.size(barIconSize),
+                        )
+                    }
                 }
                 if (showFullExitConfirm) {
                     StormModalDialog(onDismissRequest = { showFullExitConfirm = false }, maxWidth = 380.dp) {
@@ -1422,6 +1385,25 @@ private fun FilterChipsRow(
     }
 }
 
+@androidx.annotation.DrawableRes
+internal fun modTagIconRes(tag: String?): Int {
+    val norm = tag?.trim()?.uppercase(java.util.Locale.ROOT)?.replace(Regex("""[\s_\-]+"""), " ").orEmpty()
+    if (norm.isEmpty()) return R.drawable.ic_mod_all
+    val isMachine = Regex("""\bM\.?(?:\s|$)""").containsMatchIn(norm) || "MACHINE" in norm || "AUTO" in norm
+    val isVoice = "VOICE" in norm || ("DUB" in norm && "UNDUB" !in norm)
+    return when {
+        "UNDUB" in norm -> R.drawable.ic_mod_undub
+        "60FPS" in norm || "60 FPS" in norm || "WIDESCREEN" in norm || "16:9" in norm || "FPS" in norm -> R.drawable.ic_mod_60fps
+        ("RUS" in norm || "RU " in norm || norm.endsWith(" RU")) && isVoice -> R.drawable.ic_mod_rus_voice
+        ("ENG" in norm || "EN " in norm || norm.endsWith(" EN")) && isVoice -> R.drawable.ic_mod_eng_voice
+        ("RUS" in norm || "RU " in norm || norm.endsWith(" RU")) && isMachine -> R.drawable.ic_mod_m_rus
+        ("RUS" in norm || "RU " in norm || norm.endsWith(" RU")) -> R.drawable.ic_mod_rus
+        ("ENG" in norm || "EN " in norm || norm.endsWith(" EN")) && isMachine -> R.drawable.ic_mod_m_eng
+        ("ENG" in norm || "EN " in norm || norm.endsWith(" EN")) -> R.drawable.ic_mod_eng
+        else -> R.drawable.ic_mod_other
+    }
+}
+
 @Composable
 private fun ModFilterChipsRow(
     selected: RomModFilter,
@@ -1432,45 +1414,28 @@ private fun ModFilterChipsRow(
     contentPadding: PaddingValues = PaddingValues(start = 12.dp, end = 12.dp, top = 2.dp, bottom = 6.dp),
 ) {
     if (options.isEmpty()) return
-    val rusSelectedBg = Color(0xFF059669)
-    val rusBorderColor = Color(0x6610B981)
-    val otherSelectedBg = Color(0xFFD97706)
-    val otherBorderColor = Color(0x66F59E0B)
     val allModsLabel = stringResource(R.string.rom_filter_mods_all)
-
-    LazyRow(
-        modifier = modifier.fillMaxWidth(),
-        contentPadding = contentPadding,
-        horizontalArrangement = Arrangement.spacedBy(7.dp),
+    val dropdownItems = buildList {
+        add(StormDropdownItem<RomModFilter>(RomModFilter.NONE, allModsLabel, iconRes = R.drawable.ic_mod_all, badge = totalModCount.toString()))
+        options.forEach { opt ->
+            add(StormDropdownItem<RomModFilter>(RomModFilter.SPECIFIC(opt.tag), opt.tag, iconRes = modTagIconRes(opt.tag), badge = opt.count.toString()))
+        }
+    }
+    val activeKey: RomModFilter = when (selected) {
+        is RomModFilter.SPECIFIC -> options.firstOrNull { it.tag.equals(selected.tag, ignoreCase = true) }?.let { RomModFilter.SPECIFIC(it.tag) } ?: RomModFilter.NONE
+        else -> RomModFilter.NONE
+    }
+    Row(
+        modifier = modifier.fillMaxWidth().padding(contentPadding),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        item(key = "mod_all") {
-            WatermelonChip(
-                label = "🧩 $allModsLabel ($totalModCount)",
-                selected = selected == RomModFilter.ANY_MOD,
-                selectedBg = rusSelectedBg,
-                unselectedBorderColor = rusBorderColor,
-                fontSize = 9.5.sp,
-                cornerRadius = 16.dp,
-                horizontalPadding = 10.dp,
-                verticalPadding = 5.5.dp,
-                onClick = { onModFilterSelected(RomModFilter.ANY_MOD) },
-            )
-        }
-        items(options, key = { it.tag }) { option ->
-            val isRus = RomModTagExtractor.isRussianModTag(option.tag)
-            val isSelected = selected is RomModFilter.SPECIFIC && selected.tag.equals(option.tag, ignoreCase = true)
-            WatermelonChip(
-                label = "${option.tag} (${option.count})",
-                selected = isSelected,
-                selectedBg = if (isRus) rusSelectedBg else otherSelectedBg,
-                unselectedBorderColor = if (isRus) rusBorderColor else otherBorderColor,
-                fontSize = 9.5.sp,
-                cornerRadius = 16.dp,
-                horizontalPadding = 10.dp,
-                verticalPadding = 5.5.dp,
-                onClick = { onModFilterSelected(RomModFilter.SPECIFIC(option.tag)) },
-            )
-        }
+        StormIconDropdown(
+            items = dropdownItems,
+            selectedValue = activeKey,
+            onSelect = { chosen -> if (chosen != selected) onModFilterSelected(chosen) },
+            compact = true,
+            modifier = Modifier.fillMaxWidth(0.58f),
+        )
     }
 }
 
@@ -1528,14 +1493,14 @@ private fun LibrarySectionHeader(
             }
         } else {
             Text(
-                text = title,
+                text = stringResource(R.string.library_sort_label),
                 color = colors.text,
                 fontFamily = SpaceGrotesk,
-                fontSize = 15.sp,
+                fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.widthIn(max = 132.dp),
+                modifier = Modifier.widthIn(max = 104.dp),
             )
         }
         Spacer(Modifier.width(8.dp))
@@ -1544,22 +1509,22 @@ private fun LibrarySectionHeader(
             StormDropdownItem(
                 value = RomSortMode.TITLE,
                 label = "A-Z" + if (sortMode == RomSortMode.TITLE) sortArrow else "",
-                iconVector = Icons.Filled.SortByAlpha,
+                iconRes = R.drawable.ic_sort_az,
             ),
             StormDropdownItem(
                 value = RomSortMode.RECENT,
                 label = stringResource(R.string.library_sort_recent_chip) + if (sortMode == RomSortMode.RECENT) sortArrow else "",
-                iconVector = Icons.Filled.Schedule,
+                iconRes = R.drawable.ic_sort_recent,
             ),
             StormDropdownItem(
                 value = RomSortMode.PLAY_TIME,
                 label = stringResource(R.string.library_sort_most_played_chip) + if (sortMode == RomSortMode.PLAY_TIME) sortArrow else "",
-                iconVector = Icons.Filled.BarChart,
+                iconRes = R.drawable.ic_sort_most_played,
             ),
             StormDropdownItem(
                 value = RomSortMode.PLATFORM,
-                label = stringResource(R.string.sort_platform) + if (sortMode == RomSortMode.PLATFORM) sortArrow else "",
-                iconRes = R.drawable.ic_plat_all,
+                label = stringResource(R.string.library_sort_platform_chip) + if (sortMode == RomSortMode.PLATFORM) sortArrow else "",
+                iconRes = R.drawable.ic_sort_platform,
             ),
         )
         StormIconDropdown(

@@ -1473,4 +1473,6 @@
     <string name="np4_error_fmt">Relay error: %1$s</string>
     <string name="np4_packets_fmt">TX %1$d / RX %2$d</string>
     <string name="np4_local_started">Local multiplayer active</string>
+    <string name="library_sort_label">Sort</string>
+    <string name="library_sort_platform_chip">By platform</string>
 </resources>

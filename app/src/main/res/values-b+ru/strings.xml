@@ -1473,4 +1473,6 @@
     <string name="np4_error_fmt">Ошибка релея: %1$s</string>
     <string name="np4_packets_fmt">Отпр. %1$d / Получ. %2$d</string>
     <string name="np4_local_started">Локальный мультиплеер активен</string>
+    <string name="library_sort_label">Сортировка</string>
+    <string name="library_sort_platform_chip">По платформе</string>
 </resources>

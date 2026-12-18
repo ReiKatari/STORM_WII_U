@@ -1473,4 +1473,6 @@
     <string name="np4_error_fmt">Relay-Fehler: %1$s</string>
     <string name="np4_packets_fmt">Gesendet %1$d / Empfangen %2$d</string>
     <string name="np4_local_started">Lokaler Mehrspieler aktiv</string>
+    <string name="library_sort_label">Sortieren</string>
+    <string name="library_sort_platform_chip">Nach Plattform</string>
 </resources>

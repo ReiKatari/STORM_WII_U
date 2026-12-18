@@ -7,9 +7,9 @@ import kotlinx.serialization.Serializable
 import ru.stormgames.wiiu.NativeCore
 
 enum class SgwPlatform(val platformId: Int, val label: String, val linkedGroup: String) {
-    WII_U(196, "Nintendo Wii U", "wiiu_family"),
-    WII_U_ESHOP(197, "Nintendo Wii U (Shop)", "wiiu_family"),
-    WII_U_HOMEBREW(198, "Nintendo Wii U (Homebrew)", "wiiu_homebrew");
+    WII_U(203, "Nintendo Wii U", "wiiu_family"),
+    WII_U_ESHOP(-1, "Nintendo Wii U (Shop)", "wiiu_family"),
+    WII_U_HOMEBREW(-1, "Nintendo Wii U (Homebrew)", "wiiu_homebrew");
 
     fun matchesFilter(entry: SgwGameEntry): Boolean =
         entry.platform == this
@@ -27,7 +27,7 @@ enum class SgwPlatform(val platformId: Int, val label: String, val linkedGroup: 
         fun matchesFilter(filterPlatform: SgwPlatform?, entry: SgwGameEntry): Boolean =
             filterPlatform == null || filterPlatform.matchesFilter(entry)
 
-        fun fromPlatformId(id: Int): SgwPlatform? = entries.firstOrNull { it.platformId == id }
+        fun fromPlatformId(id: Int): SgwPlatform? = if (id <= 0) null else entries.firstOrNull { it.platformId == id }
 
         fun fromConsoleSystem(system: ConsoleSystem): SgwPlatform = when (system) {
             ConsoleSystem.WII_U -> WII_U

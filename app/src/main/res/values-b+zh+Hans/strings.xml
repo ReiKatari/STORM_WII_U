@@ -1473,4 +1473,6 @@
     <string name="np4_error_fmt">中继错误: %1$s</string>
     <string name="np4_packets_fmt">发送 %1$d / 接收 %2$d</string>
     <string name="np4_local_started">本地多人已启用</string>
+    <string name="library_sort_label">排序</string>
+    <string name="library_sort_platform_chip">按平台</string>
 </resources>

@@ -1495,4 +1495,6 @@
     <string name="np4_error_fmt">Kesalahan relay: %1$s</string>
     <string name="np4_packets_fmt">Terkirim %1$d / Diterima %2$d</string>
     <string name="np4_local_started">Multipemain lokal aktif</string>
+    <string name="library_sort_label">Urutkan</string>
+    <string name="library_sort_platform_chip">Per platform</string>
 </resources>

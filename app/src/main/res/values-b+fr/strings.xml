@@ -1473,4 +1473,6 @@
     <string name="np4_error_fmt">Erreur relais : %1$s</string>
     <string name="np4_packets_fmt">Émis %1$d / Reçus %2$d</string>
     <string name="np4_local_started">Multijoueur local actif</string>
+    <string name="library_sort_label">Tri</string>
+    <string name="library_sort_platform_chip">Par plateforme</string>
 </resources>

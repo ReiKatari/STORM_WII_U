@@ -1473,4 +1473,6 @@
     <string name="np4_error_fmt">रिले त्रुटि: %1$s</string>
     <string name="np4_packets_fmt">भेजे %1$d / प्राप्त %2$d</string>
     <string name="np4_local_started">लोकल मल्टीप्लेयर सक्रिय है</string>
+    <string name="library_sort_label">क्रमबद्ध</string>
+    <string name="library_sort_platform_chip">प्लेटफॉर्म के अनुसार</string>
 </resources>

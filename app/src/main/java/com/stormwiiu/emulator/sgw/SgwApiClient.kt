@@ -335,8 +335,10 @@ object SgwApiClient {
     internal fun effectivePlatformId(platform: SgwPlatform): Int =
         resolvedPlatformIds[platform] ?: platform.platformId
 
-    private fun resolvePlatformFromId(id: Int): SgwPlatform? =
-        resolvedIdToPlatform[id] ?: SgwPlatform.fromPlatformId(id)
+    private fun resolvePlatformFromId(id: Int): SgwPlatform? {
+        if (id <= 0) return null
+        return resolvedIdToPlatform[id] ?: SgwPlatform.fromPlatformId(id)
+    }
 
     private suspend fun ensurePlatformsResolved() {
         if (platformsResolved) return
@@ -422,6 +424,7 @@ object SgwApiClient {
 
     suspend fun fetchTranslationsOverview(): Result<List<SgwGameEntry>> = withContext(Dispatchers.IO) {
         runCatching {
+            ensurePlatformsResolved()
             val url = "$BASE_URL/api/translations?mode=overview"
             val body = executeGetString(url)
             val arr = extractArray(body, "translatedGames", "games", "items", "data")
@@ -968,7 +971,12 @@ object SgwApiClient {
     }
 
     private fun resolveUrl(raw: String): String {
-        val trimmed = raw.trim().replace(" ", "%20")
+        val trimmed = raw.trim().let { u ->
+            val qIdx = u.indexOf('?')
+            val pathPart = if (qIdx >= 0) u.substring(0, qIdx) else u
+            val queryPart = if (qIdx >= 0) u.substring(qIdx) else ""
+            pathPart.replace(" ", "%20").replace("[", "%5B").replace("]", "%5D").replace("#", "%23") + queryPart.replace(" ", "%20")
+        }
         return if (trimmed.startsWith("http://", ignoreCase = true) || trimmed.startsWith("https://", ignoreCase = true)) {
             trimmed
         } else {

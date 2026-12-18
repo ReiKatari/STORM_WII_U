@@ -87,7 +87,7 @@ public sealed partial class WiiURomLibrary
 
     public WiiURomLibrary()
     {
-        _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("STORM-WIIU/1.3.2 (Windows)");
+        _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("STORM-WIIU/1.3.3 (Windows)");
         try
         {
             var initial = WiiUSettingsStore.Load();

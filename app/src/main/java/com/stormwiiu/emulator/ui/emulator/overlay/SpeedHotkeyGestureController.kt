@@ -147,10 +147,12 @@ fun rememberSpeedHotkeyGestureController(
 fun Modifier.speedHotkeyGestures(
     controller: SpeedHotkeyGestureController,
     clockMs: () -> Long = { System.currentTimeMillis() },
+    onPressedChanged: (Boolean) -> Unit = {},
 ): Modifier = pointerInput(controller) {
     coroutineScope {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
+            onPressedChanged(true)
             controller.onPointerDown(clockMs(), controller.isLatched)
             val holdJob = launch {
                 delay(controller.holdThresholdMs)
@@ -172,6 +174,7 @@ fun Modifier.speedHotkeyGestures(
                     }
                 }
             } finally {
+                onPressedChanged(false)
                 holdJob.cancel()
                 if (!releasedNormally) {
                     controller.onPointerCancel()
