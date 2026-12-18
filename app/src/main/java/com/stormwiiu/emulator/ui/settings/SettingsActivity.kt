@@ -1,5 +1,8 @@
 package com.stormwiiu.emulator.ui.settings
 
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.foundation.focusGroup
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -106,7 +109,7 @@ import androidx.lifecycle.lifecycleScope
 import com.stormwiiu.emulator.BuildConfig
 import com.stormwiiu.emulator.R
 import com.stormwiiu.emulator.data.BoxArtRepository
-import com.stormwiiu.emulator.data.GbcaPrefs
+import com.stormwiiu.emulator.data.WiiUPrefs
 import com.stormwiiu.emulator.data.RetroAchievementsClient
 import com.stormwiiu.emulator.data.RetroArchShaderPreset
 import com.stormwiiu.emulator.data.RomRepository
@@ -116,7 +119,9 @@ import com.stormwiiu.emulator.model.ConsoleSystem
 import com.stormwiiu.emulator.model.GamepadAxisBinding
 import com.stormwiiu.emulator.model.PhysicalAction
 import com.stormwiiu.emulator.ui.common.ShaderGalleryCategory
+import com.stormwiiu.emulator.ui.common.STORM_REWIND_SPEED_OPTIONS
 import com.stormwiiu.emulator.ui.common.StormBottomBackBar
+import com.stormwiiu.emulator.ui.common.formatRewindSpeedLabel
 import com.stormwiiu.emulator.ui.common.StormChoiceOption
 import com.stormwiiu.emulator.ui.common.StormDsCompactConfirmDialog
 import com.stormwiiu.emulator.ui.common.StormDsDialogScaffold
@@ -135,7 +140,7 @@ import com.stormwiiu.emulator.ui.emulator.overlay.OverlayPickerDialog
 import com.stormwiiu.emulator.ui.emulator.skin.BezelPickerDialog
 import com.stormwiiu.emulator.ui.emulator.skin.BezelRepository
 import com.stormwiiu.emulator.ui.emulator.skin.ConsoleSkinPickerDialog
-import com.stormwiiu.emulator.ui.emulator.skin.GbcaSkinId
+import com.stormwiiu.emulator.ui.emulator.skin.WiiUSkinId
 import com.stormwiiu.emulator.ui.emulator.skin.SystemBezelStyle
 import com.stormwiiu.emulator.ui.ra.RetroAchievementsSettingsContent
 import com.stormwiiu.emulator.ui.theme.ACCENT_PRESETS
@@ -191,6 +196,8 @@ private data class SettingsSearchEntry(
 
 class SettingsActivity : AppCompatActivity() {
     private val awaitingActionState = mutableStateOf<PhysicalAction?>(null)
+    private val awaitingActionPlayerState = mutableIntStateOf(1)
+    private val axisCaptureBaselines = HashMap<Pair<Int, Int>, Float>()
     private var pendingBiosTarget: String? = null
     private var pendingShaderSystem: ConsoleSystem = ConsoleSystem.WII_U
     private var pendingBezelSystem: ConsoleSystem = ConsoleSystem.WII_U
@@ -203,7 +210,7 @@ class SettingsActivity : AppCompatActivity() {
             lifecycleScope.launch {
                 val f = RomRepository.materializeUriToCache(this@SettingsActivity, uri, "bios")
                 if (f != null) {
-                    GbcaPrefs.updateCoreConfig { cfg ->
+                    WiiUPrefs.updateCoreConfig { cfg ->
                         when (target) {
                             "keys" -> cfg.copy(wiiUKeysPath = f.absolutePath)
                             else -> cfg
@@ -221,7 +228,7 @@ class SettingsActivity : AppCompatActivity() {
                 val docName = runCatching { DocumentFile.fromSingleUri(this@SettingsActivity, uri)?.name }.getOrNull()
                 val imported = ShaderRepository.importCustomShader(this@SettingsActivity, uri, docName)
                 if (imported != null) {
-                    GbcaPrefs.updateOverlayProfile(pendingShaderSystem) { it.copy(retroArchShaderPath = imported.path) }
+                    WiiUPrefs.updateOverlayProfile(pendingShaderSystem) { it.copy(retroArchShaderPath = imported.path) }
                     val playable = ShaderRepository.resolvePlayableSlangpPath(this@SettingsActivity, imported.path)
                     runCatching { NativeCore.nativeSetRetroArchShader(playable) }
                     shaderRefreshTick.intValue++
@@ -237,7 +244,7 @@ class SettingsActivity : AppCompatActivity() {
             lifecycleScope.launch {
                 val savedPath = BezelRepository.importCustomBezel(this@SettingsActivity, uri, targetSys)
                 if (savedPath != null) {
-                    GbcaPrefs.updateOverlayProfile(targetSys) {
+                    WiiUPrefs.updateOverlayProfile(targetSys) {
                         it.copy(bezelStyle = SystemBezelStyle.CUSTOM.key, customBezelPath = savedPath)
                     }
                     Toast.makeText(this@SettingsActivity, "${targetSys.label}: ${getString(R.string.bezel_style_custom)}", Toast.LENGTH_SHORT).show()
@@ -249,7 +256,7 @@ class SettingsActivity : AppCompatActivity() {
     private val backupExportPicker = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) {
             runCatching {
-                contentResolver.openOutputStream(uri)?.use { it.write(GbcaPrefs.exportAllPrefsJson().toByteArray()) }
+                contentResolver.openOutputStream(uri)?.use { it.write(WiiUPrefs.exportAllPrefsJson().toByteArray()) }
                 Toast.makeText(this, getString(R.string.export_backup), Toast.LENGTH_SHORT).show()
             }
         }
@@ -263,7 +270,7 @@ class SettingsActivity : AppCompatActivity() {
                 contentResolver,
                 uri,
             )
-            GbcaPrefs.addRomFolder(uri.toString())
+            WiiUPrefs.addRomFolder(uri.toString())
             lifecycleScope.launch {
                 RomRepository.scanFolders(this@SettingsActivity)
             }
@@ -307,9 +314,16 @@ class SettingsActivity : AppCompatActivity() {
                         }
                         startActivity(intent)
                     },
-                    onStartBindKey = { action -> awaitingActionState.value = action },
-                    onCancelBindKey = { awaitingActionState.value = null },
-                    onExportBackup = { backupExportPicker.launch("storm_gbca_backup.json") },
+                    onStartBindKey = { action, player ->
+                        axisCaptureBaselines.clear()
+                        // player tracked by activeGamepadPlayerlayer
+                        awaitingActionState.value = action
+                    },
+                    onCancelBindKey = {
+                        axisCaptureBaselines.clear()
+                        awaitingActionState.value = null
+                    },
+                    onExportBackup = { backupExportPicker.launch("storm_wii_u_backup.json") },
                     onAddRomFolder = { initialUri ->
                         val resolvedInitial = initialUri ?: DocumentsContract.buildDocumentUri(
                             "com.android.externalstorage.documents",
@@ -338,15 +352,16 @@ class SettingsActivity : AppCompatActivity() {
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
         val action = awaitingActionState.value
+        val player = awaitingActionPlayerState.intValue
         if (action != null) {
             if (keyCode == KeyEvent.KEYCODE_BACK) {
                 awaitingActionState.value = null
                 return true
             }
-            GbcaPrefs.setKeyCodeForAction(action, keyCode)
+            WiiUPrefs.setKeyCodeForAction(action, keyCode, player)
             awaitingActionState.value = null
             val cleanKey = KeyEvent.keyCodeToString(keyCode).replace("KEYCODE_", "").replace("BUTTON_", "").replace("_", " ")
-            Toast.makeText(this, "${getString(actionLabelRes(action))}: $cleanKey", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "P$player ${getString(actionLabelRes(action))}: $cleanKey", Toast.LENGTH_SHORT).show()
             return true
         }
         return super.onKeyDown(keyCode, event)
@@ -354,16 +369,11 @@ class SettingsActivity : AppCompatActivity() {
 
     override fun dispatchGenericMotionEvent(ev: MotionEvent): Boolean {
         val action = awaitingActionState.value
+        val player = awaitingActionPlayerState.intValue
         if (action != null &&
             ((ev.source and InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD ||
                 (ev.source and InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK)
         ) {
-            val triggerAxes = intArrayOf(
-                MotionEvent.AXIS_LTRIGGER,
-                MotionEvent.AXIS_RTRIGGER,
-                MotionEvent.AXIS_BRAKE,
-                MotionEvent.AXIS_GAS,
-            )
             val candidateAxes = intArrayOf(
                 MotionEvent.AXIS_Z,
                 MotionEvent.AXIS_RZ,
@@ -380,15 +390,19 @@ class SettingsActivity : AppCompatActivity() {
             )
             for (axis in candidateAxes) {
                 val value = ev.getAxisValue(axis)
-                val isTrigger = axis in triggerAxes
-                val triggered = if (isTrigger) value >= 0.55f else kotlin.math.abs(value) >= 0.55f
-                if (triggered) {
-                    val encoded = GamepadAxisBinding.encode(axis, isTrigger || value >= 0f)
-                    GbcaPrefs.setKeyCodeForAction(action, encoded)
+                val rangeMin = ev.device?.getMotionRange(axis, ev.source)?.min ?: 0f
+                val baseKey = ev.deviceId to axis
+                val baseline = axisCaptureBaselines.getOrPut(baseKey) {
+                    GamepadAxisBinding.computeCaptureBaseline(axis, value, rangeMin)
+                }
+                val encoded = GamepadAxisBinding.resolveCapturedAxis(axis, value, baseline)
+                if (encoded != null) {
+                    WiiUPrefs.setKeyCodeForAction(action, encoded, player)
+                    axisCaptureBaselines.clear()
                     awaitingActionState.value = null
                     Toast.makeText(
                         this,
-                        "${getString(actionLabelRes(action))}: ${GamepadAxisBinding.formatAxisChip(encoded)}",
+                        "P$player ${getString(actionLabelRes(action))}: ${GamepadAxisBinding.formatAxisChip(encoded)}",
                         Toast.LENGTH_SHORT,
                     ).show()
                     return true
@@ -405,6 +419,8 @@ private enum class SettingsChoiceKind {
     SHADER_SYSTEM,
     SHADER_PRESET,
     CONTROLS_SYSTEM,
+    LEFT_CONTROL_MODE,
+    REWIND_SPEED,
     COLOR_CORRECTION,
     TV_RESOLUTION,
     DISPLAY_MODE,
@@ -446,7 +462,7 @@ private fun SettingsScreen(
     onImportShader: (ConsoleSystem) -> Unit,
     onImportBezel: (ConsoleSystem) -> Unit,
     onOpenLayoutEditor: (ConsoleSystem) -> Unit,
-    onStartBindKey: (PhysicalAction) -> Unit,
+    onStartBindKey: (PhysicalAction, Int) -> Unit,
     onCancelBindKey: () -> Unit,
     onExportBackup: () -> Unit,
     onAddRomFolder: (Uri?) -> Unit,
@@ -456,12 +472,28 @@ private fun SettingsScreen(
     val configuration = LocalConfiguration.current
     val isTabletTwoCol = configuration.screenWidthDp >= 600
     val scope = rememberCoroutineScope()
-    val cfg = GbcaPrefs.coreConfigState.value
+    val cfg = WiiUPrefs.coreConfigState.value
     val displayRefreshHz = remember { readDisplayRefreshHz(context) }
 
     var currentPageName by rememberSaveable { mutableStateOf(SettingsPage.HOME.name) }
     val currentPage = remember(currentPageName) {
         runCatching { SettingsPage.valueOf(currentPageName) }.getOrDefault(SettingsPage.HOME)
+    }
+    val pageContentFocus = remember { FocusRequester() }
+    val pageScrollState = rememberScrollState()
+    val settingsView = LocalView.current
+    val settingsCtx = LocalContext.current
+    val settingsIsTv = remember(settingsCtx) { (((settingsCtx.getSystemService(android.content.Context.UI_MODE_SERVICE) as? android.app.UiModeManager)?.currentModeType == android.content.res.Configuration.UI_MODE_TYPE_TELEVISION) || settingsCtx.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK)) }
+    LaunchedEffect(currentPageName, settingsIsTv) {
+        runCatching { pageScrollState.scrollTo(0) }
+        val wantFocus = settingsIsTv || !settingsView.isInTouchMode || android.view.InputDevice.getDeviceIds().any { id -> val d = android.view.InputDevice.getDevice(id); d != null && !d.isVirtual && ((d.sources and android.view.InputDevice.SOURCE_GAMEPAD) == android.view.InputDevice.SOURCE_GAMEPAD || (d.sources and android.view.InputDevice.SOURCE_JOYSTICK) == android.view.InputDevice.SOURCE_JOYSTICK) }
+        if (!wantFocus) return@LaunchedEffect
+        for (attempt in 0 until 6) {
+            withFrameNanos { }
+            val ok = runCatching { pageContentFocus.requestFocus(); true }.getOrDefault(false)
+            if (ok) break
+            kotlinx.coroutines.delay(30L)
+        }
     }
     var searchOpen by rememberSaveable { mutableStateOf(false) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
@@ -473,6 +505,7 @@ private fun SettingsScreen(
     val controlsTabSystem = remember(controlsTabSystemName) {
         ConsoleSystem.entries.firstOrNull { it.name == controlsTabSystemName } ?: ConsoleSystem.WII_U
     }
+    var activeGamepadPlayer by rememberSaveable { mutableIntStateOf(1) }
     var showVulkanDriverSheet by remember { mutableStateOf(false) }
     var activeChoiceDialog by remember { mutableStateOf<SettingsChoiceKind?>(null) }
     var showResetAllConfirm by remember { mutableStateOf(false) }
@@ -488,8 +521,8 @@ private fun SettingsScreen(
         scope.launch {
             when (
                 val res = StormUpdateMirrorClient.checkLatestUpdateDetailed(
-                    preferredSource = GbcaPrefs.coreConfigState.value.updateSourcePref,
-                    updateChannel = GbcaPrefs.coreConfigState.value.updateChannel,
+                    preferredSource = WiiUPrefs.coreConfigState.value.updateSourcePref,
+                    updateChannel = "stable",
                 )
             ) {
                 is UpdateCheckResult.Available -> {
@@ -613,8 +646,8 @@ private fun SettingsScreen(
     )
     val systemLiveSub = "STORM CORE \u2022 ${if (cfg.enableStormCompiler) compilerModeLabel else "${cfg.cpuOverclockPct}%"}"
     val rendererShort = if (cfg.graphicsBackend == 1 && vkSupported) "Vulkan" else "OpenGL"
-    val resDimsMap = mapOf(1 to "256x240", 2 to "512x480", 3 to "768x720", 4 to "1024x960")
-    val activeResDim = resDimsMap[cfg.resolutionScale.coerceIn(1, 4)] ?: "256x240"
+    val resDimsMap = mapOf(1 to "1280x720", 2 to "2560x1440", 3 to "3840x2160", 4 to "5120x2880")
+    val activeResDim = resDimsMap[cfg.resolutionScale.coerceIn(1, 4)] ?: "1280x720"
     val videoLiveSub = "$rendererShort \u2022 ${stringResource(R.string.vid_scale_native_res_fmt, cfg.resolutionScale, activeResDim)}"
     val audioInterpShort = stringResource(
         when (cfg.audioInterpMode) {
@@ -632,7 +665,7 @@ private fun SettingsScreen(
         stringResource(R.string.save_periodic_min_fmt, cfg.periodicAutoSaveMin)
     }
     val saveFilesLiveSub = "${if (cfg.autoSaveOnExit) stringResource(R.string.save_auto_exit_title) else stringResource(R.string.off_label)} \u2022 $periodicSub"
-    val folderCount = GbcaPrefs.romFoldersState.value.size
+    val folderCount = WiiUPrefs.romFoldersState.value.size
     val cardStyleLabel = when (AppThemeManager.cardStyleState.value) {
         "3d_boxart" -> stringResource(R.string.card_style_3d)
         "flat_minimal" -> stringResource(R.string.card_style_minimal)
@@ -645,11 +678,11 @@ private fun SettingsScreen(
         else -> cfg.appLanguage
     }
     val generalLiveSub = "$activeThemeName \u2022 $langTagLabel"
-    val channelLabel = stringResource(if (cfg.updateChannel == "beta") R.string.update_channel_beta else R.string.update_channel_stable)
+    val channelLabel = stringResource(R.string.update_channel_stable)
     val aboutLiveSub = "STORM WII U $cleanAppVer \u2022 $channelLabel"
-    val raUser = GbcaPrefs.getRaUsername()
-    val raLiveSub = if (raUser.isNotBlank() && GbcaPrefs.getRaToken().isNotBlank()) {
-        stringResource(R.string.ra_connected_as, "$raUser (${stringResource(R.string.unit_pts_fmt, GbcaPrefs.getRaPoints())})")
+    val raUser = WiiUPrefs.getRaUsername()
+    val raLiveSub = if (raUser.isNotBlank() && WiiUPrefs.getRaToken().isNotBlank()) {
+        stringResource(R.string.ra_connected_as, "$raUser (${stringResource(R.string.unit_pts_fmt, WiiUPrefs.getRaPoints())})")
     } else {
         stringResource(R.string.ra_not_connected)
     }
@@ -795,7 +828,7 @@ private fun SettingsScreen(
                 .weight(1f)
                 .fillMaxWidth()
                 .stormHorizontalSafePadding()
-                .verticalScroll(rememberScrollState())
+                .focusRequester(pageContentFocus).focusGroup().verticalScroll(pageScrollState)
                 .padding(bottom = 16.dp),
         ) {
             when (currentPage) {
@@ -880,21 +913,21 @@ private fun SettingsScreen(
                         Triple(
                             NativeCore.CORE_BRAND_NAME,
                             NativeCore.COMPILER_BRAND_NAME,
-                            GbcaPrefs.detectedPrimaryAbi,
+                            WiiUPrefs.detectedPrimaryAbi,
                         )
                     }
 
                     StormDsPreferenceCategory(stringResource(R.string.pref_cat_core_compiler))
                     StormDsPreferenceCard(
                         title = "${compilerCaps.first} \u2022 ${compilerCaps.second}",
-                        summary = stringResource(R.string.storm_core_status_fmt, compilerCaps.third, GbcaPrefs.detectedTotalRamMb),
+                        summary = stringResource(R.string.storm_core_status_fmt, compilerCaps.third, WiiUPrefs.detectedTotalRamMb),
                     )
                     StormDsSwitchPreferenceCard(
                         title = stringResource(R.string.enable_storm_compiler),
                         summary = stringResource(R.string.enable_storm_compiler_summary),
                         checked = cfg.enableStormCompiler,
                         onCheckedChange = { enabled ->
-                            GbcaPrefs.updateCoreConfig { cur ->
+                            WiiUPrefs.updateCoreConfig { cur ->
                                 val nextMode = if (enabled) {
                                     cur.stormCompilerMode.coerceIn(NativeCore.COMPILER_LOW_LATENCY, NativeCore.COMPILER_AUTO)
                                 } else {
@@ -911,7 +944,7 @@ private fun SettingsScreen(
                         onClick = { activeChoiceDialog = SettingsChoiceKind.STORM_COMPILER_MODE },
                     )
 
-                    val activeOpt = GbcaPrefs.getEffectiveOptimizationProfile()
+                    val activeOpt = WiiUPrefs.getEffectiveOptimizationProfile()
                     val activeOptLabel = stringResource(
                         when (activeOpt) {
                             NativeCore.OPT_LITE -> R.string.opt_lite
@@ -920,8 +953,8 @@ private fun SettingsScreen(
                             else -> R.string.opt_balanced
                         },
                     )
-                    val recLabel = if (GbcaPrefs.isLowEndDevice) stringResource(R.string.opt_lite) else stringResource(R.string.opt_balanced)
-                    val deviceInfo = stringResource(R.string.opt_device_info_fmt, GbcaPrefs.detectedPrimaryAbi, GbcaPrefs.detectedTotalRamMb, recLabel)
+                    val recLabel = if (WiiUPrefs.isLowEndDevice) stringResource(R.string.opt_lite) else stringResource(R.string.opt_balanced)
+                    val deviceInfo = stringResource(R.string.opt_device_info_fmt, WiiUPrefs.detectedPrimaryAbi, WiiUPrefs.detectedTotalRamMb, recLabel)
                     StormDsPreferenceCategory(stringResource(R.string.opt_profile_title))
                     StormDsPreferenceCard(
                         title = stringResource(R.string.opt_profile_title),
@@ -948,7 +981,7 @@ private fun SettingsScreen(
                             formatValue = { v -> "${((v / 25f).roundToInt() * 25).coerceIn(50, 400)}%" },
                             onValueChangeFinished = { v ->
                                 val snapped = ((v / 25f).roundToInt() * 25).coerceIn(50, 400)
-                                GbcaPrefs.updateCoreConfig { it.copy(cpuOverclockPct = snapped) }
+                                WiiUPrefs.updateCoreConfig { it.copy(cpuOverclockPct = snapped) }
                             },
                         )
                     }
@@ -966,8 +999,15 @@ private fun SettingsScreen(
                     StormDsSwitchPreferenceCard(
                         title = stringResource(R.string.sys_rewind),
                         checked = cfg.rewindEnabled,
-                        onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(rewindEnabled = c) } },
+                        onCheckedChange = { c -> WiiUPrefs.updateCoreConfig { it.copy(rewindEnabled = c) } },
                     )
+                    if (cfg.rewindEnabled) {
+                        StormDsPreferenceCard(
+                            title = stringResource(R.string.sys_rewind_speed_title),
+                            summary = formatRewindSpeedLabel(cfg.rewindSpeed),
+                            onClick = { activeChoiceDialog = SettingsChoiceKind.REWIND_SPEED },
+                        )
+                    }
                     val regionRes = when (cfg.regionMode) {
                         NativeCore.REGION_USA -> R.string.region_usa
                         NativeCore.REGION_EUR -> R.string.region_europe
@@ -991,7 +1031,7 @@ private fun SettingsScreen(
                         onClick = { onPickBios("keys") },
                         trailing = if (cfg.wiiUKeysPath.isNotBlank()) {
                             {
-                                IconButton(onClick = { GbcaPrefs.updateCoreConfig { it.copy(wiiUKeysPath = "") } }) {
+                                IconButton(onClick = { WiiUPrefs.updateCoreConfig { it.copy(wiiUKeysPath = "") } }) {
                                     Icon(
                                         imageVector = Icons.Filled.Close,
                                         contentDescription = stringResource(R.string.reset),
@@ -1039,14 +1079,14 @@ private fun SettingsScreen(
 
                     if (vkSupported || cfg.graphicsBackend == 1) {
                         StormDsPreferenceCategory(stringResource(R.string.vid_vulkan_driver_cat))
-                        val installedDrivers = GbcaPrefs.installedVulkanDriversState.value
+                        val installedDrivers = WiiUPrefs.installedVulkanDriversState.value
                         val activeDriverObj = cfg.customVulkanDriverPath.takeIf { it.isNotBlank() }?.let { path ->
-                            installedDrivers.firstOrNull { it.soPath == path }
+                            com.stormwiiu.emulator.vulkandriver.VulkanDriverMetaHelper.findInstalledDriverByPath(path, installedDrivers)
                         }
                         val activeDriverSub = if (cfg.customVulkanDriverPath.isBlank()) {
                             stringResource(R.string.vid_driver_active_system)
                         } else {
-                            val name = activeDriverObj?.displayName ?: java.io.File(cfg.customVulkanDriverPath).name
+                            val name = activeDriverObj?.formattedDetailedLabel() ?: java.io.File(cfg.customVulkanDriverPath).name
                             stringResource(R.string.vid_driver_active_custom_fmt, name)
                         }
                         StormDsPreferenceCard(
@@ -1101,16 +1141,16 @@ private fun SettingsScreen(
                     )
 
                     // AMD FSR 1/3, RCAS Sharpness & Frame Generation
-                    val activeTabSlangp = GbcaPrefs.getOverlayProfile(shaderTabSystem).retroArchShaderPath
+                    val activeTabSlangp = WiiUPrefs.getOverlayProfile(shaderTabSystem).retroArchShaderPath
                     val anySlangpPath = activeTabSlangp.ifBlank {
                         ConsoleSystem.entries
-                            .map { GbcaPrefs.getOverlayProfile(it).retroArchShaderPath }
+                            .map { WiiUPrefs.getOverlayProfile(it).retroArchShaderPath }
                             .firstOrNull { it.isNotBlank() }
                             .orEmpty()
                     }
                     val clearAllSlangp: () -> Unit = {
                         ConsoleSystem.entries.forEach { sys ->
-                            GbcaPrefs.updateOverlayProfile(sys) { it.copy(retroArchShaderPath = "") }
+                            WiiUPrefs.updateOverlayProfile(sys) { it.copy(retroArchShaderPath = "") }
                         }
                         runCatching { NativeCore.nativeSetRetroArchShader("") }
                     }
@@ -1198,7 +1238,7 @@ private fun SettingsScreen(
                         formatValue = { "${it.roundToInt().coerceIn(0, 100)}%" },
                         enabled = !interlock.fsrParamsLocked,
                         onValueChangeFinished = { v ->
-                            GbcaPrefs.updateCoreConfig { it.copy(fsrSharpness = v.roundToInt().coerceIn(0, 100)) }
+                            WiiUPrefs.updateCoreConfig { it.copy(fsrSharpness = v.roundToInt().coerceIn(0, 100)) }
                         },
                     )
 
@@ -1211,7 +1251,7 @@ private fun SettingsScreen(
                         ),
                         checked = cfg.frameGenerationEnabled && frameGenEnabled,
                         enabled = frameGenEnabled,
-                        onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(frameGenerationEnabled = c) } },
+                        onCheckedChange = { c -> WiiUPrefs.updateCoreConfig { it.copy(frameGenerationEnabled = c) } },
                     )
                     if (interlock.showVulkanLowHzWarning) {
                         Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
@@ -1290,14 +1330,14 @@ private fun SettingsScreen(
                         title = stringResource(R.string.wiiu_async_shader_compile),
                         summary = stringResource(R.string.wiiu_async_shader_compile_sub),
                         checked = cfg.asyncShaderCompile,
-                        onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(asyncShaderCompile = c) } },
+                        onCheckedChange = { c -> WiiUPrefs.updateCoreConfig { it.copy(asyncShaderCompile = c) } },
                     )
 
                     StormDsSwitchPreferenceCard(
                         title = stringResource(R.string.wiiu_overscan_crop),
                         summary = stringResource(R.string.wiiu_overscan_crop_sub),
                         checked = cfg.overscanCrop,
-                        onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(overscanCrop = c) } },
+                        onCheckedChange = { c -> WiiUPrefs.updateCoreConfig { it.copy(overscanCrop = c) } },
                     )
 
                     // RetroArch Shaders (clean STORM DS list cards)
@@ -1311,7 +1351,7 @@ private fun SettingsScreen(
                         summary = shaderTabSystem.label,
                         onClick = { activeChoiceDialog = SettingsChoiceKind.SHADER_SYSTEM },
                     )
-                    val activeShaderPath = GbcaPrefs.getOverlayProfile(shaderTabSystem).retroArchShaderPath
+                    val activeShaderPath = WiiUPrefs.getOverlayProfile(shaderTabSystem).retroArchShaderPath
                     val matchedPreset = shaderPresets.firstOrNull { it.path == activeShaderPath }
                     val activeShaderPresetLabel = when {
                         matchedPreset != null && matchedPreset.displayNameRes != 0 -> stringResource(matchedPreset.displayNameRes)
@@ -1336,12 +1376,12 @@ private fun SettingsScreen(
                     StormDsSwitchPreferenceCard(
                         title = stringResource(R.string.aud_enable),
                         checked = !cfg.audioMuted,
-                        onCheckedChange = { enabled -> GbcaPrefs.updateCoreConfig { it.copy(audioMuted = !enabled) } },
+                        onCheckedChange = { enabled -> WiiUPrefs.updateCoreConfig { it.copy(audioMuted = !enabled) } },
                     )
                     StormDsSwitchPreferenceCard(
                         title = stringResource(R.string.aud_mute_ff),
                         checked = cfg.muteAudioOnFastForward,
-                        onCheckedChange = { m -> GbcaPrefs.updateCoreConfig { it.copy(muteAudioOnFastForward = m) } },
+                        onCheckedChange = { m -> WiiUPrefs.updateCoreConfig { it.copy(muteAudioOnFastForward = m) } },
                     )
                     StormDsSeekBarPreferenceCard(
                         title = stringResource(R.string.aud_master),
@@ -1350,7 +1390,7 @@ private fun SettingsScreen(
                         valueRange = 0f..150f,
                         formatValue = { "${it.roundToInt()}%" },
                         onValueChangeFinished = { v ->
-                            GbcaPrefs.updateCoreConfig { it.copy(masterVolume = (v / 100f).coerceIn(0f, 1.5f)) }
+                            WiiUPrefs.updateCoreConfig { it.copy(masterVolume = (v / 100f).coerceIn(0f, 1.5f)) }
                         },
                     )
                     StormDsPreferenceCard(
@@ -1385,13 +1425,13 @@ private fun SettingsScreen(
                     StormDsSwitchPreferenceCard(
                         title = stringResource(R.string.aud_drc),
                         checked = cfg.dynamicRateControl,
-                        onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(dynamicRateControl = c) } },
+                        onCheckedChange = { c -> WiiUPrefs.updateCoreConfig { it.copy(dynamicRateControl = c) } },
                     )
                 }
 
                 SettingsPage.CONTROLS -> {
                     val selectedSys = controlsTabSystem
-                    val ov = GbcaPrefs.getOverlayProfile(selectedSys)
+                    val ov = WiiUPrefs.getOverlayProfile(selectedSys)
                     val sectionTitleRes = when (selectedSys) {
                         ConsoleSystem.WII_U_ESHOP -> R.string.ctrl_section_wiiu_eshop
                         ConsoleSystem.WII_U_HOMEBREW -> R.string.ctrl_section_wiiu_homebrew
@@ -1413,14 +1453,14 @@ private fun SettingsScreen(
                             message = stringResource(R.string.video_interlock_locked_by_bezel),
                             actionLabel = stringResource(R.string.video_interlock_disable_bezel),
                             isWarning = true,
-                            onAction = { GbcaPrefs.updateOverlayProfile(selectedSys) { it.copy(bezelStyle = "none") } },
+                            onAction = { WiiUPrefs.updateOverlayProfile(selectedSys) { it.copy(bezelStyle = "none") } },
                         )
                     } else if (cfg.consoleSkinEnabled) {
                         InterlockInlineHint(
                             message = stringResource(R.string.video_interlock_locked_by_skin),
                             actionLabel = stringResource(R.string.video_interlock_disable_skin),
                             isWarning = false,
-                            onAction = { GbcaPrefs.setConsoleSkinEnabled(false) },
+                            onAction = { WiiUPrefs.setConsoleSkinEnabled(false) },
                         )
                     }
                     StormDsSwitchPreferenceCard(
@@ -1429,11 +1469,11 @@ private fun SettingsScreen(
                         checked = cfg.consoleSkinEnabled && !bezelIsActive,
                         enabled = !skinLocked,
                         onCheckedChange = { c ->
-                            GbcaPrefs.setConsoleSkinEnabled(c)
+                            WiiUPrefs.setConsoleSkinEnabled(c)
                             if (c) {
-                                GbcaPrefs.updateOverlayProfile(selectedSys) { it.copy(bezelStyle = "none") }
+                                WiiUPrefs.updateOverlayProfile(selectedSys) { it.copy(bezelStyle = "none") }
                                 if (cfg.aspectMode == 2 || cfg.depth3dMode != 0) {
-                                    GbcaPrefs.updateCoreConfig { it.copy(aspectMode = if (it.aspectMode == 2) 0 else it.aspectMode, depth3dMode = 0) }
+                                    WiiUPrefs.updateCoreConfig { it.copy(aspectMode = if (it.aspectMode == 2) 0 else it.aspectMode, depth3dMode = 0) }
                                 }
                             }
                         },
@@ -1450,7 +1490,7 @@ private fun SettingsScreen(
                         } else if (!cfg.consoleSkinEnabled) {
                             stringResource(R.string.disabled)
                         } else {
-                            "${GbcaSkinId.fromKey(GbcaPrefs.getSkinKey(selectedSys), selectedSys).localizedLabel()} (${GbcaPrefs.getSkinDimming(selectedSys)}%)"
+                            "${WiiUSkinId.fromKey(WiiUPrefs.getSkinKey(selectedSys), selectedSys).localizedLabel()} (${WiiUPrefs.getSkinDimming(selectedSys)}%)"
                         },
                         enabled = !skinLocked,
                         onClick = { skinDialogSystem = selectedSys },
@@ -1470,17 +1510,27 @@ private fun SettingsScreen(
                         summary = ButtonThemeManager.resolve(ov.buttonStyle).localizedLabel(),
                         onClick = { overlayDialogSystem = selectedSys },
                     )
+                    val leftModeRes = when (ov.effectiveLeftControlMode) {
+                        com.stormwiiu.emulator.model.LeftControlMode.DPAD -> R.string.overlay_left_mode_dpad
+                        com.stormwiiu.emulator.model.LeftControlMode.STICK -> R.string.overlay_left_mode_vstick
+                        com.stormwiiu.emulator.model.LeftControlMode.FLOATING_STICK -> R.string.overlay_left_mode_fstick
+                    }
+                    StormDsPreferenceCard(
+                        title = stringResource(R.string.overlay_left_control_mode_title),
+                        summary = stringResource(leftModeRes),
+                        onClick = { activeChoiceDialog = SettingsChoiceKind.LEFT_CONTROL_MODE },
+                    )
                     StormDsSwitchPreferenceCard(
-                        title = stringResource(R.string.overlay_use_analog_stick),
-                        summary = stringResource(R.string.overlay_use_analog_stick_sub),
-                        checked = ov.useAnalogStick,
-                        onCheckedChange = { c -> GbcaPrefs.updateOverlayProfile(selectedSys) { it.copy(useAnalogStick = c) } },
+                        title = stringResource(R.string.overlay_left_handed_mirror_title),
+                        summary = stringResource(R.string.overlay_left_handed_mirror_sub),
+                        checked = ov.leftHandedMirror,
+                        onCheckedChange = { c -> WiiUPrefs.updateOverlayProfile(selectedSys) { it.copy(leftHandedMirror = c) } },
                     )
                     StormDsSwitchPreferenceCard(
                         title = stringResource(R.string.overlay_show_right_stick),
                         summary = stringResource(R.string.overlay_show_right_stick_sub),
                         checked = ov.showRightStick,
-                        onCheckedChange = { c -> GbcaPrefs.updateOverlayProfile(selectedSys) { it.copy(showRightStick = c) } },
+                        onCheckedChange = { c -> WiiUPrefs.updateOverlayProfile(selectedSys) { it.copy(showRightStick = c) } },
                     )
                     if (ov.showRightStick) {
                         val rMapLabel = when (com.stormwiiu.emulator.model.RightStickMapping.fromKey(ov.rightStickMapping)) {
@@ -1500,40 +1550,40 @@ private fun SettingsScreen(
                         title = stringResource(R.string.ctrl_show_touch_title),
                         summary = stringResource(R.string.ctrl_show_touch_sub),
                         checked = cfg.showTouchControls,
-                        onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(showTouchControls = c) } },
+                        onCheckedChange = { c -> WiiUPrefs.updateCoreConfig { it.copy(showTouchControls = c) } },
                     )
                     StormDsSwitchPreferenceCard(
                         title = stringResource(R.string.ctrl_show_translate_title),
                         summary = stringResource(R.string.ctrl_show_translate_sub),
                         checked = cfg.showTranslateButton,
-                        onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(showTranslateButton = c) } },
+                        onCheckedChange = { c -> WiiUPrefs.updateCoreConfig { it.copy(showTranslateButton = c) } },
                     )
                     StormDsSwitchPreferenceCard(
                         title = stringResource(R.string.ctrl_hide_touch_gamepad_title),
                         summary = stringResource(R.string.ctrl_hide_touch_gamepad_sub),
                         checked = cfg.hideTouchOnGamepad,
-                        onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(hideTouchOnGamepad = c) } },
+                        onCheckedChange = { c -> WiiUPrefs.updateCoreConfig { it.copy(hideTouchOnGamepad = c) } },
                     )
                     if (cfg.hideTouchOnGamepad) {
                         StormDsSwitchPreferenceCard(
                             title = stringResource(R.string.keep_hotkeys_on_gamepad_title),
                             summary = stringResource(R.string.keep_hotkeys_on_gamepad_sub),
                             checked = cfg.keepHotkeysOnGamepad,
-                            onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(keepHotkeysOnGamepad = c) } },
+                            onCheckedChange = { c -> WiiUPrefs.updateCoreConfig { it.copy(keepHotkeysOnGamepad = c) } },
                         )
                     }
                     StormDsSwitchPreferenceCard(
                         title = stringResource(R.string.screen_view_lock_title),
                         summary = stringResource(R.string.screen_view_lock_summary),
                         checked = cfg.screenViewLocked,
-                        onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(screenViewLocked = c) } },
+                        onCheckedChange = { c -> WiiUPrefs.updateCoreConfig { it.copy(screenViewLocked = c) } },
                     )
                     StormDsSwitchPreferenceCard(
                         title = stringResource(R.string.ff_mode_hold_title),
                         summary = stringResource(R.string.ff_mode_hold_sub),
                         checked = cfg.fastForwardMode == com.stormwiiu.emulator.model.FastForwardMode.HOLD.prefValue,
                         onCheckedChange = { hold ->
-                            GbcaPrefs.updateCoreConfig {
+                            WiiUPrefs.updateCoreConfig {
                                 it.copy(fastForwardMode = if (hold) com.stormwiiu.emulator.model.FastForwardMode.HOLD.prefValue else com.stormwiiu.emulator.model.FastForwardMode.TOGGLE.prefValue)
                             }
                         },
@@ -1541,7 +1591,12 @@ private fun SettingsScreen(
 
                     StormDsPreferenceCategory(stringResource(R.string.ctrl_gamepad))
                     StormDsPreferenceCard(
-                        title = stringResource(R.string.ctrl_gamepad),
+                        title = "${stringResource(R.string.ctrl_gamepad)} - P1",
+                        summary = stringResource(R.string.ctrl_gamepad_sub),
+                        onClick = { currentPageName = SettingsPage.GAMEPAD.name },
+                    )
+                    StormDsPreferenceCard(
+                        title = "${stringResource(R.string.ctrl_gamepad)} - P2",
                         summary = stringResource(R.string.ctrl_gamepad_sub),
                         onClick = { currentPageName = SettingsPage.GAMEPAD.name },
                     )
@@ -1551,7 +1606,12 @@ private fun SettingsScreen(
                     Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                         PhysicalInputSetupContent(
                             awaitingAction = awaitingAction,
-                            onStartBind = onStartBindKey,
+                            activePlayer = activeGamepadPlayer,
+                            onSelectPlayer = { p ->
+                                activeGamepadPlayer = p
+                                // player tracked by activeGamepadPlayer
+                            },
+                            onStartBind = { act -> onStartBindKey(act, activeGamepadPlayer) },
                             onCancelBind = onCancelBindKey,
                         )
                     }
@@ -1563,13 +1623,13 @@ private fun SettingsScreen(
                         title = stringResource(R.string.save_auto_exit_title),
                         summary = stringResource(R.string.save_auto_exit_sub),
                         checked = cfg.autoSaveOnExit,
-                        onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(autoSaveOnExit = c) } },
+                        onCheckedChange = { c -> WiiUPrefs.updateCoreConfig { it.copy(autoSaveOnExit = c) } },
                     )
                     StormDsSwitchPreferenceCard(
                         title = stringResource(R.string.save_auto_load_title),
                         summary = stringResource(R.string.save_auto_load_sub),
                         checked = cfg.autoLoadOnStart,
-                        onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(autoLoadOnStart = c) } },
+                        onCheckedChange = { c -> WiiUPrefs.updateCoreConfig { it.copy(autoLoadOnStart = c) } },
                     )
                     StormDsPreferenceCard(
                         title = stringResource(R.string.save_periodic_title),
@@ -1595,7 +1655,7 @@ private fun SettingsScreen(
                 }
 
                 SettingsPage.LIBRARY -> {
-                    val romFolders = GbcaPrefs.romFoldersState.value
+                    val romFolders = WiiUPrefs.romFoldersState.value
                     StormDsPreferenceCategory(stringResource(R.string.rom_folders_section))
                     if (romFolders.isNotEmpty()) {
                         val internalStorageLabel = stringResource(R.string.set_storage_internal)
@@ -1616,7 +1676,7 @@ private fun SettingsScreen(
                                                     Intent.FLAG_GRANT_READ_URI_PERMISSION,
                                                 )
                                             }
-                                            GbcaPrefs.removeRomFolder(uriStr)
+                                            WiiUPrefs.removeRomFolder(uriStr)
                                         },
                                     ) {
                                         Icon(
@@ -1666,26 +1726,32 @@ private fun SettingsScreen(
                             onDismiss = { showVolumeDialog = false },
                         )
                     }
+                    StormDsSwitchPreferenceCard(
+                        title = stringResource(R.string.sgw_direct_play_title),
+                        summary = stringResource(R.string.sgw_direct_play_sub),
+                        checked = cfg.sgwDirectPlayEnabled,
+                        onCheckedChange = { c -> WiiUPrefs.setSgwDirectPlayEnabled(c) },
+                    )
 
                     StormDsPreferenceCategory(stringResource(R.string.sec_covers))
                     StormDsSwitchPreferenceCard(
                         title = stringResource(R.string.toggle_libretro_covers),
                         summary = stringResource(R.string.toggle_libretro_covers_sub),
                         checked = cfg.showLibretroCovers,
-                        onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(showLibretroCovers = c) } },
+                        onCheckedChange = { c -> WiiUPrefs.updateCoreConfig { it.copy(showLibretroCovers = c) } },
                     )
                     StormDsSwitchPreferenceCard(
                         title = stringResource(R.string.toggle_ra_covers),
                         summary = stringResource(R.string.toggle_ra_covers_sub),
                         checked = cfg.showRaCovers,
-                        onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(showRaCovers = c) } },
+                        onCheckedChange = { c -> WiiUPrefs.updateCoreConfig { it.copy(showRaCovers = c) } },
                     )
                     StormDsPreferenceCard(
                         title = stringResource(R.string.clear_cover_cache),
                         summary = "Libretro + RetroAchievements",
                         onClick = {
                             val removed = BoxArtRepository.clearAllCachedCovers(context)
-                            GbcaPrefs.coverCacheGenState.value++
+                            WiiUPrefs.coverCacheGenState.value++
                             Toast.makeText(context, context.getString(R.string.toast_covers_cleared, removed), Toast.LENGTH_SHORT).show()
                         },
                     )
@@ -1694,22 +1760,22 @@ private fun SettingsScreen(
                     StormDsSwitchPreferenceCard(
                         title = stringResource(R.string.toggle_platform_badge),
                         checked = cfg.showPlatformBadge,
-                        onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(showPlatformBadge = c) } },
+                        onCheckedChange = { c -> WiiUPrefs.updateCoreConfig { it.copy(showPlatformBadge = c) } },
                     )
                     StormDsSwitchPreferenceCard(
                         title = stringResource(R.string.toggle_region_badge),
                         checked = cfg.showRegionBadge,
-                        onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(showRegionBadge = c) } },
+                        onCheckedChange = { c -> WiiUPrefs.updateCoreConfig { it.copy(showRegionBadge = c) } },
                     )
                     StormDsSwitchPreferenceCard(
                         title = stringResource(R.string.toggle_hw_badges),
                         checked = cfg.showHardwareBadges,
-                        onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(showHardwareBadges = c) } },
+                        onCheckedChange = { c -> WiiUPrefs.updateCoreConfig { it.copy(showHardwareBadges = c) } },
                     )
                     StormDsSwitchPreferenceCard(
                         title = stringResource(R.string.toggle_ra_badge),
                         checked = cfg.showRaBadge,
-                        onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(showRaBadge = c) } },
+                        onCheckedChange = { c -> WiiUPrefs.updateCoreConfig { it.copy(showRaBadge = c) } },
                     )
 
                     StormDsPreferenceCategory(stringResource(R.string.card_style_title))
@@ -1787,13 +1853,13 @@ private fun SettingsScreen(
                         title = stringResource(R.string.pause_extended_menu),
                         summary = stringResource(R.string.general_extended_pause_sub),
                         checked = cfg.extendedPauseMenu,
-                        onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(extendedPauseMenu = c) } },
+                        onCheckedChange = { c -> WiiUPrefs.updateCoreConfig { it.copy(extendedPauseMenu = c) } },
                     )
                     StormDsSwitchPreferenceCard(
                         title = stringResource(R.string.fps_counter_title),
                         summary = stringResource(R.string.fps_counter_sub),
                         checked = cfg.showFpsCounter,
-                        onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(showFpsCounter = c) } },
+                        onCheckedChange = { c -> WiiUPrefs.updateCoreConfig { it.copy(showFpsCounter = c) } },
                     )
                     if (cfg.showFpsCounter) {
                         StormDsPreferenceCard(
@@ -1842,7 +1908,7 @@ private fun SettingsScreen(
                     val glesApiDiag = stringResource(R.string.vid_min_gles_fmt, gfxTelemetry.glesVersion)
                     StormDsPreferenceCard(
                         title = stringResource(R.string.about_device_info_title),
-                        summary = "Android ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT}) | ${GbcaPrefs.detectedPrimaryAbi} | ${GbcaPrefs.detectedTotalRamMb} MB | $glesApiDiag | $vkApiDiag",
+                        summary = "Android ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT}) | ${WiiUPrefs.detectedPrimaryAbi} | ${WiiUPrefs.detectedTotalRamMb} MB | $glesApiDiag | $vkApiDiag",
                     )
                     StormDsPreferenceCard(
                         title = stringResource(R.string.about_copy_diagnostics),
@@ -1852,7 +1918,7 @@ private fun SettingsScreen(
                                 appendLine("App: STORM WII U $cleanAppVer (${BuildConfig.VERSION_CODE})")
                                 appendLine("Core: $cleanCoreVer")
                                 appendLine("Device: ${Build.MANUFACTURER} ${Build.MODEL} (Android ${Build.VERSION.RELEASE}, API ${Build.VERSION.SDK_INT})")
-                                appendLine("ABI: ${GbcaPrefs.detectedPrimaryAbi}, RAM: ${GbcaPrefs.detectedTotalRamMb} MB")
+                                appendLine("ABI: ${WiiUPrefs.detectedPrimaryAbi}, RAM: ${WiiUPrefs.detectedTotalRamMb} MB")
                                 appendLine("GPU: ${vkGpuName.ifBlank { "Unknown" }}")
                                 appendLine("OpenGL: ${gfxTelemetry.glesVersion} (min 3.0), Vulkan: $vkApiDiag")
                                 appendLine("Renderer: ${if (cfg.graphicsBackend == 1 && vkSupported) "Vulkan" else "OpenGL"}, Librashader: $librashaderReady")
@@ -1912,12 +1978,12 @@ private fun SettingsScreen(
                         title = stringResource(R.string.auto_check_updates),
                         summary = stringResource(R.string.auto_check_updates_summary),
                         checked = cfg.autoCheckUpdates,
-                        onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(autoCheckUpdates = c) } },
+                        onCheckedChange = { c -> WiiUPrefs.updateCoreConfig { it.copy(autoCheckUpdates = c) } },
                     )
                     if (cfg.autoCheckUpdates) {
                         StormDsPreferenceCard(
                             title = stringResource(R.string.update_channel_title),
-                            summary = stringResource(if (cfg.updateChannel == "beta") R.string.update_channel_beta else R.string.update_channel_stable),
+                            summary = stringResource(R.string.update_channel_stable),
                             onClick = { activeChoiceDialog = SettingsChoiceKind.UPDATE_CHANNEL },
                         )
                     }
@@ -1930,7 +1996,7 @@ private fun SettingsScreen(
                         title = stringResource(R.string.auto_check_game_updates),
                         summary = stringResource(R.string.auto_check_game_updates_sub),
                         checked = cfg.autoCheckGameUpdates,
-                        onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(autoCheckGameUpdates = c) } },
+                        onCheckedChange = { c -> WiiUPrefs.updateCoreConfig { it.copy(autoCheckGameUpdates = c) } },
                     )
 
                     // 3. CREDITS section (matching pref_about.xml credits category)
@@ -2036,7 +2102,7 @@ private fun SettingsScreen(
         StormDsCompactConfirmDialog(
             onDismiss = { showResetAllConfirm = false },
             onConfirm = {
-                GbcaPrefs.resetAllSettings()
+                WiiUPrefs.resetAllSettings()
                 showResetAllConfirm = false
                 Toast.makeText(context, context.getString(R.string.reset_all_done), Toast.LENGTH_SHORT).show()
             },
@@ -2095,7 +2161,7 @@ private fun SettingsScreen(
                     }
                 },
                 onSkipVersion = {
-                    GbcaPrefs.setSkippedUpdateVersion(res.primary.version)
+                    WiiUPrefs.setSkippedUpdateVersion(res.primary.version)
                     foundUpdate = null
                 },
                 onDismiss = { foundUpdate = null },
@@ -2116,7 +2182,7 @@ private fun SettingsScreen(
 @Composable
 private fun SettingsChoiceDialogHost(
     kind: SettingsChoiceKind,
-    cfg: com.stormwiiu.emulator.model.GbcaCoreConfig,
+    cfg: com.stormwiiu.emulator.model.WiiUCoreConfig,
     vkSupported: Boolean,
     shaderTabSystem: ConsoleSystem,
     shaderPresets: List<RetroArchShaderPreset>,
@@ -2127,7 +2193,7 @@ private fun SettingsChoiceDialogHost(
 ) {
     val context = LocalContext.current
     if (kind == SettingsChoiceKind.OPTIMIZATION_PROFILE) {
-        val activeOpt = GbcaPrefs.getEffectiveOptimizationProfile()
+        val activeOpt = WiiUPrefs.getEffectiveOptimizationProfile()
         val optChoices = listOf(
             Triple(NativeCore.OPT_LITE, R.string.opt_lite, R.string.opt_lite_desc),
             Triple(NativeCore.OPT_BALANCED, R.string.opt_balanced, R.string.opt_balanced_desc),
@@ -2152,7 +2218,7 @@ private fun SettingsChoiceDialogHost(
                 if (chosen == NativeCore.OPT_PERFORMANCE) {
                     applyMaxPerformanceProfile()
                 } else {
-                    GbcaPrefs.updateCoreConfig { c ->
+                    WiiUPrefs.updateCoreConfig { c ->
                         when (chosen) {
                             NativeCore.OPT_LITE -> c.copy(
                                 optimizationProfile = chosen,
@@ -2225,11 +2291,10 @@ private fun SettingsChoiceDialogHost(
     if (kind == SettingsChoiceKind.STORM_COMPILER_MODE) {
         val modes = listOf(
             Triple(NativeCore.COMPILER_AUTO, R.string.storm_compiler_mode_auto, R.string.storm_compiler_mode_auto_desc),
-            Triple(NativeCore.COMPILER_LOW_LATENCY, R.string.storm_compiler_mode_low_latency, R.string.storm_compiler_mode_low_latency_desc),
+            Triple(NativeCore.COMPILER_ACCURACY, R.string.storm_compiler_mode_compatibility, R.string.storm_compiler_mode_compatibility_desc),
             Triple(NativeCore.COMPILER_BALANCED, R.string.storm_compiler_mode_balanced, R.string.storm_compiler_mode_balanced_desc),
             Triple(NativeCore.COMPILER_PERFORMANCE, R.string.storm_compiler_mode_performance, R.string.storm_compiler_mode_performance_desc),
             Triple(NativeCore.COMPILER_MAXIMUM, R.string.storm_compiler_mode_maximum, R.string.storm_compiler_mode_maximum_desc),
-            Triple(NativeCore.COMPILER_ACCURACY, R.string.storm_compiler_mode_accuracy, R.string.storm_compiler_mode_accuracy_desc),
         )
         val selIdx = modes.indexOfFirst { it.first == cfg.stormCompilerMode }.let { if (it >= 0) it else 0 }
         val opts = modes.map { (_, resId, descRes) ->
@@ -2246,7 +2311,7 @@ private fun SettingsChoiceDialogHost(
             selectedIndex = selIdx,
             onSelect = { idx ->
                 val chosen = modes.getOrElse(idx) { modes[0] }.first
-                GbcaPrefs.updateCoreConfig {
+                WiiUPrefs.updateCoreConfig {
                     it.copy(
                         enableStormCompiler = true,
                         stormCompilerMode = chosen,
@@ -2282,7 +2347,7 @@ private fun SettingsChoiceDialogHost(
             selectedIndex = selIdx,
             onSelect = { idx ->
                 val chosen = ccModes.getOrElse(idx) { ccModes[0] }.first
-                GbcaPrefs.updateCoreConfig { it.copy(colorCorrectionMode = chosen) }
+                WiiUPrefs.updateCoreConfig { it.copy(colorCorrectionMode = chosen) }
             },
             onDismiss = onDismiss,
         )
@@ -2304,7 +2369,7 @@ private fun SettingsChoiceDialogHost(
             selectedIndex = selIdx,
             onSelect = { idx ->
                 val chosen = resolutions.getOrElse(idx) { resolutions[0] }.first
-                GbcaPrefs.updateCoreConfig { it.copy(tvResolutionMode = chosen) }
+                WiiUPrefs.updateCoreConfig { it.copy(tvResolutionMode = chosen) }
             },
             onDismiss = onDismiss,
         )
@@ -2327,7 +2392,7 @@ private fun SettingsChoiceDialogHost(
             selectedIndex = selIdx,
             onSelect = { idx ->
                 val chosen = modes.getOrElse(idx) { modes[0] }.first
-                GbcaPrefs.updateCoreConfig { it.copy(displayMode = chosen) }
+                WiiUPrefs.updateCoreConfig { it.copy(displayMode = chosen) }
             },
             onDismiss = onDismiss,
         )
@@ -2350,7 +2415,7 @@ private fun SettingsChoiceDialogHost(
             selectedIndex = selIdx,
             onSelect = { idx ->
                 val chosen = regions.getOrElse(idx) { regions[0] }.first
-                GbcaPrefs.updateCoreConfig { it.copy(regionMode = chosen) }
+                WiiUPrefs.updateCoreConfig { it.copy(regionMode = chosen) }
             },
             onDismiss = onDismiss,
         )
@@ -2369,7 +2434,7 @@ private fun SettingsChoiceDialogHost(
             options = opts,
             selectedIndex = selIdx,
             onSelect = { idx ->
-                GbcaPrefs.updateCoreConfig { it.copy(frameSkip = values.getOrElse(idx) { 0 }) }
+                WiiUPrefs.updateCoreConfig { it.copy(frameSkip = values.getOrElse(idx) { 0 }) }
             },
             onDismiss = onDismiss,
         )
@@ -2390,7 +2455,7 @@ private fun SettingsChoiceDialogHost(
             options = opts,
             selectedIndex = selIdx,
             onSelect = { idx ->
-                GbcaPrefs.updateCoreConfig { it.copy(runAheadFrames = values.getOrElse(idx) { 0 }) }
+                WiiUPrefs.updateCoreConfig { it.copy(runAheadFrames = values.getOrElse(idx) { 0 }) }
             },
             onDismiss = onDismiss,
         )
@@ -2398,10 +2463,10 @@ private fun SettingsChoiceDialogHost(
 
     if (kind == SettingsChoiceKind.RESOLUTION_SCALE) {
         val scales = listOf(
-            1 to "240x160",
-            2 to "480x320",
-            3 to "720x480",
-            4 to "960x640",
+            1 to "1280x720",
+            2 to "2560x1440",
+            3 to "3840x2160",
+            4 to "5120x2880",
         )
         val selIdx = (cfg.resolutionScale - 1).coerceIn(0, 3)
         val opts = scales.map { (s, dims) ->
@@ -2414,7 +2479,53 @@ private fun SettingsChoiceDialogHost(
             options = opts,
             selectedIndex = selIdx,
             onSelect = { idx ->
-                GbcaPrefs.updateCoreConfig { it.copy(resolutionScale = scales.getOrElse(idx) { 1 to "240x160" }.first) }
+                WiiUPrefs.updateCoreConfig { it.copy(resolutionScale = scales.getOrElse(idx) { 1 to "1280x720" }.first) }
+            },
+            onDismiss = onDismiss,
+        )
+    }
+
+    if (kind == SettingsChoiceKind.REWIND_SPEED) {
+        val opts = STORM_REWIND_SPEED_OPTIONS.map { spd ->
+            StormChoiceOption(title = formatRewindSpeedLabel(spd))
+        }
+        val selIdx = STORM_REWIND_SPEED_OPTIONS.indexOfFirst { kotlin.math.abs(it - cfg.rewindSpeed) < 0.05f }.coerceAtLeast(1)
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.sys_rewind_speed_title),
+            subtitle = opts[selIdx].title,
+            icon = Icons.Filled.Speed,
+            options = opts,
+            selectedIndex = selIdx,
+            onSelect = { idx ->
+                WiiUPrefs.setRewindSpeed(STORM_REWIND_SPEED_OPTIONS.getOrElse(idx) { 1.0f })
+            },
+            onDismiss = onDismiss,
+        )
+    }
+
+    if (kind == SettingsChoiceKind.LEFT_CONTROL_MODE) {
+        val modes = listOf(
+            com.stormwiiu.emulator.model.LeftControlMode.DPAD to R.string.overlay_left_mode_dpad,
+            com.stormwiiu.emulator.model.LeftControlMode.STICK to R.string.overlay_left_mode_vstick,
+            com.stormwiiu.emulator.model.LeftControlMode.FLOATING_STICK to R.string.overlay_left_mode_fstick,
+        )
+        val cur = WiiUPrefs.getOverlayProfile(controlsTabSystem).effectiveLeftControlMode
+        val selIdx = modes.indexOfFirst { it.first == cur }.coerceAtLeast(0)
+        val opts = modes.map { (_, resId) -> StormChoiceOption(title = stringResource(resId)) }
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.overlay_left_control_mode_title),
+            subtitle = opts[selIdx].title,
+            icon = Icons.Filled.Gamepad,
+            options = opts,
+            selectedIndex = selIdx,
+            onSelect = { idx ->
+                val chosen = modes.getOrElse(idx) { modes[0] }.first
+                WiiUPrefs.updateOverlayProfile(controlsTabSystem) {
+                    it.copy(
+                        leftControlMode = chosen.key,
+                        useAnalogStick = chosen != com.stormwiiu.emulator.model.LeftControlMode.DPAD,
+                    )
+                }
             },
             onDismiss = onDismiss,
         )
@@ -2443,7 +2554,7 @@ private fun SettingsChoiceDialogHost(
             options = opts,
             selectedIndex = selIdx,
             onSelect = { idx ->
-                GbcaPrefs.updateCoreConfig { it.copy(aspectMode = idx.coerceIn(0, 2)) }
+                WiiUPrefs.updateCoreConfig { it.copy(aspectMode = idx.coerceIn(0, 2)) }
             },
             onDismiss = onDismiss,
         )
@@ -2470,7 +2581,7 @@ private fun SettingsChoiceDialogHost(
             selectedIndex = selIdx,
             onSelect = { idx ->
                 val chosen = hpModes.getOrElse(idx) { hpModes.first() }.first
-                GbcaPrefs.updateCoreConfig { it.copy(audioHighpassMode = chosen) }
+                WiiUPrefs.updateCoreConfig { it.copy(audioHighpassMode = chosen) }
             },
             onDismiss = onDismiss,
         )
@@ -2496,7 +2607,7 @@ private fun SettingsChoiceDialogHost(
             icon = Icons.Filled.Tv,
             options = opts,
             selectedIndex = selIdx,
-            onSelect = { idx -> GbcaPrefs.updateCoreConfig { it.copy(graphicsBackend = idx) } },
+            onSelect = { idx -> WiiUPrefs.updateCoreConfig { it.copy(graphicsBackend = idx) } },
             onDismiss = onDismiss,
         )
     }
@@ -2535,7 +2646,7 @@ private fun SettingsChoiceDialogHost(
             icon = Icons.Filled.Tune,
             options = opts,
             selectedIndex = selIdx,
-            onSelect = { idx -> GbcaPrefs.updateCoreConfig { it.copy(fsrQualityMode = idx) } },
+            onSelect = { idx -> WiiUPrefs.updateCoreConfig { it.copy(fsrQualityMode = idx) } },
             onDismiss = onDismiss,
         )
     }
@@ -2566,7 +2677,7 @@ private fun SettingsChoiceDialogHost(
             icon = Icons.Filled.Tune,
             options = opts,
             selectedIndex = selIdx,
-            onSelect = { idx -> GbcaPrefs.updateCoreConfig { it.copy(depth3dMode = idx) } },
+            onSelect = { idx -> WiiUPrefs.updateCoreConfig { it.copy(depth3dMode = idx) } },
             onDismiss = onDismiss,
         )
     }
@@ -2583,7 +2694,7 @@ private fun SettingsChoiceDialogHost(
             selectedIndex = selIdx,
             onSelect = { idx ->
                 val chosen = strengths.getOrElse(idx) { 50 }
-                GbcaPrefs.updateCoreConfig { it.copy(depth3dStrength = chosen) }
+                WiiUPrefs.updateCoreConfig { it.copy(depth3dStrength = chosen) }
             },
             onDismiss = onDismiss,
         )
@@ -2596,9 +2707,9 @@ private fun SettingsChoiceDialogHost(
             initialCategory = ShaderGalleryCategory.BUILTIN,
             onApplied = { _, filterId, slangpPath ->
                 if (slangpPath.isBlank()) {
-                    GbcaPrefs.updateCoreConfig { it.copy(videoFilter = filterId) }
+                    WiiUPrefs.updateCoreConfig { it.copy(videoFilter = filterId) }
                     ConsoleSystem.entries.forEach { sys ->
-                        GbcaPrefs.updateOverlayProfile(sys) { it.copy(shaderOverlay = filterId, retroArchShaderPath = "") }
+                        WiiUPrefs.updateOverlayProfile(sys) { it.copy(shaderOverlay = filterId, retroArchShaderPath = "") }
                     }
                     runCatching { NativeCore.nativeSetRetroArchShader("") }
                 }
@@ -2632,7 +2743,7 @@ private fun SettingsChoiceDialogHost(
             selectedIndex = selIdx,
             onSelect = { idx ->
                 val id = upscalers.getOrElse(idx) { upscalers.first() }.first
-                GbcaPrefs.updateCoreConfig {
+                WiiUPrefs.updateCoreConfig {
                     val sc = if (id != NativeCore.UPSCALE_NONE && it.resolutionScale < 2) 2 else it.resolutionScale
                     it.copy(upscaleMode = id, resolutionScale = sc)
                 }
@@ -2653,7 +2764,7 @@ private fun SettingsChoiceDialogHost(
             selectedIndex = selIdx,
             onSelect = { idx ->
                 val chosen = latencies.getOrElse(idx) { 48 }
-                GbcaPrefs.updateCoreConfig { it.copy(audioLatencyMs = chosen) }
+                WiiUPrefs.updateCoreConfig { it.copy(audioLatencyMs = chosen) }
             },
             onDismiss = onDismiss,
         )
@@ -2680,14 +2791,14 @@ private fun SettingsChoiceDialogHost(
             selectedIndex = selIdx,
             onSelect = { idx ->
                 val chosen = interps.getOrElse(idx) { interps[1] }.first
-                GbcaPrefs.updateCoreConfig { it.copy(audioInterpMode = chosen) }
+                WiiUPrefs.updateCoreConfig { it.copy(audioInterpMode = chosen) }
             },
             onDismiss = onDismiss,
         )
     }
 
     if (kind == SettingsChoiceKind.RIGHT_STICK_MAPPING) {
-        val ov = GbcaPrefs.getOverlayProfile(controlsTabSystem)
+        val ov = WiiUPrefs.getOverlayProfile(controlsTabSystem)
         val curMap = com.stormwiiu.emulator.model.RightStickMapping.fromKey(ov.rightStickMapping)
         val mapChoices = listOf(
             com.stormwiiu.emulator.model.RightStickMapping.AB_LR to R.string.rstick_map_ab_lr,
@@ -2705,7 +2816,7 @@ private fun SettingsChoiceDialogHost(
             selectedIndex = selIdx,
             onSelect = { idx ->
                 val chosen = mapChoices.getOrElse(idx) { mapChoices.first() }.first
-                GbcaPrefs.updateOverlayProfile(controlsTabSystem) { it.copy(rightStickMapping = chosen.key) }
+                WiiUPrefs.updateOverlayProfile(controlsTabSystem) { it.copy(rightStickMapping = chosen.key) }
             },
             onDismiss = onDismiss,
         )
@@ -2726,7 +2837,7 @@ private fun SettingsChoiceDialogHost(
             selectedIndex = selIdx,
             onSelect = { idx ->
                 val chosen = intervals.getOrElse(idx) { 0 }
-                GbcaPrefs.updateCoreConfig { it.copy(periodicAutoSaveMin = chosen) }
+                WiiUPrefs.updateCoreConfig { it.copy(periodicAutoSaveMin = chosen) }
             },
             onDismiss = onDismiss,
         )
@@ -2766,7 +2877,7 @@ private fun SettingsChoiceDialogHost(
             icon = Icons.Filled.Folder,
             options = opts,
             selectedIndex = selIdx,
-            onSelect = { idx -> GbcaPrefs.updateCoreConfig { it.copy(romDisplayNameMode = idx) } },
+            onSelect = { idx -> WiiUPrefs.updateCoreConfig { it.copy(romDisplayNameMode = idx) } },
             onDismiss = onDismiss,
         )
     }
@@ -2834,8 +2945,8 @@ private fun SettingsChoiceDialogHost(
             selectedIndex = selIdx,
             onSelect = { idx ->
                 val tag = langs.getOrElse(idx) { langs.first() }.first
-                GbcaPrefs.updateCoreConfig { it.copy(appLanguage = tag) }
-                GbcaPrefs.applyAppLanguage(tag)
+                WiiUPrefs.updateCoreConfig { it.copy(appLanguage = tag) }
+                WiiUPrefs.applyAppLanguage(tag)
             },
             onDismiss = onDismiss,
         )
@@ -2877,26 +2988,23 @@ private fun SettingsChoiceDialogHost(
             icon = Icons.Filled.Speed,
             options = opts,
             selectedIndex = selIdx,
-            onSelect = { idx -> GbcaPrefs.updateCoreConfig { it.copy(fpsCounterPosition = idx) } },
+            onSelect = { idx -> WiiUPrefs.updateCoreConfig { it.copy(fpsCounterPosition = idx) } },
             onDismiss = onDismiss,
         )
     }
 
     if (kind == SettingsChoiceKind.UPDATE_CHANNEL) {
-        val selIdx = if (cfg.updateChannel == "beta") 1 else 0
         val opts = listOf(
             StormChoiceOption(title = stringResource(R.string.update_channel_stable)),
-            StormChoiceOption(title = stringResource(R.string.update_channel_beta)),
         )
         StormSettingsChoiceDialog(
             title = stringResource(R.string.update_channel_title),
-            subtitle = opts[selIdx].title,
+            subtitle = opts[0].title,
             icon = Icons.Filled.SystemUpdate,
             options = opts,
-            selectedIndex = selIdx,
-            onSelect = { idx ->
-                val ch = if (idx == 1) "beta" else "stable"
-                GbcaPrefs.updateCoreConfig { it.copy(updateChannel = ch) }
+            selectedIndex = 0,
+            onSelect = {
+                WiiUPrefs.updateCoreConfig { it.copy(updateChannel = "stable") }
             },
             onDismiss = onDismiss,
         )
@@ -2918,7 +3026,7 @@ private fun SettingsChoiceDialogHost(
             selectedIndex = selIdx,
             onSelect = { idx ->
                 val chosen = sources.getOrElse(idx) { sources.first() }.first
-                GbcaPrefs.updateCoreConfig { it.copy(updateSourcePref = chosen) }
+                WiiUPrefs.updateCoreConfig { it.copy(updateSourcePref = chosen) }
             },
             onDismiss = onDismiss,
         )

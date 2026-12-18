@@ -37,8 +37,8 @@ public class CommandPaletteModal : AuroraGlassCard
         var mainGrid = new Grid { RowDefinitions = new RowDefinitions("Auto,*"), RowSpacing = 10 };
         _searchBox = new AuroraSearchBox
         {
-            PlaceholderText = GbcaLoc.T("CmdSearchHint"),
-            HotkeyHint = GbcaLoc.T("CmdEscHint"),
+            PlaceholderText = WiiULoc.T("CmdSearchHint"),
+            HotkeyHint = WiiULoc.T("CmdEscHint"),
             Height = 40
         };
         _searchBox.TextChanged += (_, _) => FilterActions(_searchBox.Text ?? string.Empty);
@@ -52,10 +52,10 @@ public class CommandPaletteModal : AuroraGlassCard
         Content = mainGrid;
 
         RegisterActions();
-        GbcaLoc.LanguageChanged += _ => Dispatcher.UIThread.Post(() =>
+        WiiULoc.LanguageChanged += _ => Dispatcher.UIThread.Post(() =>
         {
-            _searchBox.PlaceholderText = GbcaLoc.T("CmdSearchHint");
-            _searchBox.HotkeyHint = GbcaLoc.T("CmdEscHint");
+            _searchBox.PlaceholderText = WiiULoc.T("CmdSearchHint");
+            _searchBox.HotkeyHint = WiiULoc.T("CmdEscHint");
             RegisterActions();
             FilterActions(_searchBox.Text ?? string.Empty);
         });
@@ -66,37 +66,37 @@ public class CommandPaletteModal : AuroraGlassCard
     private void RegisterActions()
     {
         _actions.Clear();
-        _actions.Add((AuroraIconKind.PlayPrism, GbcaLoc.T("CmdLaunchTitle"), GbcaLoc.T("CmdLaunchSub"), () =>
+        _actions.Add((AuroraIconKind.PlayPrism, WiiULoc.T("CmdLaunchTitle"), WiiULoc.T("CmdLaunchSub"), () =>
         {
             CloseRequested?.Invoke();
             StormWiiUUiState.Instance.StartEmulation();
         }));
-        _actions.Add((AuroraIconKind.WifiGlobe, GbcaLoc.T("NavNetplay"), GbcaLoc.T("MpTabSubtitle"), () =>
+        _actions.Add((AuroraIconKind.WifiGlobe, WiiULoc.T("NavNetplay"), WiiULoc.T("MpTabSubtitle"), () =>
         {
             CloseRequested?.Invoke();
             StormWiiUUiState.Instance.SetNavSection(NavSectionKind.Netplay);
         }));
-        _actions.Add((AuroraIconKind.ShaderPrism, GbcaLoc.T("CmdSkinsTitle"), GbcaLoc.T("CmdSkinsSub"), () =>
+        _actions.Add((AuroraIconKind.ShaderPrism, WiiULoc.T("CmdSkinsTitle"), WiiULoc.T("CmdSkinsSub"), () =>
         {
             CloseRequested?.Invoke();
             StormWiiUUiState.Instance.SetNavSection(NavSectionKind.SkinsAndOverlays);
         }));
-        _actions.Add((AuroraIconKind.SettingsCore, GbcaLoc.T("CmdSettingsTitle"), GbcaLoc.T("CmdSettingsSub"), () =>
+        _actions.Add((AuroraIconKind.SettingsCore, WiiULoc.T("CmdSettingsTitle"), WiiULoc.T("CmdSettingsSub"), () =>
         {
             CloseRequested?.Invoke();
             StormWiiUUiState.Instance.SetNavSection(NavSectionKind.Settings);
         }));
-        _actions.Add((AuroraIconKind.FolderVault, GbcaLoc.T("CmdRescanTitle"), GbcaLoc.T("CmdRescanSub"), async () =>
+        _actions.Add((AuroraIconKind.FolderVault, WiiULoc.T("CmdRescanTitle"), WiiULoc.T("CmdRescanSub"), async () =>
         {
             CloseRequested?.Invoke();
             await StormWiiUUiState.Instance.Library.ScanDirectoriesAsync(StormWiiUUiState.Instance.Settings.RomDirectories);
         }));
-        _actions.Add((AuroraIconKind.ThemePalette, GbcaLoc.T("CmdCycleThemeTitle"), GbcaLoc.T("CmdCycleThemeSub"), () =>
+        _actions.Add((AuroraIconKind.ThemePalette, WiiULoc.T("CmdCycleThemeTitle"), WiiULoc.T("CmdCycleThemeSub"), () =>
         {
             CloseRequested?.Invoke();
             CycleTheme();
         }));
-        _actions.Add((AuroraIconKind.UpdateRocket, GbcaLoc.T("CmdCheckUpdatesTitle"), GbcaLoc.T("CmdCheckUpdatesSub"), () =>
+        _actions.Add((AuroraIconKind.UpdateRocket, WiiULoc.T("CmdCheckUpdatesTitle"), WiiULoc.T("CmdCheckUpdatesSub"), () =>
         {
             CloseRequested?.Invoke();
             StormWiiUUiState.Instance.RequestUpdateCheck(true);

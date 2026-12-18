@@ -1,17 +1,17 @@
 package com.stormwiiu.emulator.ui
 
 import androidx.compose.ui.geometry.Rect
-import com.stormwiiu.emulator.data.GbcaPrefs
+import com.stormwiiu.emulator.data.WiiUPrefs
 import com.stormwiiu.emulator.data.RomRepository
 import com.stormwiiu.emulator.model.ConsoleSystem
-import com.stormwiiu.emulator.model.GbcaCoreConfig
+import com.stormwiiu.emulator.model.WiiUCoreConfig
 import com.stormwiiu.emulator.model.OverlayLayoutPreset
 import com.stormwiiu.emulator.model.RomEntry
 import com.stormwiiu.emulator.model.ScreenRectConfig
 import com.stormwiiu.emulator.model.SystemOverlayProfile
 import com.stormwiiu.emulator.ui.emulator.overlay.ResolvedControlRects
 import com.stormwiiu.emulator.ui.emulator.overlay.computeOverlayControlRects
-import com.stormwiiu.emulator.ui.emulator.skin.GbcaSkinId
+import com.stormwiiu.emulator.ui.emulator.skin.WiiUSkinId
 import com.stormwiiu.emulator.ui.emulator.skin.computeGameViewportRect
 import com.stormwiiu.emulator.ui.library.resolveRomRegionBadge
 import org.junit.Assert.assertEquals
@@ -129,7 +129,7 @@ class SkinsAndOverlayLayoutAuditTest {
     @Test
     fun everyPlatformHasAtLeastTenUniqueConsoleSkinsOnAndroidAndWindows() {
         val androidCounts = ConsoleSystem.entries.associateWith { sys ->
-            GbcaSkinId.forSystem(sys).filter { it != GbcaSkinId.NONE }
+            WiiUSkinId.forSystem(sys).filter { it != WiiUSkinId.NONE }
         }
         androidCounts.forEach { (sys, skins) ->
             assertTrue("Android $sys skins must be >= 10 (found ${skins.size})", skins.size >= 10)
@@ -139,7 +139,7 @@ class SkinsAndOverlayLayoutAuditTest {
         assertEquals(allAndroidNonNone.size, allAndroidNonNone.map { it.key }.distinct().size)
 
         val repoRoot = resolveRepoRoot()
-        val storeCs = File(repoRoot, "windows/src/StormWiiU.Core/Configuration/GbcaSettingsStore.cs")
+        val storeCs = File(repoRoot, "windows/src/StormWiiU.Core/Configuration/WiiUSettingsStore.cs")
             .readText(Charsets.UTF_8)
 
         fun countEnumMembers(enumName: String): Int {
@@ -184,7 +184,7 @@ class SkinsAndOverlayLayoutAuditTest {
         )
 
         for (plat in allPlatforms) {
-            val baseProfile = GbcaPrefs.defaultOverlayFor(plat.system)
+            val baseProfile = WiiUPrefs.defaultOverlayFor(plat.system)
             for (preset in presets) {
                 for (turboEnabled in listOf(false, true)) {
                     val profile = baseProfile.copy(
@@ -243,7 +243,7 @@ class SkinsAndOverlayLayoutAuditTest {
                                 val vp = computeGameViewportRect(
                                     containerW = w.toInt(),
                                     containerH = h.toInt(),
-                                    skinId = GbcaSkinId.NONE,
+                                    skinId = WiiUSkinId.NONE,
                                     aspectMode = 0,
                                     nativeW = plat.nativeW,
                                     nativeH = plat.nativeH,
@@ -272,9 +272,9 @@ class SkinsAndOverlayLayoutAuditTest {
         val repoRoot = resolveRepoRoot()
 
         // 1. Translate button hidden by default (false) on Android & Windows
-        val cfg = GbcaCoreConfig()
+        val cfg = WiiUCoreConfig()
         assertFalse("Android showTranslateButton must default to false", cfg.showTranslateButton)
-        val winStore = File(repoRoot, "windows/src/StormWiiU.Core/Configuration/GbcaSettingsStore.cs").readText(Charsets.UTF_8)
+        val winStore = File(repoRoot, "windows/src/StormWiiU.Core/Configuration/WiiUSettingsStore.cs").readText(Charsets.UTF_8)
         assertTrue(
             "Windows ShowTranslateButton must default to false",
             winStore.contains("public bool ShowTranslateButton { get; set; } = false;"),

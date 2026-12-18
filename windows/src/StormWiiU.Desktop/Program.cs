@@ -67,7 +67,7 @@ internal static class Program
     public static AppBuilder BuildAvaloniaApp()
     {
         int backendPref = 1;
-        try { backendPref = GbcaSettingsStore.Load().GraphicsBackend; } catch { }
+        try { backendPref = WiiUSettingsStore.Load().GraphicsBackend; } catch { }
         Win32RenderingMode[] modes = backendPref == 0
             ? [
                 Win32RenderingMode.AngleEgl,
@@ -99,7 +99,7 @@ internal static class Program
 
     private static int RunSmokeTest()
     {
-        Console.WriteLine($"=== STORM WII U {GbcaLoc.AppVersion} SMOKE TEST ===");
+        Console.WriteLine($"=== STORM WII U {WiiULoc.AppVersion} SMOKE TEST ===");
 
         // 1. Initialize Avalonia framework & verify StormWiiUMainWindow instantiation
         var lifetime = new ClassicDesktopStyleApplicationLifetime();
@@ -123,7 +123,7 @@ internal static class Program
             return 2;
         }
 
-        using var emu = new GbcaEmulatorSession();
+        using var emu = new WiiUEmulatorSession();
         byte[] frameBuf = [];
 
         bool wuxOk = TestSyntheticRom(emu, MakeSyntheticWuxRom(), "smoke_wiiu.wux", StormCompilerMode.Auto, 1280, 720, ref frameBuf, out int wuxW, out int wuxH);
@@ -137,7 +137,7 @@ internal static class Program
         string jsonReport = $$"""
         {
           "app": "STORM WII U",
-          "version": "{{GbcaLoc.AppVersion}}",
+          "version": "{{WiiULoc.AppVersion}}",
           "avaloniaInitialized": true,
           "mainWindowTitle": "{{mainWin.Title}}",
           "nativeCoreAvailable": {{coreAvail.ToString().ToLowerInvariant()}},
@@ -158,7 +158,7 @@ internal static class Program
     }
 
     private static bool TestSyntheticRom(
-        GbcaEmulatorSession emu,
+        WiiUEmulatorSession emu,
         byte[] rom,
         string virtualName,
         StormCompilerMode mode,

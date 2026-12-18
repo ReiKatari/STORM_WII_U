@@ -6,7 +6,7 @@ import android.os.Build
 import android.provider.OpenableColumns
 import com.stormwiiu.emulator.R
 import com.stormwiiu.emulator.StormWiiUApplication
-import com.stormwiiu.emulator.data.GbcaPrefs
+import com.stormwiiu.emulator.data.WiiUPrefs
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
@@ -48,7 +48,7 @@ object VulkanDriverManager {
             .build()
     }
 
-    private data class DriverMetadata(
+    internal data class DriverMetadata(
         val name: String? = null,
         val description: String? = null,
         val author: String? = null,
@@ -135,15 +135,15 @@ object VulkanDriverManager {
 
     fun selectDriver(driver: InstalledVulkanDriver) {
         if (!File(driver.soPath).isFile) return
-        GbcaPrefs.updateCoreConfig { it.copy(customVulkanDriverPath = driver.soPath) }
+        WiiUPrefs.updateCoreConfig { it.copy(customVulkanDriverPath = driver.soPath) }
     }
 
     fun setSystemDriver() {
-        GbcaPrefs.updateCoreConfig { it.copy(customVulkanDriverPath = "") }
+        WiiUPrefs.updateCoreConfig { it.copy(customVulkanDriverPath = "") }
     }
 
     fun deleteDriver(context: Context, driverId: String) {
-        val currentList = GbcaPrefs.getInstalledVulkanDrivers()
+        val currentList = WiiUPrefs.getInstalledVulkanDrivers()
         val target = currentList.firstOrNull { it.id == driverId } ?: return
         val rootCanonical = driversRoot(context).canonicalFile
 
@@ -160,10 +160,10 @@ object VulkanDriverManager {
         }
 
         val updatedList = currentList.filterNot { it.id == driverId }
-        GbcaPrefs.saveInstalledVulkanDrivers(updatedList)
+        WiiUPrefs.saveInstalledVulkanDrivers(updatedList)
 
-        if (GbcaPrefs.coreConfigState.value.customVulkanDriverPath == target.soPath) {
-            GbcaPrefs.updateCoreConfig { it.copy(customVulkanDriverPath = "") }
+        if (WiiUPrefs.coreConfigState.value.customVulkanDriverPath == target.soPath) {
+            WiiUPrefs.updateCoreConfig { it.copy(customVulkanDriverPath = "") }
         }
     }
 
@@ -356,7 +356,7 @@ object VulkanDriverManager {
                 else -> StormWiiUApplication.appString(R.string.vk_custom_driver_fallback)
             }
 
-            val existingDrivers = GbcaPrefs.getInstalledVulkanDrivers()
+            val existingDrivers = WiiUPrefs.getInstalledVulkanDrivers()
             val duplicate = existingDrivers.firstOrNull { existing ->
                 (sourceRepo != null && assetFileName != null &&
                     existing.sourceRepo == sourceRepo && existing.assetFileName == assetFileName) ||
@@ -400,7 +400,7 @@ object VulkanDriverManager {
                 displayName = importedDisplayName,
                 author = metadata.author,
                 vendor = metadata.vendor,
-                driverVersion = metadata.driverVersion,
+                driverVersion = metadata.driverVersion ?: metadata.packageVersion,
                 description = resolvedDesc,
                 minApi = metadata.minApi,
                 sourceRepo = sourceRepo,
@@ -409,8 +409,8 @@ object VulkanDriverManager {
             )
 
             val nextList = existingDrivers.filterNot { it.id == finalId } + installedDriver
-            GbcaPrefs.saveInstalledVulkanDrivers(nextList)
-            GbcaPrefs.updateCoreConfig { it.copy(customVulkanDriverPath = installedDriver.soPath) }
+            WiiUPrefs.saveInstalledVulkanDrivers(nextList)
+            WiiUPrefs.updateCoreConfig { it.copy(customVulkanDriverPath = installedDriver.soPath) }
             return installedDriver
         } catch (de: DriverException) {
             pendingRoot.deleteRecursively()
@@ -530,32 +530,13 @@ object VulkanDriverManager {
         }
     }
 
-    private fun readDriverMetadata(root: File): DriverMetadata {
-        val direct = File(root, "meta.json")
-        val metaFile = if (direct.isFile) {
-            direct
-        } else {
-            root.walkTopDown().maxDepth(2)
-                .firstOrNull { it.isFile && it.name.equals("meta.json", ignoreCase = true) }
-                ?: return DriverMetadata()
-        }
-        if (metaFile.length() > MAX_META_SIZE_BYTES) return DriverMetadata()
-
-        return runCatching {
-            val json = JSONObject(metaFile.readText(Charsets.UTF_8))
-            DriverMetadata(
-                name = json.optString("name").takeIf { it.isNotBlank() },
-                description = json.optString("description").takeIf { it.isNotBlank() },
-                author = json.optString("author").takeIf { it.isNotBlank() },
-                packageVersion = json.optString("packageVersion").takeIf { it.isNotBlank() },
-                vendor = json.optString("vendor").takeIf { it.isNotBlank() },
-                driverVersion = json.optString("driverVersion").takeIf { it.isNotBlank() },
-                minApi = if (json.has("minApi") && !json.isNull("minApi")) {
-                    json.optInt("minApi", -1).takeIf { it > 0 }
-                } else null,
-                libraryName = json.optString("libraryName").takeIf { it.isNotBlank() },
-            )
-        }.getOrDefault(DriverMetadata())
+    internal fun readDriverMetadata(root: File): DriverMetadata {
+        val p = VulkanDriverMetaHelper.readMetadata(root)
+        return DriverMetadata(
+            name = p.name, description = p.description, author = p.author,
+            packageVersion = p.packageVersion, vendor = p.vendor,
+            driverVersion = p.driverVersion, minApi = p.minApi, libraryName = p.libraryName,
+        )
     }
 
     private fun copyCompanionConfigsIfNeeded(root: File, driverDir: File) {

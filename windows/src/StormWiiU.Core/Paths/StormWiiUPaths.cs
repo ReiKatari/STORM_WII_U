@@ -27,6 +27,7 @@ public static class StormWiiUPaths
     public static string CheatsDirectory => Path.Combine(RootDirectory, "cheats");
     public static string ConfigDirectory => Path.Combine(RootDirectory, "config");
     public static string CacheDirectory => Path.Combine(RootDirectory, "cache");
+    public static string SgwStreamCacheDirectory => Path.Combine(CacheDirectory, "sgw_stream_cache");
     public static string CoversDirectory => Path.Combine(CacheDirectory, "covers");
     public static string ScreenshotsDirectory => Path.Combine(RootDirectory, "screenshots");
     public static string LogsDirectory => Path.Combine(RootDirectory, "logs");
@@ -142,16 +143,14 @@ public static class StormWiiUPaths
                 Path.Combine(downloads, "Wii U"),
                 Path.Combine(downloads, "WiiU"),
                 Path.Combine(downloads, "Nintendo Wii U"),
+                Path.Combine(downloads, "Nintendo Wii U (Shop)"),
+                Path.Combine(downloads, "Nintendo Wii U (Homebrew)"),
                 Path.Combine(downloads, "Nintendo Wii U eShop"),
                 Path.Combine(downloads, "Nintendo Wii U Homebrew"),
                 Path.Combine(documents, "ROMs", "Wii U"),
                 Path.Combine(documents, "ROMs", "WiiU"),
-                Path.Combine(documents, "Cemu", "roms"),
+                Path.Combine(documents, "Nintendo Wii U", "roms"),
                 Path.Combine(userProfile, "Emulation", "roms", "wiiu"),
-                @"D:\ROMs\WiiU",
-                @"D:\ROMs\Nintendo Wii U",
-                @"E:\ROMs\WiiU",
-                @"F:\ROMs\WiiU"
             ];
 
             foreach (string candidate in candidates)
@@ -160,6 +159,35 @@ public static class StormWiiUPaths
                 {
                     discovered.Add(candidate);
                 }
+            }
+
+            try
+            {
+                foreach (var drive in DriveInfo.GetDrives())
+                {
+                    if (!drive.IsReady) continue;
+                    if (drive.DriveType is not (DriveType.Fixed or DriveType.Removable)) continue;
+                    string root = drive.RootDirectory.FullName;
+                    string[] driveSubs =
+                    [
+                        Path.Combine(root, "ROMs", "WiiU"),
+                        Path.Combine(root, "ROMs", "Wii U"),
+                        Path.Combine(root, "ROMs", "Nintendo Wii U"),
+                        Path.Combine(root, "ROMs", "Nintendo Wii U (Shop)"),
+                        Path.Combine(root, "ROMs", "Nintendo Wii U (Homebrew)"),
+                        Path.Combine(root, "Games", "Wii U"),
+                    ];
+                    foreach (string dc in driveSubs)
+                    {
+                        if (Directory.Exists(dc) && !discovered.Contains(dc, StringComparer.OrdinalIgnoreCase))
+                        {
+                            discovered.Add(dc);
+                        }
+                    }
+                }
+            }
+            catch
+            {
             }
         }
 

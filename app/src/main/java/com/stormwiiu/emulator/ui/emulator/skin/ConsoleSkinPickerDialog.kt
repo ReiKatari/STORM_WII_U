@@ -50,13 +50,14 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import com.stormwiiu.emulator.R
 import com.stormwiiu.emulator.ui.common.StormDsDialogScaffold
+import com.stormwiiu.emulator.ui.common.StormPlatformDropdown
 import com.stormwiiu.emulator.ui.common.WatermelonSwitch
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.stormwiiu.emulator.data.GbcaPrefs
+import com.stormwiiu.emulator.data.WiiUPrefs
 import com.stormwiiu.emulator.model.ConsoleSystem
 import com.stormwiiu.emulator.ui.theme.SpaceGrotesk
 import com.stormwiiu.emulator.ui.theme.WatermelonMono
@@ -71,10 +72,10 @@ fun ConsoleSkinPickerDialog(
     val context = LocalContext.current
     var activeTab by remember { mutableStateOf(initialSystem) }
 
-    val selectedKey = GbcaPrefs.skinStateFor(activeTab).value
-    val dimming = GbcaPrefs.skinDimmingStateFor(activeTab).intValue
-    val skinEnabled = GbcaPrefs.coreConfigState.value.consoleSkinEnabled
-    val skins = remember(activeTab) { GbcaSkinId.forSystem(activeTab) }
+    val selectedKey = WiiUPrefs.skinStateFor(activeTab).value
+    val dimming = WiiUPrefs.skinDimmingStateFor(activeTab).intValue
+    val skinEnabled = WiiUPrefs.coreConfigState.value.consoleSkinEnabled
+    val skins = remember(activeTab) { WiiUSkinId.forSystem(activeTab) }
 
     StormDsDialogScaffold(
         onDismiss = onDismiss,
@@ -82,8 +83,9 @@ fun ConsoleSkinPickerDialog(
         subtitle = stringResource(R.string.skin_subtitle),
         icon = Icons.Filled.Devices,
         iconTint = colors.green,
-        maxWidth = 760.dp,
-        maxHeightFraction = 0.85f,
+        maxWidth = 980.dp,
+        maxHeightFraction = 0.96f,
+        fillHeight = true,
         showBottomBackButton = true,
     ) {
         Spacer(Modifier.height(10.dp))
@@ -97,7 +99,7 @@ fun ConsoleSkinPickerDialog(
                 .clip(RoundedCornerShape(12.dp))
                 .background(colors.surface2)
                 .border(1.dp, if (skinEnabled) colors.green.copy(alpha = 0.6f) else colors.line, RoundedCornerShape(12.dp))
-                .clickable { GbcaPrefs.setConsoleSkinEnabled(!skinEnabled) }
+                .clickable { WiiUPrefs.setConsoleSkinEnabled(!skinEnabled) }
                 .padding(horizontal = 14.dp, vertical = 10.dp),
         ) {
             Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
@@ -116,42 +118,20 @@ fun ConsoleSkinPickerDialog(
             }
             WatermelonSwitch(
                 checked = skinEnabled,
-                onCheckedChange = { c -> GbcaPrefs.setConsoleSkinEnabled(c) },
+                onCheckedChange = { c -> WiiUPrefs.setConsoleSkinEnabled(c) },
             )
         }
 
         Spacer(Modifier.height(8.dp))
 
-        // Scrollable [GB] [GBC] [GBA] [MINI] Tabs
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        // Per-platform Dropdown with bespoke left icons
+        StormPlatformDropdown(
+            selectedSystem = activeTab,
+            onSelectSystem = { activeTab = it },
             modifier = Modifier
                 .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
                 .padding(horizontal = 14.dp),
-        ) {
-            ConsoleSystem.entries.forEach { sys ->
-                val selected = sys == activeTab
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(if (selected) colors.green else colors.surface2)
-                        .border(1.dp, if (selected) colors.green else colors.line, RoundedCornerShape(10.dp))
-                        .clickable { activeTab = sys }
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = sys.label,
-                        color = if (selected) Color(0xFF05060A) else colors.text,
-                        fontFamily = WatermelonMono,
-                        fontSize = 11.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                    )
-                }
-            }
-        }
+        )
 
         // Night dimming slider
         Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
@@ -164,7 +144,7 @@ fun ConsoleSkinPickerDialog(
             }
             Slider(
                 value = dimming.toFloat(),
-                onValueChange = { GbcaPrefs.setSkinDimming(activeTab, it.toInt()) },
+                onValueChange = { WiiUPrefs.setSkinDimming(activeTab, it.toInt()) },
                 valueRange = 30f..100f,
                 colors = SliderDefaults.colors(
                     thumbColor = colors.green,
@@ -186,7 +166,7 @@ fun ConsoleSkinPickerDialog(
         ) {
             items(skins, key = { "${activeTab.name}_${it.key}" }) { skin ->
                 val isSelected = if (!skinEnabled) {
-                    skin == GbcaSkinId.NONE
+                    skin == WiiUSkinId.NONE
                 } else {
                     skin.key.equals(selectedKey, ignoreCase = true)
                 }
@@ -201,13 +181,13 @@ fun ConsoleSkinPickerDialog(
                             shape = RoundedCornerShape(14.dp),
                         )
                         .clickable {
-                            if (skin == GbcaSkinId.NONE) {
-                                GbcaPrefs.setSkinKey(activeTab, GbcaSkinId.NONE.key)
-                                GbcaPrefs.setConsoleSkinEnabled(false)
+                            if (skin == WiiUSkinId.NONE) {
+                                WiiUPrefs.setSkinKey(activeTab, WiiUSkinId.NONE.key)
+                                WiiUPrefs.setConsoleSkinEnabled(false)
                             } else {
-                                GbcaPrefs.setSkinKey(activeTab, skin.key)
-                                GbcaPrefs.setConsoleSkinEnabled(true)
-                                GbcaPrefs.updateOverlayProfile(activeTab) { it.copy(bezelStyle = "none") }
+                                WiiUPrefs.setSkinKey(activeTab, skin.key)
+                                WiiUPrefs.setConsoleSkinEnabled(true)
+                                WiiUPrefs.updateOverlayProfile(activeTab) { it.copy(bezelStyle = "none") }
                             }
                         }
                         .padding(8.dp),
@@ -264,7 +244,7 @@ fun ConsoleSkinPickerDialog(
 @Composable
 private fun SkinMiniPreview(
     system: ConsoleSystem,
-    skinId: GbcaSkinId,
+    skinId: WiiUSkinId,
     dimming: Int,
     modifier: Modifier = Modifier,
 ) {

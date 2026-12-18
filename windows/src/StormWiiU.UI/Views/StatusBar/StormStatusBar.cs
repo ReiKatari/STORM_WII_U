@@ -39,7 +39,7 @@ public class StormStatusBar : Border
 
         var leftStack = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, VerticalAlignment = VerticalAlignment.Center };
         leftStack.Children.Add(new AuroraVectorIcon { Kind = AuroraIconKind.LibraryGrid, Size = 13, VerticalAlignment = VerticalAlignment.Center });
-        _countText = new TextBlock { Text = GbcaLoc.FormatGamesCount(0), FontSize = 11, VerticalAlignment = VerticalAlignment.Center };
+        _countText = new TextBlock { Text = WiiULoc.FormatGamesCount(0), FontSize = 11, VerticalAlignment = VerticalAlignment.Center };
         leftStack.Children.Add(_countText);
         grid.Children.Add(leftStack);
 
@@ -65,7 +65,7 @@ public class StormStatusBar : Border
 
         var msgRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };
         msgRow.Children.Add(new AuroraVectorIcon { Kind = AuroraIconKind.ShieldVerified, Size = 13, VerticalAlignment = VerticalAlignment.Center });
-        _statusText = new TextBlock { Text = GbcaLoc.T("StatusCoresReady"), FontSize = 10.5, VerticalAlignment = VerticalAlignment.Center };
+        _statusText = new TextBlock { Text = WiiULoc.T("StatusCoresReady"), FontSize = 10.5, VerticalAlignment = VerticalAlignment.Center };
         msgRow.Children.Add(_statusText);
         midStack.Children.Add(msgRow);
 
@@ -115,8 +115,8 @@ public class StormStatusBar : Border
 
         AttachedToVisualTree += (_, _) =>
         {
-            GbcaLoc.LanguageChanged -= OnLanguageChanged;
-            GbcaLoc.LanguageChanged += OnLanguageChanged;
+            WiiULoc.LanguageChanged -= OnLanguageChanged;
+            WiiULoc.LanguageChanged += OnLanguageChanged;
             SkiaLcdViewportControl.RendererInfoDetected -= OnRendererInfoDetected;
             SkiaLcdViewportControl.RendererInfoDetected += OnRendererInfoDetected;
             StormWiiUUiState.Instance.Emulator.FrameCompleted -= OnFrameCompleted;
@@ -130,7 +130,7 @@ public class StormStatusBar : Border
 
         DetachedFromVisualTree += (_, _) =>
         {
-            GbcaLoc.LanguageChanged -= OnLanguageChanged;
+            WiiULoc.LanguageChanged -= OnLanguageChanged;
             SkiaLcdViewportControl.RendererInfoDetected -= OnRendererInfoDetected;
             StormWiiUUiState.Instance.Emulator.FrameCompleted -= OnFrameCompleted;
             StormWiiUUiState.Instance.EmulationStarted -= OnEmulationStarted;
@@ -172,22 +172,22 @@ public class StormStatusBar : Border
     private static string FormatGpuPillText()
     {
         string raw = SkiaLcdViewportControl.ActiveRendererInfo;
-        if (string.IsNullOrWhiteSpace(raw) || string.Equals(raw, GbcaLoc.T("GpuBackendAuto"), StringComparison.Ordinal))
+        if (string.IsNullOrWhiteSpace(raw) || string.Equals(raw, WiiULoc.T("GpuBackendAuto"), StringComparison.Ordinal))
         {
-            return GbcaLoc.T("StatusGpuAuto");
+            return WiiULoc.T("StatusGpuAuto");
         }
         int paren = raw.IndexOf(" (");
         return paren > 0 ? raw[..paren] : raw;
     }
 
-    private static string FormatAudioText(GbcaFrameMetrics? metrics)
+    private static string FormatAudioText(WiiUFrameMetrics? metrics)
     {
         var state = StormWiiUUiState.Instance;
         var s = state.Settings;
         bool ffMuted = state.IsEmulationActive && state.Emulator.IsFastForward && s.MuteAudioOnFastForward;
         if (s.AudioMuted || ffMuted)
         {
-            return GbcaLoc.T("StatusAudioMuted");
+            return WiiULoc.T("StatusAudioMuted");
         }
         string interp = s.AudioInterpMode switch
         {
@@ -197,12 +197,12 @@ public class StormStatusBar : Border
         };
         if (metrics.HasValue && metrics.Value.FrameTimeMs > 0.05)
         {
-            return $"48 {GbcaLoc.T("UnitKhz")} {interp} | {metrics.Value.FrameTimeMs:0.1} {GbcaLoc.T("UnitMs")}";
+            return $"48 {WiiULoc.T("UnitKhz")} {interp} | {metrics.Value.FrameTimeMs:0.1} {WiiULoc.T("UnitMs")}";
         }
-        return GbcaLoc.T("StatusAudioDsp");
+        return WiiULoc.T("StatusAudioDsp");
     }
 
-    private void OnEmulationStarted(GbcaRomRecord _)
+    private void OnEmulationStarted(WiiURomRecord _)
     {
         Dispatcher.UIThread.Post(() =>
         {
@@ -220,7 +220,7 @@ public class StormStatusBar : Border
         });
     }
 
-    private void OnFrameCompleted(GbcaFrameMetrics metrics)
+    private void OnFrameCompleted(WiiUFrameMetrics metrics)
     {
         if (Environment.TickCount64 < _notificationUntilTickMs) return;
         long now = Environment.TickCount64;
@@ -232,7 +232,7 @@ public class StormStatusBar : Border
         {
             if (!StormWiiUUiState.Instance.IsEmulationActive || Environment.TickCount64 < _notificationUntilTickMs) return;
             _audioText.Text = FormatAudioText(metrics);
-            _statusText.Text = GbcaLoc.Format("StatusMetricsFmt", metrics.ActiveCore, metrics.MeasuredFps, metrics.FrameTimeMs);
+            _statusText.Text = WiiULoc.Format("StatusMetricsFmt", metrics.ActiveCore, metrics.MeasuredFps, metrics.FrameTimeMs);
         });
     }
 
@@ -261,11 +261,11 @@ public class StormStatusBar : Border
             var m = StormWiiUUiState.Instance.LastMetrics;
             if (!string.IsNullOrWhiteSpace(m.ActiveCore))
             {
-                _statusText.Text = GbcaLoc.Format("StatusMetricsFmt", m.ActiveCore, m.MeasuredFps, m.FrameTimeMs);
+                _statusText.Text = WiiULoc.Format("StatusMetricsFmt", m.ActiveCore, m.MeasuredFps, m.FrameTimeMs);
                 return;
             }
         }
-        _statusText.Text = GbcaLoc.T("StatusCoresReady");
+        _statusText.Text = WiiULoc.T("StatusCoresReady");
     }
 
     private void UpdateCount()
@@ -276,6 +276,6 @@ public class StormStatusBar : Border
             return;
         }
         int count = StormWiiUUiState.Instance.GetFilteredRoms().Count;
-        _countText.Text = GbcaLoc.FormatGamesCount(count);
+        _countText.Text = WiiULoc.FormatGamesCount(count);
     }
 }

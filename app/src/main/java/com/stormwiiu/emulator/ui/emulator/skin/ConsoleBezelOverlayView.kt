@@ -18,8 +18,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.text.style.TextAlign
+import com.stormwiiu.emulator.ui.common.StormPlatformDropdown
+import org.json.JSONObject
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -76,7 +81,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.Canvas as ComposeCanvas
 import com.stormwiiu.emulator.R
-import com.stormwiiu.emulator.data.GbcaPrefs
+import com.stormwiiu.emulator.data.WiiUPrefs
 import com.stormwiiu.emulator.model.ConsoleSystem
 import com.stormwiiu.emulator.model.SystemOverlayProfile
 import com.stormwiiu.emulator.ui.common.StormDsDialogScaffold
@@ -117,19 +122,102 @@ object BezelRepository {
         override fun sizeOf(key: String, value: ImageBitmap): Int = (value.width * value.height * 4).coerceAtLeast(1)
     }
 
+    private data class BezelManifestCutout(
+        val x: Float,
+        val y: Float,
+        val w: Float,
+        val h: Float,
+    )
+
+    private var manifestCache: Map<String, Pair<BezelManifestCutout?, BezelManifestCutout?>>? = null
+
+    private fun platAssetDir(system: ConsoleSystem): String = when (system) {
+        ConsoleSystem.WII_U -> "wiiu"
+        ConsoleSystem.WII_U_ESHOP -> "wiiu_shop"
+        ConsoleSystem.WII_U_HOMEBREW -> "wiiu_homebrew"
+    }
+
+    private fun ensureManifest(context: Context): Map<String, Pair<BezelManifestCutout?, BezelManifestCutout?>> {
+        manifestCache?.let { return it }
+        val parsed = runCatching {
+            val raw = context.assets.open("bezels/bezel_manifest.json").bufferedReader().use { it.readText() }
+            val root = JSONObject(raw)
+            val stylesObj = root.optJSONObject("styles") ?: JSONObject()
+            val out = LinkedHashMap<String, Pair<BezelManifestCutout?, BezelManifestCutout?>>()
+            val iter = stylesObj.keys()
+            while (iter.hasNext()) {
+                val styleKey = iter.next()
+                val styleObj = stylesObj.optJSONObject(styleKey) ?: continue
+                fun parseCutout(o: JSONObject?): BezelManifestCutout? {
+                    val c = o?.optJSONObject("cutout") ?: return null
+                    return BezelManifestCutout(
+                        x = c.optDouble("x", 0.0).toFloat(),
+                        y = c.optDouble("y", 0.0).toFloat(),
+                        w = c.optDouble("w", 0.0).toFloat(),
+                        h = c.optDouble("h", 0.0).toFloat(),
+                    )
+                }
+                val perPlat = styleObj.optJSONObject("platforms")
+                if (perPlat != null) {
+                    val pIter = perPlat.keys()
+                    while (pIter.hasNext()) {
+                        val pk = pIter.next()
+                        val po = perPlat.optJSONObject(pk) ?: continue
+                        out["$pk|$styleKey"] = parseCutout(po.optJSONObject("landscape")) to parseCutout(po.optJSONObject("portrait"))
+                    }
+                }
+                out[styleKey] = parseCutout(styleObj.optJSONObject("landscape")) to parseCutout(styleObj.optJSONObject("portrait"))
+            }
+            out
+        }.getOrDefault(emptyMap())
+        manifestCache = parsed
+        return parsed
+    }
+
+    internal fun studioCutoutFractions(
+        context: Context,
+        system: ConsoleSystem,
+        styleKey: String,
+        isPortrait: Boolean,
+    ): Rect? {
+        val m = ensureManifest(context)
+        val pDir = platAssetDir(system)
+        val pair = m["$pDir|$styleKey"] ?: m[styleKey] ?: return null
+        val cut = if (isPortrait) pair.second else pair.first
+        if (cut == null || cut.w <= 0.1f || cut.h <= 0.1f) return null
+        return Rect(cut.x, cut.y, (cut.x + cut.w).coerceAtMost(1f), (cut.y + cut.h).coerceAtMost(1f))
+    }
+
     fun loadStudioBezelBitmap(
         context: Context,
+        system: ConsoleSystem,
         styleKey: String,
         isPortrait: Boolean,
         maxW: Int,
         maxH: Int,
     ): ImageBitmap? {
         if (styleKey.isBlank() || styleKey == "none" || styleKey == "custom") return null
+        val platDir = platAssetDir(system)
         val suffix = if (isPortrait) "_portrait.webp" else ".webp"
-        val cacheKey = "${styleKey}${suffix}_${maxW.coerceAtLeast(64)}x${maxH.coerceAtLeast(64)}"
+        val cacheKey = "${platDir}_${styleKey}${suffix}_${maxW.coerceAtLeast(64)}x${maxH.coerceAtLeast(64)}"
         studioCache.get(cacheKey)?.let { return it }
 
-        val candidates = if (isPortrait) listOf("bezels/${styleKey}_portrait.webp", "bezels/${styleKey}.webp") else listOf("bezels/${styleKey}.webp")
+        val candidates = if (isPortrait) {
+            listOf(
+                "bezels/${platDir}/${styleKey}_portrait.webp",
+                "bezels/${platDir}/${styleKey}.webp",
+                "bezels/wiiu/${styleKey}_portrait.webp",
+                "bezels/wiiu/${styleKey}.webp",
+                "bezels/${styleKey}_portrait.webp",
+                "bezels/${styleKey}.webp",
+            )
+        } else {
+            listOf(
+                "bezels/${platDir}/${styleKey}.webp",
+                "bezels/wiiu/${styleKey}.webp",
+                "bezels/${styleKey}.webp",
+            )
+        }
         for (rel in candidates) {
             val bmp = runCatching {
                 context.assets.open(rel).use { stream ->
@@ -218,7 +306,7 @@ private fun bezelThemeFor(system: ConsoleSystem): BezelSystemThemeColors = when 
         chipCodeRes = R.string.bezel_chip_wiiu,
     )
     ConsoleSystem.WII_U_ESHOP -> BezelSystemThemeColors(
-        title = "WII U ESHOP",
+        title = "NINTENDO WII U (SHOP)",
         subtitleRes = R.string.bezel_sub_wiiu_eshop,
         primary = Color(0xFF0C4A6E),
         secondary = Color(0xFF082F49),
@@ -229,7 +317,7 @@ private fun bezelThemeFor(system: ConsoleSystem): BezelSystemThemeColors = when 
         chipCodeRes = R.string.bezel_chip_wiiu_eshop,
     )
     ConsoleSystem.WII_U_HOMEBREW -> BezelSystemThemeColors(
-        title = "WII U HOMEBREW",
+        title = "NINTENDO WII U (HOMEBREW)",
         subtitleRes = R.string.bezel_sub_wiiu_homebrew,
         primary = Color(0xFF064E3B),
         secondary = Color(0xFF022C22),
@@ -261,13 +349,17 @@ fun ConsoleBezelOverlayView(
         if (wInt <= 1 || hInt <= 1) return@BoxWithConstraints
 
         val isPortraitLayout = hInt > wInt
-        val studioBmp = remember(style, isPortraitLayout, profile.customBezelPath, wInt, hInt) {
+        val studioBmp = remember(system, style, isPortraitLayout, profile.customBezelPath, wInt, hInt) {
             if (style == SystemBezelStyle.CUSTOM) {
                 BezelRepository.loadScaledBitmap(profile.customBezelPath, wInt, hInt)
-                    ?: BezelRepository.loadStudioBezelBitmap(context, SystemBezelStyle.HARDWARE_ART.key, isPortraitLayout, wInt, hInt)
+                    ?: BezelRepository.loadStudioBezelBitmap(context, system, SystemBezelStyle.HARDWARE_ART.key, isPortraitLayout, wInt, hInt)
             } else {
-                BezelRepository.loadStudioBezelBitmap(context, style.key, isPortraitLayout, wInt, hInt)
+                BezelRepository.loadStudioBezelBitmap(context, system, style.key, isPortraitLayout, wInt, hInt)
             }
+        }
+        val studioCutout = remember(system, style, isPortraitLayout) {
+            val k = if (style == SystemBezelStyle.CUSTOM) SystemBezelStyle.HARDWARE_ART.key else style.key
+            BezelRepository.studioCutoutFractions(context, system, k, isPortraitLayout)
         }
 
         var cachedBitmap by remember { mutableStateOf<ImageBitmap?>(null) }
@@ -293,7 +385,7 @@ fun ConsoleBezelOverlayView(
                     }
                     clipPath(holePath, clipOp = ClipOp.Difference) {
                         if (studioBmp != null) {
-                            drawStudioImageBezelFrame(studioBmp, wInt, hInt, screenRect, dimFactor)
+                            drawStudioImageBezelFrame(studioBmp, wInt, hInt, screenRect, dimFactor, studioCutout)
                         } else {
                             val effectiveStyle = if (style == SystemBezelStyle.CUSTOM) SystemBezelStyle.HARDWARE_ART else style
                             drawProceduralBezelArtwork(size.width, size.height, screenRect, system, effectiveStyle, dimFactor)
@@ -331,16 +423,17 @@ private fun DrawScope.drawStudioImageBezelFrame(
     ch: Int,
     screenRect: Rect,
     dim: Float,
+    cutoutFrac: Rect? = null,
 ) {
     val bw = bmp.width.coerceAtLeast(4)
     val bh = bmp.height.coerceAtLeast(4)
     val isLandscape = cw >= ch
     if (isLandscape && bw >= bh) {
-        // Align 1920x1080 studio bezel cleanly so its left/right wings frame the centered viewport
         drawRect(color = Color(0xFF06080E).copy(alpha = dim), size = Size(cw.toFloat(), ch.toFloat()))
-        // Standard studio cutout is centered (~0.19..0.81 X, ~0.045..0.955 Y)
-        val srcCutLeft = (bw * 0.19f).roundToInt().coerceIn(8, bw / 2 - 4)
-        val srcCutRight = (bw * 0.81f).roundToInt().coerceIn(bw / 2 + 4, bw - 8)
+        val cutL = cutoutFrac?.left?.takeIf { it in 0.03f..0.48f } ?: 0.19f
+        val cutR = cutoutFrac?.right?.takeIf { it in 0.52f..0.97f } ?: 0.81f
+        val srcCutLeft = (bw * cutL).roundToInt().coerceIn(8, bw / 2 - 4)
+        val srcCutRight = (bw * cutR).roundToInt().coerceIn(bw / 2 + 4, bw - 8)
         val leftPillarDstW = screenRect.left.roundToInt().coerceAtLeast(0)
         val rightPillarDstX = screenRect.right.roundToInt().coerceAtMost(cw)
         val rightPillarDstW = (cw - rightPillarDstX).coerceAtLeast(0)
@@ -379,8 +472,10 @@ private fun DrawScope.drawStudioImageBezelFrame(
             dstSize = IntSize(cw, ch),
             alpha = dim,
         )
-        val srcCutTop = (bh * 0.17f).roundToInt().coerceIn(8, bh / 2)
-        val srcCutBot = (bh * 0.54f).roundToInt().coerceIn(bh / 2, bh - 8)
+        val cutT = cutoutFrac?.top?.takeIf { it in 0.03f..0.48f } ?: 0.17f
+        val cutB = cutoutFrac?.bottom?.takeIf { it in 0.52f..0.97f } ?: 0.54f
+        val srcCutTop = (bh * cutT).roundToInt().coerceIn(8, bh / 2)
+        val srcCutBot = (bh * cutB).roundToInt().coerceIn(bh / 2, bh - 8)
         val dstTopH = screenRect.top.roundToInt().coerceAtLeast(0)
         val dstBotY = screenRect.bottom.roundToInt().coerceIn(dstTopH, ch)
         val dstBotH = (ch - dstBotY).coerceAtLeast(0)
@@ -825,9 +920,9 @@ fun BezelMiniPreview(
                 } else {
                     val previewBmp = if (style == SystemBezelStyle.CUSTOM) {
                         BezelRepository.loadScaledBitmap(customPath, wPx, hPx)
-                            ?: BezelRepository.loadStudioBezelBitmap(ctx, SystemBezelStyle.HARDWARE_ART.key, false, wPx, hPx)
+                            ?: BezelRepository.loadStudioBezelBitmap(ctx, system, SystemBezelStyle.HARDWARE_ART.key, false, wPx, hPx)
                     } else {
-                        BezelRepository.loadStudioBezelBitmap(ctx, style.key, false, wPx, hPx)
+                        BezelRepository.loadStudioBezelBitmap(ctx, system, style.key, false, wPx, hPx)
                     }
                     val hole = Path().apply { addRoundRect(RoundRect(rect, CornerRadius(4f, 4f))) }
                     clipPath(hole, ClipOp.Difference) {
@@ -870,15 +965,15 @@ fun BezelPickerDialog(
 ) {
     val colors = watermelon
     var activeTab by remember { mutableStateOf(initialSystem) }
-    val profile = GbcaPrefs.overlayStateFor(activeTab).value
+    val profile = WiiUPrefs.overlayStateFor(activeTab).value
     val activeStyle = SystemBezelStyle.fromKey(profile.bezelStyle)
 
     StormDsDialogScaffold(
         onDismiss = onDismiss,
         title = stringResource(R.string.bezel_picker_title),
         icon = Icons.Filled.Wallpaper,
-        maxWidth = 560.dp,
-        maxHeightFraction = 0.88f,
+        maxWidth = 980.dp,
+        maxHeightFraction = 0.96f,
         fillHeight = true,
         showBottomBackButton = true,
     ) {
@@ -894,33 +989,12 @@ fun BezelPickerDialog(
                 fontSize = 11.5.sp,
             )
 
-            // Per-system tabs
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                ConsoleSystem.entries.forEach { sys ->
-                    val sel = sys == activeTab
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(9.dp))
-                            .background(if (sel) colors.green else colors.surface2)
-                            .border(1.dp, if (sel) colors.green else colors.line, RoundedCornerShape(9.dp))
-                            .clickable { activeTab = sys }
-                            .padding(horizontal = 12.dp, vertical = 7.dp),
-                    ) {
-                        Text(
-                            text = sys.label,
-                            color = if (sel) Color(0xFF05060A) else colors.text,
-                            fontFamily = SpaceGrotesk,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 12.sp,
-                        )
-                    }
-                }
-            }
+            // Per-system platform dropdown with bespoke left icons
+            StormPlatformDropdown(
+                selectedSystem = activeTab,
+                onSelectSystem = { activeTab = it },
+                modifier = Modifier.fillMaxWidth(),
+            )
 
             // Custom PNG Bezel Import + Opacity Dimming Slider
             Row(
@@ -967,7 +1041,7 @@ fun BezelPickerDialog(
                 Slider(
                     value = profile.bezelDimmingPercent.toFloat(),
                     onValueChange = { v ->
-                        GbcaPrefs.updateOverlayProfile(activeTab) {
+                        WiiUPrefs.updateOverlayProfile(activeTab) {
                             it.copy(bezelDimmingPercent = v.roundToInt().coerceIn(30, 100))
                         }
                     },
@@ -990,7 +1064,9 @@ fun BezelPickerDialog(
             ) {
                 rows.forEach { pair ->
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(IntrinsicSize.Max),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         pair.forEach { style ->
@@ -998,6 +1074,7 @@ fun BezelPickerDialog(
                             Column(
                                 modifier = Modifier
                                     .weight(1f)
+                                    .fillMaxHeight()
                                     .clip(RoundedCornerShape(12.dp))
                                     .background(if (selected) colors.greenDim else colors.surface2)
                                     .border(
@@ -1007,13 +1084,14 @@ fun BezelPickerDialog(
                                     )
                                     .clickable {
                                         if (style != SystemBezelStyle.NONE) {
-                                            GbcaPrefs.setConsoleSkinEnabled(false)
+                                            WiiUPrefs.setConsoleSkinEnabled(false)
                                         }
-                                        GbcaPrefs.updateOverlayProfile(activeTab) {
+                                        WiiUPrefs.updateOverlayProfile(activeTab) {
                                             it.copy(bezelStyle = style.key)
                                         }
                                     }
                                     .padding(8.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(6.dp),
                             ) {
                                 Box(modifier = Modifier.fillMaxWidth()) {
@@ -1045,15 +1123,19 @@ fun BezelPickerDialog(
                                     fontFamily = Manrope,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 12.sp,
-                                    maxLines = 1,
+                                    textAlign = TextAlign.Center,
+                                    maxLines = 2,
                                     overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.fillMaxWidth(),
                                 )
                                 Text(
                                     text = stringResource(style.descRes),
                                     color = colors.text2,
                                     fontSize = 10.sp,
+                                    textAlign = TextAlign.Center,
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.fillMaxWidth(),
                                 )
                             }
                         }

@@ -78,7 +78,7 @@ public class CustomTitleBar : Grid
 
         _versionLabel = new TextBlock
         {
-            Text = GbcaLoc.AppVersion,
+            Text = WiiULoc.AppVersion,
             FontSize = 11,
             FontWeight = FontWeight.SemiBold,
             Foreground = StormThemeBrushes.SecondaryText,
@@ -109,7 +109,7 @@ public class CustomTitleBar : Grid
 
         _fpsText = new TextBlock
         {
-            Text = GbcaLoc.T("StatusReady"),
+            Text = WiiULoc.T("StatusReady"),
             FontSize = 10.5,
             FontWeight = FontWeight.Medium,
             VerticalAlignment = VerticalAlignment.Center
@@ -207,8 +207,8 @@ public class CustomTitleBar : Grid
         {
             AuroraThemeManager.Instance.ThemeChanged -= OnThemeChanged;
             AuroraThemeManager.Instance.ThemeChanged += OnThemeChanged;
-            GbcaLoc.LanguageChanged -= OnLanguageChanged;
-            GbcaLoc.LanguageChanged += OnLanguageChanged;
+            WiiULoc.LanguageChanged -= OnLanguageChanged;
+            WiiULoc.LanguageChanged += OnLanguageChanged;
             StormWiiUUiState.Instance.Emulator.FrameCompleted -= OnFrameCompleted;
             StormWiiUUiState.Instance.Emulator.FrameCompleted += OnFrameCompleted;
             StormWiiUUiState.Instance.EmulationStarted -= OnEmulationStarted;
@@ -226,7 +226,7 @@ public class CustomTitleBar : Grid
         DetachedFromVisualTree += (_, _) =>
         {
             AuroraThemeManager.Instance.ThemeChanged -= OnThemeChanged;
-            GbcaLoc.LanguageChanged -= OnLanguageChanged;
+            WiiULoc.LanguageChanged -= OnLanguageChanged;
             StormWiiUUiState.Instance.Emulator.FrameCompleted -= OnFrameCompleted;
             StormWiiUUiState.Instance.EmulationStarted -= OnEmulationStarted;
             StormWiiUUiState.Instance.EmulationStopped -= OnEmulationStopped;
@@ -348,7 +348,7 @@ public class CustomTitleBar : Grid
         btn.Resources["ButtonBackgroundPressed"] = pressed;
     }
 
-    private void OnEmulationStarted(GbcaRomRecord _)
+    private void OnEmulationStarted(WiiURomRecord _)
     {
         Dispatcher.UIThread.Post(RefreshEmulationStatus);
     }
@@ -358,7 +358,7 @@ public class CustomTitleBar : Grid
         Dispatcher.UIThread.Post(RefreshEmulationStatus);
     }
 
-    private void OnFrameCompleted(GbcaFrameMetrics metrics)
+    private void OnFrameCompleted(WiiUFrameMetrics metrics)
     {
         long now = Environment.TickCount64;
         long prev = Interlocked.Read(ref _lastFpsPostTickMs);
@@ -388,7 +388,7 @@ public class CustomTitleBar : Grid
                 ? $"DRC {sess.DrcCompanion.LocalEndpointText}"
                 : $"DRC {sess.DrcCompanion.RoomCode}";
         }
-        return GbcaLoc.T("TitleLinkIdle");
+        return WiiULoc.T("TitleLinkIdle");
     }
 
     private void RefreshEmulationStatus()
@@ -404,7 +404,7 @@ public class CustomTitleBar : Grid
         else
         {
             _isIdleReady = true;
-            _fpsText.Text = GbcaLoc.T("StatusReady");
+            _fpsText.Text = WiiULoc.T("StatusReady");
             _coreText.Text = "STORM CORE";
         }
     }

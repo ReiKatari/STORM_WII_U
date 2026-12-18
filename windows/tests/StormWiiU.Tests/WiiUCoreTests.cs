@@ -27,7 +27,7 @@ public sealed unsafe class WiiUCoreTests
         StormPlatform expectedPlatform,
         int expectedFormatType)
     {
-        bool ok = GbcaRomLibrary.TryInspectHeaderFallback(header, fileName, out StormWiiURomInfo info);
+        bool ok = WiiURomLibrary.TryInspectHeaderFallback(header, fileName, out StormWiiURomInfo info);
         Assert.True(ok);
         Assert.Equal((int)expectedPlatform, info.platform);
         Assert.Equal(expectedFormatType, info.format_type);
@@ -52,17 +52,31 @@ public sealed unsafe class WiiUCoreTests
     [Fact]
     public void SettingsDefaults_MatchWiiU6TierFsrAndVersion()
     {
-        var cfg = new GbcaAppSettings();
+        var cfg = new WiiUAppSettings();
         Assert.Equal(StormFsr31Tier.SuperQuality, cfg.Fsr31QualityTier);
         Assert.Equal(StormWiiUDisplayMode.TvOnly, cfg.DisplayMode);
         Assert.True(cfg.AsyncShaderCompile);
-        Assert.Equal("1.2.0", GbcaLoc.AppVersion);
+        Assert.False(cfg.ShowPlatformBadge);
+        Assert.False(cfg.SgwDirectPlayEnabled);
+        Assert.True(cfg.HideTouchOnGamepad);
+        Assert.Equal(1.0f, cfg.RewindSpeed);
+        Assert.Equal("1.3.2", WiiULoc.AppVersion);
+    }
+
+    [Fact]
+    public void PlatformDisplayNames_MatchExactWiiUEcosystemNaming()
+    {
+        Assert.Equal("Nintendo Wii U", StormPlatform.WiiU.GetDisplayName());
+        Assert.Equal("Nintendo Wii U (Shop)", StormPlatform.WiiUeShop.GetDisplayName());
+        Assert.Equal("Nintendo Wii U (Homebrew)", StormPlatform.WiiUHomebrew.GetDisplayName());
+        Assert.Contains((uint)StormKeyMask.ZL, new uint[] { (uint)StormKeyMask.ZL });
+        Assert.Contains((uint)StormKeyMask.ZR, new uint[] { (uint)StormKeyMask.ZR });
     }
 
     [Fact]
     public void Localization_All12Languages_HaveZeroMissingKeysAndZeroProhibitedDashes()
     {
-        var field = typeof(GbcaLoc).GetField("s_translations", BindingFlags.NonPublic | BindingFlags.Static);
+        var field = typeof(WiiULoc).GetField("s_translations", BindingFlags.NonPublic | BindingFlags.Static);
         Assert.NotNull(field);
         var dicts = field!.GetValue(null) as IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>;
         if (dicts == null)

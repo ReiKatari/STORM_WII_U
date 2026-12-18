@@ -89,7 +89,7 @@ fun UnifiedNetplay4ModeSection(
     var relayPlayers by remember { mutableIntStateOf(1) }
     var relayPing by remember { mutableIntStateOf(0) }
 
-    val titleForNetplay = romTitle?.takeIf { it.isNotBlank() } ?: "NES Session"
+    val titleForNetplay = romTitle?.takeIf { it.isNotBlank() } ?: "Wii U Session"
 
     LaunchedEffect(nativeHandle) {
         while (isActive) {
@@ -576,4 +576,9 @@ private fun Np4ActionButton(
             overflow = TextOverflow.Ellipsis,
         )
     }
+}
+
+object StormNetplayUiSync {
+    val statusVersion = androidx.compose.runtime.mutableIntStateOf(0)
+    fun bump() { statusVersion.intValue = statusVersion.intValue + 1 }
 }

@@ -109,9 +109,9 @@ object StormUpdateMirrorClient {
 
     suspend fun checkLatestUpdateDetailed(
         preferredSource: String = "auto",
-        updateChannel: String = "stable",
+        @Suppress("UNUSED_PARAMETER") updateChannel: String = "stable",
     ): UpdateCheckResult = withContext(Dispatchers.IO) {
-        val includePrerelease = updateChannel.equals("beta", ignoreCase = true)
+        val includePrerelease = false
         coroutineScope {
             val ghTask = async { fetchGitHubReleasesOutcome(includePrerelease) }
             val sgwTask = async { fetchSgwReleasesOutcome(includePrerelease) }

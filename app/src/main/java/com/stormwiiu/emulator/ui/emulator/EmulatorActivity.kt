@@ -24,11 +24,15 @@ import android.view.SurfaceHolder
 import android.view.SurfaceView
 import android.view.WindowManager
 import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.RequiresApi
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.material.CircularProgressIndicator
+import com.stormwiiu.emulator.model.OverlayLayoutPreset
+import com.stormwiiu.emulator.sgw.SgwDirectPlayManager
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -68,7 +72,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.stormwiiu.emulator.R
 import com.stormwiiu.emulator.data.BoxArtRepository
-import com.stormwiiu.emulator.data.GbcaPrefs
+import com.stormwiiu.emulator.data.WiiUPrefs
 import com.stormwiiu.emulator.data.RaAchievementBadge
 import com.stormwiiu.emulator.data.RaGameSession
 import com.stormwiiu.emulator.data.RetroAchievementsClient
@@ -87,7 +91,7 @@ import com.stormwiiu.emulator.ui.emulator.overlay.OverlayPickerDialog
 import com.stormwiiu.emulator.ui.emulator.overlay.VirtualGamepadOverlay
 import com.stormwiiu.emulator.ui.emulator.skin.ConsoleSkinOverlayView
 import com.stormwiiu.emulator.ui.emulator.skin.ConsoleSkinPickerDialog
-import com.stormwiiu.emulator.ui.emulator.skin.GbcaSkinId
+import com.stormwiiu.emulator.ui.emulator.skin.WiiUSkinId
 import com.stormwiiu.emulator.ui.emulator.skin.computeGameViewportRect
 import com.stormwiiu.emulator.ui.ra.RaActiveLeaderboardData
 import com.stormwiiu.emulator.ui.ra.RaChallengeOverlayStrip
@@ -135,7 +139,10 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     }
 
     private val json = Json { ignoreUnknownKeys = true }
-    private val activityScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private val activityExceptionHandler = kotlinx.coroutines.CoroutineExceptionHandler { _, throwable ->
+        android.util.Log.e("StormEmu", "Uncaught coroutine error", throwable)
+    }
+    private val activityScope = CoroutineScope(SupervisorJob() + Dispatchers.Main + activityExceptionHandler)
     private val coreLock = ReentrantLock()
     private val vkLock = ReentrantLock()
 
@@ -160,6 +167,27 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     private val isGamepadConnectedState = androidx.compose.runtime.mutableStateOf(false)
     private var inputManagerRef: android.hardware.input.InputManager? = null
     private var inputDeviceListener: android.hardware.input.InputManager.InputDeviceListener? = null
+
+    private fun resolveDevicePort(device: InputDevice?): Int {
+        if (device == null) return 1
+        val im = inputManagerRef ?: getSystemService(android.hardware.input.InputManager::class.java)
+        val keys = mutableListOf<String>()
+        if (im != null) {
+            for (id in im.inputDeviceIds) {
+                val dev = im.getInputDevice(id) ?: continue
+                if (dev.isVirtual) continue
+                val src = dev.sources
+                val isPad = (src and InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD ||
+                    (src and InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK
+                if (isPad) {
+                    keys.add("${dev.vendorId}:${dev.productId}:${dev.descriptor}")
+                }
+            }
+        }
+        val devKey = "${device.vendorId}:${device.productId}:${device.descriptor}"
+        val idxFallback = keys.indexOf(devKey).coerceAtLeast(0)
+        return WiiUPrefs.resolveGamepadPort(devKey, device.controllerNumber, idxFallback)
+    }
 
     private fun refreshConnectedGamepadState() {
         val im = inputManagerRef ?: getSystemService(android.hardware.input.InputManager::class.java) ?: return
@@ -187,12 +215,21 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     }
     private val isRunning = AtomicBoolean(false)
     private val fastForward = AtomicBoolean(false)
+    private val fastForwardState = androidx.compose.runtime.mutableStateOf(false)
+    private val rewindActive = AtomicBoolean(false)
+    private val rewindActiveState = androidx.compose.runtime.mutableStateOf(false)
+    private val slowMotion = AtomicBoolean(false)
+    private val cloudLaunchPreparingState = androidx.compose.runtime.mutableStateOf(false)
     private val touchKeyMask = AtomicInteger(0)
     private val touchTurboMask = AtomicInteger(0)
     private val physicalKeyMask = AtomicInteger(0)
     private val physicalTurboMask = AtomicInteger(0)
+    private val physicalKeyMaskP2 = AtomicInteger(0)
+    private val physicalTurboMaskP2 = AtomicInteger(0)
     private val axisKeyMask = AtomicInteger(0)
     private val axisTurboMask = AtomicInteger(0)
+    private val axisKeyMaskP2 = AtomicInteger(0)
+    private val axisTurboMaskP2 = AtomicInteger(0)
     private val sensorKeyMask = AtomicInteger(0)
     @Volatile private var touchLx = 0f
     @Volatile private var touchLy = 0f
@@ -202,6 +239,10 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     @Volatile private var physLy = 0f
     @Volatile private var physRx = 0f
     @Volatile private var physRy = 0f
+    @Volatile private var physLxP2 = 0f
+    @Volatile private var physLyP2 = 0f
+    @Volatile private var physRxP2 = 0f
+    @Volatile private var physRyP2 = 0f
     @Volatile private var drcTouchX = 0.5f
     @Volatile private var drcTouchY = 0.5f
     @Volatile private var drcTouchDown = false
@@ -212,7 +253,8 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     @Volatile private var lastAccelY = 0f
     @Volatile private var lastAccelZ = -1f
     private val rewindHeld = AtomicBoolean(false)
-    private val activeAxisActions = HashSet<PhysicalAction>()
+    private val activeAxisActions = HashSet<Pair<Int, PhysicalAction>>()
+    private val axisRestBaselines = HashMap<Pair<Int, Int>, Float>()
 
     private var emuThread: Thread? = null
     private var sensorManager: SensorManager? = null
@@ -252,6 +294,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     private val statusToastState = androidx.compose.runtime.mutableStateOf<String?>(null)
     private val raSessionState = androidx.compose.runtime.mutableStateOf<RaGameSession?>(null)
     private val raHardcoreActive = AtomicBoolean(false)
+    private val isBootCompleted = AtomicBoolean(false)
     private val raHardcoreActiveState = androidx.compose.runtime.mutableStateOf(false)
     private val showSwitchToHardcoreDialogState = androidx.compose.runtime.mutableStateOf(false)
     private val raStartupBannerState = androidx.compose.runtime.mutableStateOf<Pair<RaGameSession, Boolean>?>(null)
@@ -302,6 +345,22 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         }
         inputDeviceListener = devListener
         inputManagerRef?.registerInputDeviceListener(devListener, android.os.Handler(android.os.Looper.getMainLooper()))
+        onBackPressedDispatcher.addCallback(
+            this,
+            object : OnBackPressedCallback(true) {
+                override fun handleOnBackPressed() {
+                    when {
+                        showSwitchToHardcoreDialogState.value -> showSwitchToHardcoreDialogState.value = false
+                        showRaAccountState.value -> showRaAccountState.value = false
+                        showMultiplayerState.value -> showMultiplayerState.value = false
+                        showRamFinderState.value -> showRamFinderState.value = false
+                        showOverlayPickerState.value -> showOverlayPickerState.value = false
+                        showSkinPickerState.value -> showSkinPickerState.value = false
+                        else -> togglePauseMenu()
+                    }
+                }
+            },
+        )
         AppThemeManager.applyImmersiveFullscreen(this)
 
         val rawJson = intent.getStringExtra(EXTRA_ROM_JSON)
@@ -314,21 +373,22 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         activeSystem = rom.consoleSystem
         videoWidthState.intValue = 1280
         videoHeightState.intValue = 720
-        drcSwappedState.value = GbcaPrefs.coreConfigState.value.displayMode == NativeCore.DISPLAY_MODE_DRC_ONLY
+        drcSwappedState.value = WiiUPrefs.coreConfigState.value.displayMode == NativeCore.DISPLAY_MODE_DRC_ONLY
 
         ShaderRepository.ensureExtracted(this)
         shaderSource = runCatching {
-            assets.open("storm_gbca_lcd.glsl").bufferedReader().use { it.readText() }
+            assets.open("storm_wiiu_lcd.glsl").bufferedReader().use { it.readText() }
         }.getOrDefault("")
 
         // Apply active per-system RetroArch .slangp shader immediately before renderer creation
-        val initOverlay = GbcaPrefs.getOverlayProfile(activeSystem)
+        val initOverlay = WiiUPrefs.getOverlayProfile(activeSystem)
         NativeCore.nativeSetRetroArchShader(
             ShaderRepository.resolvePlayableSlangpPath(this, initOverlay.retroArchShaderPath),
         )
 
+        refreshConnectedGamepadState()
         refreshDisplayHz()
-        val initCfg = GbcaPrefs.coreConfigState.value
+        val initCfg = WiiUPrefs.coreConfigState.value
         val vkSupported = packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_VULKAN_HARDWARE_VERSION) ||
             packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_VULKAN_HARDWARE_LEVEL) ||
             java.io.File("/system/lib64/libvulkan.so").exists() ||
@@ -352,24 +412,21 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
             getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
         }
 
-        val glSurface = createGlSurfaceView()
-        glView = glSurface
-
-        val vkSurface = createVulkanSurfaceView()
-        vkView = vkSurface
+        // Single active video surface allocation: create GL or Vulkan view lazily on demand
+        // (avoids allocating both EGL and Vulkan surfaces concurrently on Android 13 / Mali TV boxes).
 
         setContent {
-            val initOverlayForTheme = GbcaPrefs.overlayStateFor(activeSystem).value
+            val initOverlayForTheme = WiiUPrefs.overlayStateFor(activeSystem).value
             val systemThemeOverride = remember(initOverlayForTheme.uiThemeKey) {
                 initOverlayForTheme.uiThemeKey.takeIf { it.isNotBlank() }?.let { Theme.fromPreference(it) }
             }
             StormWatermelonTheme(themeOverride = systemThemeOverride) {
-                val skinKey = GbcaPrefs.skinStateFor(activeSystem).value
-                val skinDim = GbcaPrefs.skinDimmingStateFor(activeSystem).intValue
-                val overlayProfile = GbcaPrefs.overlayStateFor(activeSystem).value
-                val coreCfg = GbcaPrefs.coreConfigState.value
+                val skinKey = WiiUPrefs.skinStateFor(activeSystem).value
+                val skinDim = WiiUPrefs.skinDimmingStateFor(activeSystem).intValue
+                val overlayProfile = WiiUPrefs.overlayStateFor(activeSystem).value
+                val coreCfg = WiiUPrefs.coreConfigState.value
                 val skinId = remember(skinKey, activeSystem, coreCfg.consoleSkinEnabled) {
-                    if (coreCfg.consoleSkinEnabled) GbcaSkinId.fromKey(skinKey, activeSystem) else GbcaSkinId.NONE
+                    if (coreCfg.consoleSkinEnabled) WiiUSkinId.fromKey(skinKey, activeSystem) else WiiUSkinId.NONE
                 }
                 val aspectMode = coreCfg.aspectMode
                 val isVulkanActive = useVulkanState.value
@@ -449,7 +506,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                         glVpH = screenRect.height.roundToInt().coerceAtLeast(1)
                     }
 
-                    val drcTouchActive = drcSwappedState.value || GbcaPrefs.coreConfigState.value.displayMode != NativeCore.DISPLAY_MODE_TV_ONLY
+                    val drcTouchActive = drcSwappedState.value || WiiUPrefs.coreConfigState.value.displayMode != NativeCore.DISPLAY_MODE_TV_ONLY
                     @OptIn(ExperimentalComposeUiApi::class)
                     val videoMod = Modifier
                         .fillMaxSize()
@@ -469,12 +526,12 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                         }
                     if (isVulkanActive) {
                         AndroidView(
-                            factory = { vkSurface },
+                            factory = { ensureVkView() },
                             modifier = videoMod,
                         )
                     } else {
                         AndroidView(
-                            factory = { glSurface },
+                            factory = { ensureGlView() },
                             modifier = videoMod,
                         )
                     }
@@ -483,7 +540,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                         val isFullscreenMode = activeScreenCfg.screenPreset == 1 ||
                             activeScreenCfg.screenPreset == 2 ||
                             (activeScreenCfg.useCustom && activeScreenCfg.widthFraction >= 0.96f && activeScreenCfg.heightFraction >= 0.88f)
-                        if (isFullscreenMode && activeScreenCfg.hideSkinInFullscreen) GbcaSkinId.NONE else skinId
+                        if (isFullscreenMode && activeScreenCfg.hideSkinInFullscreen) WiiUSkinId.NONE else skinId
                     }
 
                     ConsoleSkinOverlayView(
@@ -492,7 +549,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                         dimmingPercent = skinDim,
                         modifier = Modifier.fillMaxSize(),
                     )
-                    if (effectiveSkinId == GbcaSkinId.NONE &&
+                    if (effectiveSkinId == WiiUSkinId.NONE &&
                         com.stormwiiu.emulator.ui.emulator.skin.SystemBezelStyle.fromKey(overlayProfile.bezelStyle) !=
                         com.stormwiiu.emulator.ui.emulator.skin.SystemBezelStyle.NONE
                     ) {
@@ -520,7 +577,8 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                     VirtualGamepadOverlay(
                         system = activeSystem,
                         profile = overlayProfile,
-                        fastForwardActive = fastForward.get(),
+                        fastForwardActive = fastForwardState.value,
+                        rewindActive = rewindActiveState.value,
                         onKeyMaskChanged = { mask ->
                             touchKeyMask.set(mask)
                             pushCombinedKeys()
@@ -530,9 +588,33 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                         onToggleFastForward = {
                             val next = !fastForward.get()
                             val mult = applyFastForwardState(next)
-                            showToast(if (next) getString(R.string.toast_ff_on_fmt, mult.toInt()) else getString(R.string.toast_ff_off))
+                            val multLabel = if (mult < 1.75f) "1.5" else mult.roundToInt().toString()
+                            showToast(if (next) "${getString(R.string.ff_speed_menu_title)} ${multLabel}x" else getString(R.string.toast_ff_off))
                         },
                         onRewindTap = { performRewindStep() },
+                        onSetFastForwardActive = { active ->
+                            if (active != fastForward.get()) {
+                                applyFastForwardState(active)
+                            }
+                        },
+                        onSetRewindActive = { active ->
+                            applyRewindActiveState(active)
+                        },
+                        onSelectFastForwardSpeed = { mult ->
+                            WiiUPrefs.setFastForwardMultiplier(mult)
+                            if (fastForward.get() && nativeHandle != 0L) {
+                                coreLock.withLock {
+                                    if (nativeHandle != 0L) NativeCore.nativeSetFastForward(nativeHandle, mult.coerceIn(1.5f, 8.0f))
+                                }
+                            }
+                            val label = if (mult >= 7.5f) "8x" else if (mult == mult.toInt().toFloat()) "${mult.toInt()}x" else "${mult}x"
+                            showToast(getString(R.string.toast_ff_speed_set_fmt, label))
+                        },
+                        onSelectRewindSpeed = { spd ->
+                            WiiUPrefs.setRewindSpeed(spd)
+                            val label = com.stormwiiu.emulator.ui.emulator.overlay.formatRewindSpeedWheelLabel(spd)
+                            showToast(getString(R.string.toast_rewind_speed_set_fmt, label))
+                        },
                         onOpenMenu = { togglePauseMenu() },
                         onTakeScreenshot = { captureScreenshot() },
                         onTurboMaskChanged = { mask ->
@@ -616,7 +698,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                     }
 
                     // RetroAchievements Achievement Unlocked Toast
-                    val notifAlign = if (GbcaPrefs.getRaNotifPosition() == "bottom") Alignment.BottomCenter else Alignment.TopCenter
+                    val notifAlign = if (WiiUPrefs.getRaNotifPosition() == "bottom") Alignment.BottomCenter else Alignment.TopCenter
                     AnimatedVisibility(
                         visible = raUnlockToastState.value != null,
                         enter = fadeIn() + slideInVertically { if (notifAlign == Alignment.TopCenter) -it else it },
@@ -636,7 +718,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                     }
 
                     // RetroAchievements Primed Challenge Indicators
-                    if (GbcaPrefs.isRaChallengeIndicators() && raPrimedMapState.value.isNotEmpty()) {
+                    if (WiiUPrefs.isRaChallengeIndicators() && raPrimedMapState.value.isNotEmpty()) {
                         RaChallengeOverlayStrip(
                             primed = raPrimedMapState.value.values.toList(),
                             modifier = Modifier
@@ -648,7 +730,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                     }
 
                     // RetroAchievements Measured Progress Pill
-                    if (GbcaPrefs.isRaProgressIndicators()) {
+                    if (WiiUPrefs.isRaProgressIndicators()) {
                         raMeasuredPillState.value?.let { pillText ->
                             RaMeasuredPill(
                                 text = pillText,
@@ -681,12 +763,24 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                                 .align(Alignment.BottomCenter)
                                 .stormBottomSystemBarPadding()
                                 .stormHorizontalSafePadding()
-                                .padding(bottom = 24.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(Color(0xD90A0D16))
-                                .padding(horizontal = 14.dp, vertical = 7.dp),
+                                .padding(bottom = 22.dp, start = 16.dp, end = 16.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(Color(0xEB1D5FD6), Color(0xEB2563EB))))
+                                .border(1.5.dp, Color(0xCC60A5FA), RoundedCornerShape(14.dp))
+                                .padding(horizontal = 18.dp, vertical = 9.dp),
                         ) {
-                            Text(msg, color = Color(0xFF00E5FF), fontFamily = WatermelonMono, fontSize = 12.sp)
+                            Text(msg, color = Color.White, fontSize = 13.5.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                        }
+                    }
+
+                    if (cloudLaunchPreparingState.value) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(Color(0xD905070E)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            CircularProgressIndicator(color = Color(0xFF00E5FF))
                         }
                     }
 
@@ -844,9 +938,9 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                                 }
                             },
                             onAddAsCheat = { name, code ->
-                                val cur = GbcaPrefs.getCheatsForRom(romKey)
+                                val cur = WiiUPrefs.getCheatsForRom(romKey)
                                 val next = cur + CheatItem(UUID.randomUUID().toString(), name, code, true)
-                                GbcaPrefs.saveCheatsForRom(romKey, next)
+                                WiiUPrefs.saveCheatsForRom(romKey, next)
                                 applyCheats(next)
                             },
                             onDismiss = { showRamFinderState.value = false },
@@ -859,8 +953,8 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                                 if (raSessionState.value != null || RetroAchievementsClient.isLoggedIn()) {
                                     requestRaModeSwitch(wantsHardcore)
                                 } else {
-                                    GbcaPrefs.setRaHardcore(wantsHardcore)
-                                    if (wantsHardcore) GbcaPrefs.setRaRichPresence(true)
+                                    WiiUPrefs.setRaHardcore(wantsHardcore)
+                                    if (wantsHardcore) WiiUPrefs.setRaRichPresence(true)
                                 }
                             },
                             onDismiss = {
@@ -878,7 +972,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                             },
                             onDismiss = {
                                 showSwitchToHardcoreDialogState.value = false
-                                GbcaPrefs.setRaHardcore(false)
+                                WiiUPrefs.setRaHardcore(false)
                             },
                         )
                     }
@@ -889,6 +983,10 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         bootNativeCore(rom)
     }
 
+    private fun ensureGlView(): GLSurfaceView = glView ?: createGlSurfaceView().also { glView = it }
+
+    private fun ensureVkView(): SurfaceView = vkView ?: createVulkanSurfaceView().also { vkView = it }
+
     private fun createGlSurfaceView(): GLSurfaceView = GLSurfaceView(this).apply {
         setEGLContextClientVersion(3)
         preserveEGLContextOnPause = true
@@ -897,7 +995,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                 NativeCore.nativeGlesInit(shaderSource)
                 val playable = ShaderRepository.resolvePlayableSlangpPath(
                     this@EmulatorActivity,
-                    GbcaPrefs.getOverlayProfile(activeSystem).retroArchShaderPath,
+                    WiiUPrefs.getOverlayProfile(activeSystem).retroArchShaderPath,
                 )
                 NativeCore.nativeSetRetroArchShader(playable)
                 syncPostProcessConfig()
@@ -908,14 +1006,14 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                 glSurfaceH = height.coerceAtLeast(1)
                 syncViewportForSurface(glSurfaceW, glSurfaceH)
                 NativeCore.nativeGlesResize(glSurfaceW, glSurfaceH)
-                updateSurfaceFrameRateHint(GbcaPrefs.coreConfigState.value.frameGenerationEnabled)
+                updateSurfaceFrameRateHint(WiiUPrefs.coreConfigState.value.frameGenerationEnabled)
             }
 
             override fun onDrawFrame(gl: GL10?) {
                 val h = nativeHandle
                 if (h == 0L) return
-                val cfg = GbcaPrefs.coreConfigState.value
-                val overlayProf = GbcaPrefs.getOverlayProfile(activeSystem)
+                val cfg = WiiUPrefs.coreConfigState.value
+                val overlayProf = WiiUPrefs.getOverlayProfile(activeSystem)
                 val displayMode = overlayProf.shaderOverlay
                 val ghosting = 0f
                 val ccStrength = if (cfg.colorCorrectionMode == NativeCore.CC_DISABLED) 0f else 1f
@@ -929,13 +1027,13 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                 }
             }
         })
-        renderMode = GLSurfaceView.RENDERMODE_WHEN_DIRTY
+        renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
     }
 
     private fun createVulkanSurfaceView(): SurfaceView = SurfaceView(this).apply {
         holder.addCallback(object : SurfaceHolder.Callback {
             private fun tryInitVulkanSurface(holder: SurfaceHolder, fallbackOnFail: Boolean) {
-                val driverPath = GbcaPrefs.coreConfigState.value.customVulkanDriverPath
+                val driverPath = WiiUPrefs.coreConfigState.value.customVulkanDriverPath
                 val ok = vkLock.withLock {
                     NativeCore.nativeVkInit(
                         holder.surface,
@@ -950,7 +1048,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                     activeBackendLabelState.value = "Vulkan"
                     val playable = ShaderRepository.resolvePlayableSlangpPath(
                         this@EmulatorActivity,
-                        GbcaPrefs.getOverlayProfile(activeSystem).retroArchShaderPath,
+                        WiiUPrefs.getOverlayProfile(activeSystem).retroArchShaderPath,
                     )
                     NativeCore.nativeSetRetroArchShader(playable)
                     syncPostProcessConfig()
@@ -978,13 +1076,14 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                 glSurfaceW = width.coerceAtLeast(1)
                 glSurfaceH = height.coerceAtLeast(1)
                 syncViewportForSurface(glSurfaceW, glSurfaceH)
-                refreshDisplayHz()
+                refreshConnectedGamepadState()
+        refreshDisplayHz()
                 if (!vulkanReady.get() && useVulkanState.value && width > 0 && height > 0) {
                     tryInitVulkanSurface(holder, fallbackOnFail = true)
                 }
                 if (vulkanReady.get()) {
                     vkLock.withLock { NativeCore.nativeVkResize(glSurfaceW, glSurfaceH) }
-                    updateSurfaceFrameRateHint(GbcaPrefs.coreConfigState.value.frameGenerationEnabled)
+                    updateSurfaceFrameRateHint(WiiUPrefs.coreConfigState.value.frameGenerationEnabled)
                     pendingVkRender.set(true)
                 }
             }
@@ -1001,11 +1100,11 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         val cw = width.coerceAtLeast(1)
         val ch = height.coerceAtLeast(1)
         val isLand = cw > ch
-        val cfg = GbcaPrefs.coreConfigState.value
-        val ov = GbcaPrefs.getOverlayProfile(activeSystem)
+        val cfg = WiiUPrefs.coreConfigState.value
+        val ov = WiiUPrefs.getOverlayProfile(activeSystem)
         val activeScreen = if (isLand) ov.landscapeScreen else ov.portraitScreen
-        val skinKey = GbcaPrefs.getSkinKey(activeSystem)
-        val skinId = if (cfg.consoleSkinEnabled) com.stormwiiu.emulator.ui.emulator.skin.GbcaSkinId.fromKey(skinKey, activeSystem) else com.stormwiiu.emulator.ui.emulator.skin.GbcaSkinId.NONE
+        val skinKey = WiiUPrefs.getSkinKey(activeSystem)
+        val skinId = if (cfg.consoleSkinEnabled) com.stormwiiu.emulator.ui.emulator.skin.WiiUSkinId.fromKey(skinKey, activeSystem) else com.stormwiiu.emulator.ui.emulator.skin.WiiUSkinId.NONE
         val rect = com.stormwiiu.emulator.ui.emulator.skin.computeGameViewportRect(
             containerW = cw,
             containerH = ch,
@@ -1056,7 +1155,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
             if (useVulkanState.value) {
                 useVulkanState.value = false
                 activeBackendLabelState.value = "GLES"
-                glView?.onResume()
+                glView?.let { gl -> gl.post { gl.onResume() } }
                 showToast(getString(R.string.toast_vulkan_fallback))
                 refreshTelemetryAsync(false)
             }
@@ -1065,8 +1164,8 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
 
     private fun renderVulkanFrame() {
         if (!vulkanReady.get() || nativeHandle == 0L) return
-        val cfg = GbcaPrefs.coreConfigState.value
-        val overlayProf = GbcaPrefs.getOverlayProfile(activeSystem)
+        val cfg = WiiUPrefs.coreConfigState.value
+        val overlayProf = WiiUPrefs.getOverlayProfile(activeSystem)
         val displayMode = overlayProf.shaderOverlay
         val ghosting = 0f
         val ccStrength = if (cfg.colorCorrectionMode == NativeCore.CC_DISABLED) 0f else 1f
@@ -1095,10 +1194,44 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
             }
         }
         if (rendered) {
+            pendingVkRender.set(false)
             vkRenderFailures.set(0)
-        } else if (vkRenderFailures.incrementAndGet() >= 20) {
+        } else if (vkRenderFailures.incrementAndGet() >= 45) {
             fallbackToOpenGlFromVulkan()
         }
+    }
+
+    private fun copyAssetTreeIfMissing(assetSubPath: String, dstDir: java.io.File) {
+        val entries = runCatching { assets.list(assetSubPath) }.getOrNull()
+        if (entries == null || entries.isEmpty()) {
+            if (!dstDir.exists() || dstDir.length() < 16L) {
+                dstDir.parentFile?.mkdirs()
+                runCatching {
+                    assets.open(assetSubPath).use { inp ->
+                        FileOutputStream(dstDir).use { out -> inp.copyTo(out) }
+                    }
+                }
+            }
+            return
+        }
+        dstDir.mkdirs()
+        entries.forEach { child ->
+            copyAssetTreeIfMissing("$assetSubPath/$child", java.io.File(dstDir, child))
+        }
+    }
+
+    private fun ensureBiosAssetsExtracted(biosRoot: java.io.File) {
+        biosRoot.mkdirs()
+        val keysDst = java.io.File(biosRoot, "keys.txt")
+        if (!keysDst.exists() || keysDst.length() < 512L) {
+            runCatching {
+                assets.open("bios/keys.txt").use { inp ->
+                    FileOutputStream(keysDst).use { out -> inp.copyTo(out) }
+                }
+            }
+        }
+        copyAssetTreeIfMissing("bios/resources", java.io.File(biosRoot, "resources"))
+        copyAssetTreeIfMissing("bios/mlc01", java.io.File(biosRoot, "mlc01"))
     }
 
     private fun requestVideoRender() {
@@ -1114,8 +1247,30 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     }
 
     private fun bootNativeCore(rom: RomEntry) {
+        isBootCompleted.set(false)
+        val seedLoggedIn = RetroAchievementsClient.isLoggedIn()
+        val seedHc = seedLoggedIn && WiiUPrefs.isRaHardcore()
+        lastRaLoggedInState = seedLoggedIn
+        raHardcoreActive.set(seedHc)
+        raHardcoreActiveState.value = seedHc
         activityScope.launch(Dispatchers.IO) {
-            val cachedRom = RomRepository.materializeRomToCache(this@EmulatorActivity, rom)
+            val effectiveRom = if (rom.isCloudSgw || rom.uriString.startsWith("sgw://")) {
+                withContext(Dispatchers.Main) { cloudLaunchPreparingState.value = true }
+                val prepared = SgwDirectPlayManager.streamAndMaterializeCloudRom(this@EmulatorActivity, rom, onProgress = { _, _ -> }, isCancelled = { false }).getOrNull()?.let { f -> rom.copy(uriString = android.net.Uri.fromFile(f).toString(), isCloudSgw = false) }
+                withContext(Dispatchers.Main) { cloudLaunchPreparingState.value = false }
+                prepared ?: run {
+                    activityScope.launch(Dispatchers.Main) {
+                        Toast.makeText(this@EmulatorActivity, getString(R.string.toast_rom_read_error), Toast.LENGTH_LONG).show()
+                        finish()
+                    }
+                    return@launch
+                }
+            } else {
+                rom
+            }
+            romEntry = effectiveRom
+
+            val cachedRom = RomRepository.materializeRomToCache(this@EmulatorActivity, effectiveRom)
             if (cachedRom == null) {
                 activityScope.launch(Dispatchers.Main) {
                     Toast.makeText(this@EmulatorActivity, getString(R.string.toast_rom_read_error), Toast.LENGTH_LONG).show()
@@ -1124,13 +1279,22 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                 return@launch
             }
 
-            val patchFile = if (rom.softPatchUri.isNotBlank()) {
+            val patchFile = if (effectiveRom.softPatchUri.isNotBlank()) {
                 RomRepository.materializeUriToCache(
                     this@EmulatorActivity,
-                    Uri.parse(rom.softPatchUri),
+                    Uri.parse(effectiveRom.softPatchUri),
                     "patches",
                 )
             } else null
+
+            val biosRoot = java.io.File(filesDir, "bios")
+            ensureBiosAssetsExtracted(biosRoot)
+            val mlcDir = java.io.File(biosRoot, "mlc01").apply { mkdirs() }
+            val fontsDir = java.io.File(biosRoot, "resources").apply { mkdirs() }
+            val cfgKeys = WiiUPrefs.coreConfigState.value.wiiUKeysPath.takeIf { it.isNotBlank() && java.io.File(it).isFile }
+                ?: java.io.File(biosRoot, "keys.txt").absolutePath
+            NativeCore.nativeSetCacheDir(cacheDir.absolutePath)
+            NativeCore.nativePreinitSystemPaths(mlcDir.absolutePath, cfgKeys, fontsDir.absolutePath)
 
             val h = NativeCore.nativeCreate()
             if (h == 0L) {
@@ -1140,17 +1304,12 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
 
             val raActiveHardcore = RetroAchievementsClient.isLoggedIn() && RetroAchievementsClient.isHardcore()
             raHardcoreActive.set(raActiveHardcore)
-            raHardcoreActiveState.value = raActiveHardcore
+            runOnUiThread { raHardcoreActiveState.value = raActiveHardcore }
 
             coreLock.withLock {
                 nativeHandle = h
-                val biosRoot = java.io.File(filesDir, "bios")
-                val mlcDir = java.io.File(biosRoot, "mlc01").apply { mkdirs() }
-                val fontsDir = java.io.File(biosRoot, "resources").apply { mkdirs() }
-                val cfgKeys = GbcaPrefs.coreConfigState.value.wiiUKeysPath.takeIf { it.isNotBlank() && java.io.File(it).isFile }
-                    ?: java.io.File(biosRoot, "keys.txt").absolutePath
                 NativeCore.nativeSetSystemPaths(h, mlcDir.absolutePath, cfgKeys, fontsDir.absolutePath)
-                applyCoreConfigLocked(h, rom)
+                applyCoreConfigLocked(h, effectiveRom)
                 NativeCore.nativeSetDrcSwap(h, drcSwappedState.value)
                 val rc = NativeCore.nativeLoadRomFile(h, cachedRom.absolutePath)
                 if (rc != 0) {
@@ -1195,12 +1354,12 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                 if (raActiveHardcore) {
                     NativeCore.nativeCheatsClear(h)
                 } else {
-                    val cheats = GbcaPrefs.getCheatsForRom(RomRepository.getRomStorageKey(rom))
+                    val cheats = WiiUPrefs.getCheatsForRom(RomRepository.getRomStorageKey(rom))
                     applyCheatsLocked(h, cheats)
                 }
 
                 NativeCore.nativeAudioStart(h)
-                if (GbcaPrefs.coreConfigState.value.audioMuted) {
+                if (WiiUPrefs.coreConfigState.value.audioMuted) {
                     NativeCore.nativeAudioPause(true)
                 }
             }
@@ -1208,6 +1367,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
             sessionStartMs = System.currentTimeMillis()
             syncPostProcessConfig()
             startEmulationLoop()
+                isBootCompleted.set(true)
 
             // Lookup RetroAchievements & activate live rcheevos runtime if signed in
             lastRaLoggedInState = RetroAchievementsClient.isLoggedIn()
@@ -1245,7 +1405,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
             raSessionState.value = null
             if (raHardcoreActive.get()) {
                 raHardcoreActive.set(false)
-                raHardcoreActiveState.value = false
+                runOnUiThread { raHardcoreActiveState.value = false }
                 coreLock.withLock {
                     if (nativeHandle != 0L) {
                         NativeCore.setHardcoreMode(nativeHandle, false)
@@ -1271,7 +1431,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
             if (wasNull) {
                 val activeHc = RetroAchievementsClient.isHardcore()
                 raHardcoreActive.set(activeHc)
-                raHardcoreActiveState.value = activeHc
+                runOnUiThread { raHardcoreActiveState.value = activeHc }
                 RetroAchievementsClient.startSession(session.gameId, raHash, activeHc)
                 coreLock.withLock {
                     if (nativeHandle != 0L) {
@@ -1313,7 +1473,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     @Volatile private var lastHintedFrameRate: Float = -1f
 
     private fun updateSurfaceFrameRateHint(frameGenEnabled: Boolean) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || displayRefreshHz < 75f) return
         val targetRate = if (frameGenEnabled) 120f else 60f
         if (lastHintedFrameRate == targetRate) return
         runOnUiThread {
@@ -1332,8 +1492,8 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     }
 
     private fun syncPostProcessConfig() {
-        val cfg = GbcaPrefs.coreConfigState.value
-        val overlayProf = GbcaPrefs.getOverlayProfile(activeSystem)
+        val cfg = WiiUPrefs.coreConfigState.value
+        val overlayProf = WiiUPrefs.getOverlayProfile(activeSystem)
         val effectiveFilter = overlayProf.shaderOverlay
         val fsrMode = when (effectiveFilter) {
             NativeCore.FILTER_FSR1 -> 1
@@ -1373,16 +1533,18 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         isRunning.set(true)
         emuThread = Thread({
             android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_URGENT_DISPLAY)
+            runCatching { NativeCore.nativeSetEmulationThreadTuning(pinBigCores = true, adpfEnabled = true) }
             var nextTickNs = System.nanoTime()
             var frameCounter = 0
             var fpsFrameCount = 0
             var fpsLastMs = System.currentTimeMillis()
             var wasRewinding = false
             var lastFastForwardMult = 1.0f
+            var ffFrameAccum = 0.0f
 
             while (isRunning.get()) {
                 if (isPaused.get() || nativeHandle == 0L) {
-                    if (nativeHandle != 0L && useVulkanState.value && pendingVkRender.compareAndSet(true, false)) {
+                    if (nativeHandle != 0L && useVulkanState.value && pendingVkRender.get()) {
                         renderVulkanFrame()
                     }
                     try {
@@ -1395,10 +1557,18 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                 }
 
                 val ff = fastForward.get()
-                val cfg = GbcaPrefs.coreConfigState.value
-                val mult = if (ff) cfg.fastForwardMultiplier.roundToInt().coerceIn(2, 8) else 1
-                var rumble = 0f
-                val isRewindingHeld = rewindHeld.get() && !raHardcoreActive.get()
+                val cfg = WiiUPrefs.coreConfigState.value
+                val ffTargetMult = if (ff) cfg.fastForwardMultiplier.coerceIn(1.5f, 8.0f) else 1.0f
+                val mult = if (ff) {
+                    ffFrameAccum += ffTargetMult
+                    val steps = ffFrameAccum.toInt().coerceAtLeast(1)
+                    ffFrameAccum -= steps
+                    steps
+                } else {
+                    ffFrameAccum = 0.0f
+                    1
+                }
+                val isRewindingHeld = (rewindHeld.get() || rewindActive.get()) && !raHardcoreActive.get()
 
                 if (isRewindingHeld) {
                     if (!wasRewinding) {
@@ -1406,27 +1576,47 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                         NativeCore.nativeSetRewindActive(nativeHandle, true)
                         NativeCore.nativeAudioPause(shouldMuteAudio())
                     }
-                    if (frameCounter % 2 == 0) {
-                        var didRewind = false
-                        coreLock.withLock {
-                            if (nativeHandle != 0L) {
-                                val rc = NativeCore.nativeRewindStep(nativeHandle)
-                                if (rc == 0) {
-                                    didRewind = true
-                                    rewindFramesState.intValue = NativeCore.nativeRewindAvailableFrames(nativeHandle)
-                                }
+                    var didRewind = false
+                    var emptyBuffer = false
+                    coreLock.withLock {
+                        if (nativeHandle != 0L) {
+                            val m = cfg.rewindSpeed.coerceIn(0.5f, 4.0f)
+                            val effInterval = cfg.rewindInterval.coerceAtLeast(1).toFloat()
+                            val rwSpeed = (when {
+                                m <= 0.55f -> 0.10f
+                                m <= 1.05f -> 0.25f
+                                m <= 1.55f -> 0.50f
+                                m <= 2.05f -> 1.00f
+                                m <= 3.05f -> 2.00f
+                                else -> 3.50f
+                            } / effInterval)
+                            val rc = NativeCore.nativeRewindStepSpeed(nativeHandle, rwSpeed)
+                            if (rc == 0) {
+                                didRewind = true
+                                rewindFramesState.intValue = NativeCore.nativeRewindAvailableFrames(nativeHandle)
+                            } else {
+                                rewindFramesState.intValue = 0
+                                emptyBuffer = true
                             }
                         }
-                        if (didRewind) {
-                            requestVideoRender()
-                        }
+                    }
+                    if (emptyBuffer && rewindActive.get()) {
+                        rewindActive.set(false)
+                        runOnUiThread { rewindActiveState.value = false }
+                        wasRewinding = false
+                        NativeCore.nativeSetRewindActive(nativeHandle, false)
+                        NativeCore.nativeAudioPause(shouldMuteAudio())
+                        showToast(getString(R.string.toast_rewind_empty))
+                    }
+                    if (didRewind) {
+                        requestVideoRender()
                     }
                     frameCounter++
                     val remainingNs = nextTickNs + targetFrameDurationNs - System.nanoTime()
-                    nextTickNs = System.nanoTime()
                     if (remainingNs > 0L) {
                         sleepUntilNs(System.nanoTime() + remainingNs.coerceAtMost(targetFrameDurationNs), isThermalThrottled.get())
                     }
+                    nextTickNs = System.nanoTime()
                     continue
                 }
                 if (wasRewinding) {
@@ -1435,7 +1625,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                     NativeCore.nativeAudioPause(shouldMuteAudio())
                 }
 
-                val effFfMult = if (ff) mult.toFloat() else 1.0f
+                val effFfMult = ffTargetMult
                 if (effFfMult != lastFastForwardMult) {
                     lastFastForwardMult = effFfMult
                     coreLock.withLock {
@@ -1452,10 +1642,17 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                     0
                 }
                 val combinedKeys = touchKeyMask.get() or physicalKeyMask.get() or sensorKeyMask.get() or axisKeyMask.get() or activeTurboBits
+                val activeTurboBitsP2 = if (turboPulse) {
+                    physicalTurboMaskP2.get() or axisTurboMaskP2.get()
+                } else {
+                    0
+                }
+                val combinedKeysP2 = physicalKeyMaskP2.get() or axisKeyMaskP2.get() or activeTurboBitsP2
 
                 coreLock.withLock {
                     if (nativeHandle != 0L) {
                         pushVpadState(combinedKeys)
+                        NativeCore.nativeSetPlayerInput(nativeHandle, 1, combinedKeysP2, physLxP2, physLyP2, physRxP2, physRyP2)
                         for (i in 0 until mult) {
                             NativeCore.nativeRunFrame(nativeHandle)
                         }
@@ -1468,13 +1665,9 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                 val canHalfFrameGen = !useVulkanState.value || displayRefreshHz >= 85f
                 val frameGenActive = cfg.frameGenerationEnabled && canHalfFrameGen && !ff && !thermalThrottle && skip == 0
 
-                if (shouldRender) {
-                    pendingVkRender.set(false)
+                if (shouldRender || (useVulkanState.value && pendingVkRender.get())) {
                     NativeCore.nativeSetFrameGenAlpha(0.0f)
                     requestVideoRender()
-                } else if (useVulkanState.value && pendingVkRender.compareAndSet(true, false)) {
-                    NativeCore.nativeSetFrameGenAlpha(0.0f)
-                    renderVulkanFrame()
                 } else if (!frameGenActive) {
                     NativeCore.nativeSetFrameGenAlpha(0.0f)
                 }
@@ -1493,7 +1686,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                     flushSramIfDirty()
                 }
 
-                val stepDurationNs = targetFrameDurationNs
+                val stepDurationNs = if (slowMotion.get() && !ff) targetFrameDurationNs * 2L else targetFrameDurationNs
                 if (!ff) {
                     nextTickNs += stepDurationNs
                     val remainingBefore = nextTickNs - System.nanoTime()
@@ -1529,8 +1722,8 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     }
 
     private fun applyCoreConfigLocked(h: Long, @Suppress("UNUSED_PARAMETER") rom: RomEntry) {
-        val cfg = GbcaPrefs.coreConfigState.value
-        val overlayProf = GbcaPrefs.getOverlayProfile(activeSystem)
+        val cfg = WiiUPrefs.coreConfigState.value
+        val overlayProf = WiiUPrefs.getOverlayProfile(activeSystem)
         val effFilter = overlayProf.shaderOverlay
         val hc = raHardcoreActive.get()
         val thermalThrottle = isThermalThrottled.get()
@@ -1555,7 +1748,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
             cfg.rewindInterval,
             cfg.dynamicRateControl,
             cfg.drcMaxSkew,
-            GbcaPrefs.getEffectiveOptimizationProfile(),
+            WiiUPrefs.getEffectiveOptimizationProfile(),
         )
         NativeCore.nativeSetUpscale(
             h,
@@ -1772,7 +1965,10 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         coreLock.withLock {
             if (nativeHandle == 0L) return
             NativeCore.nativeFlushRewindAudio(nativeHandle)
-            val rc = NativeCore.nativeRewindStep(nativeHandle)
+            val rc = NativeCore.nativeRewindStepSpeed(
+                nativeHandle,
+                WiiUPrefs.coreConfigState.value.rewindSpeed.coerceIn(0.5f, 4.0f),
+            )
             if (rc == NativeCore.STORM_ERR_HARDCORE_BLOCKED) {
                 showToast(getString(R.string.ra_hardcore_blocked_rewind))
             } else if (rc == 0) {
@@ -1785,16 +1981,42 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     }
 
     private fun shouldMuteAudio(): Boolean {
-        val cfg = GbcaPrefs.coreConfigState.value
-        return isPaused.get() || cfg.audioMuted || rewindHeld.get() || (fastForward.get() && cfg.muteAudioOnFastForward)
+        val cfg = WiiUPrefs.coreConfigState.value
+        return isPaused.get() || cfg.audioMuted || rewindHeld.get() || rewindActive.get() || (fastForward.get() && cfg.muteAudioOnFastForward)
+    }
+
+    private fun applyRewindActiveState(enabled: Boolean) {
+        if (enabled && raHardcoreActive.get()) {
+            rewindActive.set(false)
+            rewindActiveState.value = false
+            showToast(getString(R.string.ra_hardcore_blocked_rewind))
+            return
+        }
+        if (enabled && fastForward.get()) {
+            applyFastForwardState(false)
+        }
+        rewindActive.set(enabled)
+        rewindActiveState.value = enabled
+        if (nativeHandle != 0L) {
+            if (!enabled) {
+                NativeCore.nativeSetRewindActive(nativeHandle, false)
+            } else {
+                NativeCore.nativeFlushRewindAudio(nativeHandle)
+            }
+        }
+        NativeCore.nativeAudioPause(shouldMuteAudio())
     }
 
     private fun applyFastForwardState(enabled: Boolean): Float {
+        if (enabled && (rewindActive.get() || rewindHeld.get())) {
+            applyRewindActiveState(false)
+        }
         fastForward.set(enabled)
-        val cfg = GbcaPrefs.coreConfigState.value
-        val rawMult = if (enabled) cfg.fastForwardMultiplier else 1.0f
+        fastForwardState.value = enabled
+        val cfg = WiiUPrefs.coreConfigState.value
+        val rawMult = if (enabled) cfg.fastForwardMultiplier.coerceIn(1.5f, 8.0f) else 1.0f
         val mult = if (raHardcoreActive.get()) rawMult.coerceAtLeast(1.0f) else rawMult
-        val nativeMult = if (enabled) mult.roundToInt().coerceIn(2, 8).toFloat() else 1.0f
+        val nativeMult = if (enabled) mult else 1.0f
         coreLock.withLock {
             if (nativeHandle != 0L) NativeCore.nativeSetFastForward(nativeHandle, nativeMult)
         }
@@ -1807,6 +2029,9 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     }
 
     private fun setPaused(paused: Boolean) {
+        if (paused && rewindActive.get()) {
+            applyRewindActiveState(false)
+        }
         isPaused.set(paused)
         showPauseMenuState.value = paused
         NativeCore.nativeAudioPause(shouldMuteAudio())
@@ -1837,11 +2062,17 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
             lastGyroX, lastGyroY, lastGyroZ,
             lastAccelX, lastAccelY, lastAccelZ,
         )
+        NativeCore.nativeSetPlayerInput(h, 0, mask, lx, ly, rx, ry)
     }
 
     private fun pushCombinedKeys() {
         val combined = touchKeyMask.get() or physicalKeyMask.get() or sensorKeyMask.get() or axisKeyMask.get()
         pushVpadState(combined)
+        val h = nativeHandle
+        if (h != 0L) {
+            val combinedP2 = physicalKeyMaskP2.get() or axisKeyMaskP2.get()
+            NativeCore.nativeSetPlayerInput(h, 1, combinedP2, physLxP2, physLyP2, physRxP2, physRyP2)
+        }
     }
 
     private fun flushSramIfDirty() {
@@ -1865,7 +2096,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         if (sessionStartMs > 0L) {
             val deltaSec = ((System.currentTimeMillis() - sessionStartMs) / 1000L).coerceAtLeast(0L)
             sessionStartMs = System.currentTimeMillis()
-            val list = GbcaPrefs.getCachedRoms().map {
+            val list = WiiUPrefs.getCachedRoms().map {
                 if (it.uriString == rom.uriString) {
                     it.copy(
                         lastPlayedEpochMs = System.currentTimeMillis(),
@@ -1873,7 +2104,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                     )
                 } else it
             }
-            GbcaPrefs.saveCachedRoms(list)
+            WiiUPrefs.saveCachedRoms(list)
         }
     }
 
@@ -1892,7 +2123,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         hasDepthBaseline = false
         smoothDepthTiltX = 0f
         smoothDepthTiltY = 0f
-        val wantDepthParallax = GbcaPrefs.coreConfigState.value.depth3dMode == NativeCore.DEPTH_3D_GYRO_PARALLAX
+        val wantDepthParallax = WiiUPrefs.coreConfigState.value.depth3dMode == NativeCore.DEPTH_3D_GYRO_PARALLAX
 
         val rotSensor = if (wantDepthParallax) {
             mgr.getDefaultSensor(Sensor.TYPE_GAME_ROTATION_VECTOR)
@@ -1921,7 +2152,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
             ?: PowerManager.OnThermalStatusChangedListener { status ->
                 val throttle = status >= PowerManager.THERMAL_STATUS_MODERATE
                 if (isThermalThrottled.getAndSet(throttle) != throttle) {
-                    applyCoreConfig()
+                    activityScope.launch(Dispatchers.IO) { applyCoreConfig() }
                 }
             }.also { thermalListenerObj = it }
         runCatching { pm.addThermalStatusListener(listener) }
@@ -1942,8 +2173,9 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
             AppOrientationManager.applyToActivity(this)
         }
         AppThemeManager.applyImmersiveFullscreen(this)
+        refreshConnectedGamepadState()
         refreshDisplayHz()
-        val resumeCfg = GbcaPrefs.coreConfigState.value
+        val resumeCfg = WiiUPrefs.coreConfigState.value
         val vkSupported = packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_VULKAN_HARDWARE_VERSION) ||
             packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_VULKAN_HARDWARE_LEVEL) ||
             java.io.File("/system/lib64/libvulkan.so").exists() ||
@@ -2001,22 +2233,24 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             registerThermalListenerApi29()
         }
-        val isLoggedInNow = RetroAchievementsClient.isLoggedIn()
-        val wantHardcore = isLoggedInNow && GbcaPrefs.isRaHardcore()
-        val wasHardcore = raHardcoreActive.get()
-        if (wantHardcore && !wasHardcore) {
-            executeSwitchToHardcore()
-        } else if (!wantHardcore && wasHardcore) {
-            performSwitchToCasual(persistPref = false)
-        } else if (!isLoggedInNow && raSessionState.value != null) {
-            refreshRaSessionAsync()
-        } else if (isLoggedInNow && !lastRaLoggedInState && raSessionState.value == null) {
-            refreshRaSessionAsync()
+        if (isBootCompleted.get() && nativeHandle != 0L) {
+            val isLoggedInNow = RetroAchievementsClient.isLoggedIn()
+            val wantHardcore = isLoggedInNow && WiiUPrefs.isRaHardcore()
+            val wasHardcore = raHardcoreActive.get()
+            if (wantHardcore && !wasHardcore) {
+                executeSwitchToHardcore()
+            } else if (!wantHardcore && wasHardcore) {
+                performSwitchToCasual(persistPref = false)
+            } else if (!isLoggedInNow && raSessionState.value != null) {
+                refreshRaSessionAsync()
+            } else if (isLoggedInNow && !lastRaLoggedInState && raSessionState.value == null) {
+                refreshRaSessionAsync()
+            }
+            lastRaLoggedInState = isLoggedInNow
         }
-        lastRaLoggedInState = isLoggedInNow
         val playableResumeShader = ShaderRepository.resolvePlayableSlangpPath(
             this,
-            GbcaPrefs.getOverlayProfile(activeSystem).retroArchShaderPath,
+            WiiUPrefs.getOverlayProfile(activeSystem).retroArchShaderPath,
         )
         NativeCore.nativeSetRetroArchShader(playableResumeShader)
         applyCoreConfig()
@@ -2101,7 +2335,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
 
     override fun onSensorChanged(event: SensorEvent?) {
         if (event == null || nativeHandle == 0L) return
-        val cfg = GbcaPrefs.coreConfigState.value
+        val cfg = WiiUPrefs.coreConfigState.value
         val wantDepthParallax = cfg.depth3dMode == NativeCore.DEPTH_3D_GYRO_PARALLAX
         when (event.sensor.type) {
             Sensor.TYPE_GAME_ROTATION_VECTOR,
@@ -2143,18 +2377,21 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
             togglePauseMenu()
             return true
         }
+        val port = resolveDevicePort(event?.device)
         val matches = PhysicalAction.entries.filter {
-            val mapped = GbcaPrefs.getKeyCodeForAction(it)
+            val mapped = WiiUPrefs.getKeyCodeForAction(it, port)
             mapped != 0 && !GamepadAxisBinding.isAxis(mapped) && mapped == keyCode
         }
         if (matches.isNotEmpty()) {
             var updatedMask = false
             matches.forEach { matched ->
                 if (matched.isTurbo && matched.coreKeyMask != 0) {
-                    physicalTurboMask.updateAndGet { it or matched.coreKeyMask }
+                    if (port == 2) physicalTurboMaskP2.updateAndGet { it or matched.coreKeyMask }
+                    else physicalTurboMask.updateAndGet { it or matched.coreKeyMask }
                     updatedMask = true
                 } else if (matched.coreKeyMask != 0) {
-                    physicalKeyMask.updateAndGet { it or matched.coreKeyMask }
+                    if (port == 2) physicalKeyMaskP2.updateAndGet { it or matched.coreKeyMask }
+                    else physicalKeyMask.updateAndGet { it or matched.coreKeyMask }
                     updatedMask = true
                 } else if (event?.repeatCount == 0) {
                     handleHotkey(matched, pressed = true)
@@ -2168,18 +2405,21 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
 
     override fun onKeyUp(keyCode: Int, event: KeyEvent?): Boolean {
         if (keyCode == KeyEvent.KEYCODE_UNKNOWN) return super.onKeyUp(keyCode, event)
+        val port = resolveDevicePort(event?.device)
         val matches = PhysicalAction.entries.filter {
-            val mapped = GbcaPrefs.getKeyCodeForAction(it)
+            val mapped = WiiUPrefs.getKeyCodeForAction(it, port)
             mapped != 0 && !GamepadAxisBinding.isAxis(mapped) && mapped == keyCode
         }
         if (matches.isNotEmpty()) {
             var updatedMask = false
             matches.forEach { matched ->
                 if (matched.isTurbo && matched.coreKeyMask != 0) {
-                    physicalTurboMask.updateAndGet { it and matched.coreKeyMask.inv() }
+                    if (port == 2) physicalTurboMaskP2.updateAndGet { it and matched.coreKeyMask.inv() }
+                    else physicalTurboMask.updateAndGet { it and matched.coreKeyMask.inv() }
                     updatedMask = true
                 } else if (matched.coreKeyMask != 0) {
-                    physicalKeyMask.updateAndGet { it and matched.coreKeyMask.inv() }
+                    if (port == 2) physicalKeyMaskP2.updateAndGet { it and matched.coreKeyMask.inv() }
+                    else physicalKeyMask.updateAndGet { it and matched.coreKeyMask.inv() }
                     updatedMask = true
                 } else {
                     handleHotkey(matched, pressed = false)
@@ -2196,36 +2436,73 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
             ((event.source and InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK ||
              (event.source and InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD)
         ) {
+            val port = resolveDevicePort(event.device)
             var customKeyBits = 0
             var customTurboBits = 0
             val boundAxes = HashSet<Int>()
 
             PhysicalAction.entries.forEach { action ->
-                val mapped = GbcaPrefs.getKeyCodeForAction(action)
+                val mapped = WiiUPrefs.getKeyCodeForAction(action, port)
                 if (!GamepadAxisBinding.isAxis(mapped)) return@forEach
                 val axis = GamepadAxisBinding.axisCode(mapped)
                 val positive = GamepadAxisBinding.isPositive(mapped)
                 boundAxes.add(axis)
 
+                val rangeMin = event.device?.getMotionRange(axis, event.source)?.min ?: 0f
                 val value = event.getAxisValue(axis)
-                val pressed = if (positive) value > 0.45f else value < -0.45f
-                if (action.isTurbo && action.coreKeyMask != 0) {
-                    if (pressed) customTurboBits = customTurboBits or action.coreKeyMask
-                } else if (action.coreKeyMask != 0) {
-                    if (pressed) customKeyBits = customKeyBits or action.coreKeyMask
+                val baseKey = event.deviceId to axis
+                val baseline = axisRestBaselines.getOrPut(baseKey) {
+                    GamepadAxisBinding.computeCaptureBaseline(axis, value, rangeMin)
+                }
+                val isTrigger = GamepadAxisBinding.isTriggerAxis(axis)
+                val actKey = port to action
+                val wasPressed = actKey in activeAxisActions
+                val delta = value - baseline
+                val pressed = if (isTrigger) {
+                    if (wasPressed) delta > 0.30f else delta > 0.50f
+                } else if (positive) {
+                    if (wasPressed) value > 0.30f else value > 0.50f
                 } else {
-                    val wasPressed = action in activeAxisActions
+                    if (wasPressed) value < -0.30f else value < -0.50f
+                }
+
+                if (action.coreKeyMask != 0) {
+                    if (action.isTurbo) {
+                        if (pressed) customTurboBits = customTurboBits or action.coreKeyMask
+                    } else if (pressed) {
+                        customKeyBits = customKeyBits or action.coreKeyMask
+                    }
+                    if (pressed) activeAxisActions.add(actKey) else activeAxisActions.remove(actKey)
+                } else {
                     if (pressed && !wasPressed) {
-                        activeAxisActions.add(action)
+                        activeAxisActions.add(actKey)
                         handleHotkey(action, pressed = true)
                     } else if (!pressed && wasPressed) {
-                        activeAxisActions.remove(action)
+                        activeAxisActions.remove(actKey)
                         handleHotkey(action, pressed = false)
                     }
                 }
             }
-            axisKeyMask.set(customKeyBits)
-            axisTurboMask.set(customTurboBits)
+
+            // Automatic analog L2/R2 triggers -> Wii U ZL / ZR if not overridden
+            val lTrig = maxOf(
+                if (MotionEvent.AXIS_LTRIGGER in boundAxes) 0f else event.getAxisValue(MotionEvent.AXIS_LTRIGGER),
+                if (MotionEvent.AXIS_BRAKE in boundAxes) 0f else event.getAxisValue(MotionEvent.AXIS_BRAKE),
+            )
+            val rTrig = maxOf(
+                if (MotionEvent.AXIS_RTRIGGER in boundAxes) 0f else event.getAxisValue(MotionEvent.AXIS_RTRIGGER),
+                if (MotionEvent.AXIS_GAS in boundAxes) 0f else event.getAxisValue(MotionEvent.AXIS_GAS),
+            )
+            if (lTrig > 0.45f) customKeyBits = customKeyBits or NativeCore.KEY_ZL
+            if (rTrig > 0.45f) customKeyBits = customKeyBits or NativeCore.KEY_ZR
+
+            if (port == 2) {
+                axisKeyMaskP2.set(customKeyBits)
+                axisTurboMaskP2.set(customTurboBits)
+            } else {
+                axisKeyMask.set(customKeyBits)
+                axisTurboMask.set(customTurboBits)
+            }
 
             val hatX = if (MotionEvent.AXIS_HAT_X in boundAxes) 0f else event.getAxisValue(MotionEvent.AXIS_HAT_X)
             val hatY = if (MotionEvent.AXIS_HAT_Y in boundAxes) 0f else event.getAxisValue(MotionEvent.AXIS_HAT_Y)
@@ -2233,10 +2510,15 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
             val stickY = if (MotionEvent.AXIS_Y in boundAxes) 0f else event.getAxisValue(MotionEvent.AXIS_Y)
             val rStickX = if (MotionEvent.AXIS_Z in boundAxes) 0f else event.getAxisValue(MotionEvent.AXIS_Z)
             val rStickY = if (MotionEvent.AXIS_RZ in boundAxes) 0f else event.getAxisValue(MotionEvent.AXIS_RZ)
-            physLx = if (kotlin.math.abs(stickX) > 0.08f) stickX.coerceIn(-1f, 1f) else 0f
-            physLy = if (kotlin.math.abs(stickY) > 0.08f) (-stickY).coerceIn(-1f, 1f) else 0f
-            physRx = if (kotlin.math.abs(rStickX) > 0.08f) rStickX.coerceIn(-1f, 1f) else 0f
-            physRy = if (kotlin.math.abs(rStickY) > 0.08f) (-rStickY).coerceIn(-1f, 1f) else 0f
+            val nlx = if (kotlin.math.abs(stickX) > 0.08f) stickX.coerceIn(-1f, 1f) else 0f
+            val nly = if (kotlin.math.abs(stickY) > 0.08f) (-stickY).coerceIn(-1f, 1f) else 0f
+            val nrx = if (kotlin.math.abs(rStickX) > 0.08f) rStickX.coerceIn(-1f, 1f) else 0f
+            val nry = if (kotlin.math.abs(rStickY) > 0.08f) (-rStickY).coerceIn(-1f, 1f) else 0f
+            if (port == 2) {
+                physLxP2 = nlx; physLyP2 = nly; physRxP2 = nrx; physRyP2 = nry
+            } else {
+                physLx = nlx; physLy = nly; physRx = nrx; physRy = nry
+            }
             val ax = if (kotlin.math.abs(hatX) > 0.3f) hatX else 0f
             val ay = if (kotlin.math.abs(hatY) > 0.3f) hatY else 0f
 
@@ -2248,7 +2530,11 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
 
             val axisControlled = NativeCore.KEY_LEFT or NativeCore.KEY_RIGHT or
                 NativeCore.KEY_UP or NativeCore.KEY_DOWN
-            physicalKeyMask.updateAndGet { (it and axisControlled.inv()) or maskBits }
+            if (port == 2) {
+                physicalKeyMaskP2.updateAndGet { (it and axisControlled.inv()) or maskBits }
+            } else {
+                physicalKeyMask.updateAndGet { (it and axisControlled.inv()) or maskBits }
+            }
             pushCombinedKeys()
             return true
         }
@@ -2256,7 +2542,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     }
 
     private fun handleHotkey(action: PhysicalAction, pressed: Boolean) {
-        val cfg = GbcaPrefs.coreConfigState.value
+        val cfg = WiiUPrefs.coreConfigState.value
         when (action) {
             PhysicalAction.FAST_FORWARD -> {
                 if (cfg.fastForwardMode == com.stormwiiu.emulator.model.FastForwardMode.HOLD.prefValue) {
@@ -2268,13 +2554,39 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                 }
             }
             PhysicalAction.HOLD_FAST_FORWARD -> applyFastForwardState(pressed)
+            PhysicalAction.SLOW_MOTION -> if (pressed) {
+                val next = !slowMotion.get()
+                slowMotion.set(next)
+                showToast(getString(if (next) R.string.hotkey_slow_motion_on else R.string.hotkey_slow_motion_off))
+            }
+            PhysicalAction.FRAME_ADVANCE -> if (pressed) {
+                coreLock.withLock {
+                    if (nativeHandle != 0L) {
+                        if (!isPaused.get()) setPaused(true)
+                        NativeCore.nativeRunFrame(nativeHandle)
+                    }
+                }
+                requestVideoRender()
+            }
             PhysicalAction.OPEN_MENU, PhysicalAction.PAUSE_TOGGLE -> if (pressed) togglePauseMenu()
             PhysicalAction.TOGGLE_SOFT_INPUT -> if (pressed) {
-                GbcaPrefs.updateCoreConfig { it.copy(showTouchControls = !it.showTouchControls) }
+                WiiUPrefs.updateCoreConfig { it.copy(showTouchControls = !it.showTouchControls) }
             }
             PhysicalAction.SCREEN_VIEW_LOCK -> if (pressed) {
-                GbcaPrefs.updateCoreConfig { it.copy(screenViewLocked = !it.screenViewLocked) }
-                showToast(getString(if (GbcaPrefs.coreConfigState.value.screenViewLocked) R.string.screen_view_locked_toast else R.string.screen_view_unlocked_toast))
+                WiiUPrefs.updateCoreConfig { it.copy(screenViewLocked = !it.screenViewLocked) }
+                showToast(getString(if (WiiUPrefs.coreConfigState.value.screenViewLocked) R.string.screen_view_locked_toast else R.string.screen_view_unlocked_toast))
+            }
+            PhysicalAction.LOCK_ROTATION -> if (pressed) {
+                val next = if (cfg.appOrientation == "auto") "landscape" else "auto"
+                WiiUPrefs.updateCoreConfig { it.copy(appOrientation = next) }
+                AppOrientationManager.applyToActivity(this)
+            }
+            PhysicalAction.CYCLE_LAYOUT -> if (pressed) {
+                val presets = OverlayLayoutPreset.entries
+                val cur = OverlayLayoutPreset.fromKey(WiiUPrefs.getOverlayProfile(activeSystem).layoutPreset)
+                val next = presets[(presets.indexOf(cur) + 1) % presets.size]
+                WiiUPrefs.updateOverlayProfile(activeSystem) { it.copy(layoutPreset = next.key) }
+                showToast(next.key.replace('_', ' '))
             }
             PhysicalAction.TAKE_SCREENSHOT -> if (pressed) captureScreenshot()
             PhysicalAction.RESET_ROM -> if (pressed) {
@@ -2282,15 +2594,29 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                 if (h != 0L) NativeCore.nativeReset(h)
             }
             PhysicalAction.REWIND -> {
+                if (pressed && fastForward.get()) {
+                    applyFastForwardState(false)
+                }
                 rewindHeld.set(pressed)
+                rewindActiveState.value = pressed || rewindActive.get()
                 if (nativeHandle != 0L) {
                     NativeCore.nativeSetRewindActive(nativeHandle, pressed)
                 }
                 NativeCore.nativeAudioPause(shouldMuteAudio())
                 if (pressed) performRewindStep()
             }
-            PhysicalAction.QUICK_SAVE -> if (pressed) saveStateSlot(0)
-            PhysicalAction.QUICK_LOAD -> if (pressed) loadStateSlot(0)
+            PhysicalAction.QUICK_SAVE -> if (pressed) saveStateSlot(WiiUPrefs.getActiveQuickSlot())
+            PhysicalAction.QUICK_LOAD -> if (pressed) loadStateSlot(WiiUPrefs.getActiveQuickSlot())
+            PhysicalAction.SAVE_SLOT_PREV -> if (pressed) {
+                val nextSlot = (WiiUPrefs.getActiveQuickSlot() - 1).let { if (it < 1) 10 else it }
+                WiiUPrefs.setActiveQuickSlot(nextSlot)
+                showToast(getString(R.string.pause_quick_slot_fmt, nextSlot))
+            }
+            PhysicalAction.SAVE_SLOT_NEXT -> if (pressed) {
+                val nextSlot = (WiiUPrefs.getActiveQuickSlot() + 1).let { if (it > 10) 1 else it }
+                WiiUPrefs.setActiveQuickSlot(nextSlot)
+                showToast(getString(R.string.pause_quick_slot_fmt, nextSlot))
+            }
             PhysicalAction.DRC_SWAP -> if (pressed) {
                 val next = !drcSwappedState.value
                 drcSwappedState.value = next
@@ -2314,7 +2640,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                 NativeCore.raActivateLeaderboard(h, lb.id, lb.mem, lb.format)
             }
         }
-        if (session.richPresencePatch.isNotBlank() && (hardcore || GbcaPrefs.isRaRichPresence())) {
+        if (session.richPresencePatch.isNotBlank() && (hardcore || WiiUPrefs.isRaRichPresence())) {
             NativeCore.raActivateRichPresence(h, session.richPresencePatch)
         }
     }
@@ -2329,7 +2655,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     }
 
     private fun showRaUnlockToast(ach: RaAchievementBadge, hardcore: Boolean) {
-        if (!GbcaPrefs.isRaNotifications()) return
+        if (!WiiUPrefs.isRaNotifications()) return
         raUnlockToastJob?.cancel()
         raUnlockToastJob = activityScope.launch(Dispatchers.Main) {
             raUnlockToastState.value = RaUnlockToastData(ach, hardcore)
@@ -2339,7 +2665,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     }
 
     private fun showRaMeasuredPill(text: String) {
-        if (!GbcaPrefs.isRaProgressIndicators()) return
+        if (!WiiUPrefs.isRaProgressIndicators()) return
         raMeasuredPillJob?.cancel()
         raMeasuredPillJob = activityScope.launch(Dispatchers.Main) {
             raMeasuredPillState.value = text
@@ -2390,9 +2716,9 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                         if (nativeHandle != 0L) NativeCore.raGetRichPresence(nativeHandle).orEmpty() else ""
                     }
                     if (rp.isNotBlank()) {
-                        raRichPresenceState.value = rp
+                        runOnUiThread { raRichPresenceState.value = rp }
                     }
-                    RetroAchievementsClient.sendPing(sess.gameId, hash, rp, raHardcoreActive.get())
+                    runCatching { RetroAchievementsClient.sendPing(sess.gameId, hash, rp, raHardcoreActive.get()) }
                 }
                 delay(120_000L)
             }
@@ -2483,7 +2809,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
 
     private fun requestRaModeSwitch(targetHardcore: Boolean) {
         if (targetHardcore == raHardcoreActive.get()) {
-            GbcaPrefs.setRaHardcore(targetHardcore)
+            WiiUPrefs.setRaHardcore(targetHardcore)
             return
         }
         if (!targetHardcore) {
@@ -2497,7 +2823,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
 
     private fun performSwitchToCasual(persistPref: Boolean = true) {
         if (persistPref) {
-            GbcaPrefs.setRaHardcore(false)
+            WiiUPrefs.setRaHardcore(false)
         }
         raHardcoreActive.set(false)
         raHardcoreActiveState.value = false
@@ -2506,7 +2832,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                 NativeCore.setHardcoreMode(nativeHandle, false)
                 romEntry?.let { rom ->
                     applyCoreConfigLocked(nativeHandle, rom)
-                    val cheats = GbcaPrefs.getCheatsForRom(RomRepository.getRomStorageKey(rom))
+                    val cheats = WiiUPrefs.getCheatsForRom(RomRepository.getRomStorageKey(rom))
                     applyCheatsLocked(nativeHandle, cheats)
                 }
                 raSessionState.value?.let { activateRaRuntimeLocked(nativeHandle, it, false) }
@@ -2532,8 +2858,8 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     }
 
     private fun executeSwitchToHardcore() {
-        GbcaPrefs.setRaHardcore(true)
-        GbcaPrefs.setRaRichPresence(true)
+        WiiUPrefs.setRaHardcore(true)
+        WiiUPrefs.setRaRichPresence(true)
         raHardcoreActive.set(true)
         raHardcoreActiveState.value = true
         raPrimedMapState.value = emptyMap()
@@ -2544,7 +2870,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
             if (nativeHandle != 0L) {
                 NativeCore.nativeCheatsClear(nativeHandle)
                 if (fastForward.get()) {
-                    val clamped = GbcaPrefs.coreConfigState.value.fastForwardMultiplier.coerceAtLeast(1.0f)
+                    val clamped = WiiUPrefs.coreConfigState.value.fastForwardMultiplier.coerceAtLeast(1.0f)
                     NativeCore.nativeSetFastForward(nativeHandle, clamped)
                 }
                 romEntry?.let { applyCoreConfigLocked(nativeHandle, it) }

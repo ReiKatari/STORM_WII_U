@@ -50,16 +50,18 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.stormwiiu.emulator.R
 import com.stormwiiu.emulator.ui.theme.WatermelonMono
 import com.stormwiiu.emulator.ui.theme.watermelon
 
 object OverlayCustomizationKit {
 
     data class ColorSwatch(val hex: String, val label: String, val color: Color)
-    data class StyleOption(val key: String, val labelRu: String, val labelEn: String)
+    data class StyleOption(val key: String, val labelRes: Int)
     data class IconChoice(val key: String, val label: String, val icon: ImageVector?)
 
     val ACCENT_SWATCHES = listOf(
@@ -76,39 +78,39 @@ object OverlayCustomizationKit {
     )
 
     val STICK_STYLES = listOf(
-        StyleOption("classic", "Классика 3D", "Classic 3D"),
-        StyleOption("neon_ring", "Неоновое кольцо", "Neon Ring"),
-        StyleOption("arcade_octo", "Октагон (Аркада)", "Octagonal Gate"),
-        StyleOption("tactile_concave", "Вогнутый хват", "Concave Grip"),
-        StyleOption("minimal_dot", "Минимализм", "Minimal Dot"),
+        StyleOption("classic", R.string.ov_cust_stick_classic),
+        StyleOption("neon_ring", R.string.ov_cust_stick_neon),
+        StyleOption("arcade_octo", R.string.ov_cust_stick_octo),
+        StyleOption("tactile_concave", R.string.ov_cust_stick_concave),
+        StyleOption("minimal_dot", R.string.ov_cust_stick_minimal),
     )
 
     val HOTKEY_STYLES = listOf(
-        StyleOption("circle", "Круглые", "Circle"),
-        StyleOption("rounded_square", "Квадратные", "Rounded Square"),
-        StyleOption("pill", "Капсулы", "Compact Pill"),
-        StyleOption("minimal", "Минимальные", "Minimal"),
+        StyleOption("circle", R.string.ov_cust_hk_circle),
+        StyleOption("rounded_square", R.string.ov_cust_hk_square),
+        StyleOption("pill", R.string.ov_cust_hk_pill),
+        StyleOption("minimal", R.string.ov_cust_hk_minimal),
     )
 
     val ICON_CHOICES = listOf(
-        IconChoice("", "Текст", null),
-        IconChoice("bolt", "Молния", Icons.Filled.Bolt),
-        IconChoice("star", "Звезда", Icons.Filled.Star),
-        IconChoice("shield", "Щит", Icons.Filled.Security),
-        IconChoice("heart", "Сердце", Icons.Filled.Favorite),
-        IconChoice("target", "Прицел", Icons.Filled.GpsFixed),
-        IconChoice("gamepad", "Геймпад", Icons.Filled.Gamepad),
-        IconChoice("play", "Пуск", Icons.Filled.PlayArrow),
-        IconChoice("flash", "Турбо", Icons.Filled.FlashOn),
-        IconChoice("history", "Отмотка", Icons.Filled.History),
-        IconChoice("ff", "Ускорение", Icons.Filled.FastForward),
-        IconChoice("save", "Сохранить", Icons.Filled.Save),
-        IconChoice("load", "Загрузить", Icons.Filled.Upload),
-        IconChoice("camera", "Снимок", Icons.Filled.CameraAlt),
-        IconChoice("menu", "Меню", Icons.Filled.Menu),
-        IconChoice("reset", "Сброс", Icons.Filled.Refresh),
-        IconChoice("bookmark", "Слот", Icons.Filled.Bookmark),
-        IconChoice("tune", "Настройки", Icons.Filled.Tune),
+        IconChoice("", "Text", null),
+        IconChoice("bolt", "Bolt", Icons.Filled.Bolt),
+        IconChoice("star", "Star", Icons.Filled.Star),
+        IconChoice("shield", "Shield", Icons.Filled.Security),
+        IconChoice("heart", "Heart", Icons.Filled.Favorite),
+        IconChoice("target", "Target", Icons.Filled.GpsFixed),
+        IconChoice("gamepad", "Gamepad", Icons.Filled.Gamepad),
+        IconChoice("play", "Play", Icons.Filled.PlayArrow),
+        IconChoice("flash", "Turbo", Icons.Filled.FlashOn),
+        IconChoice("history", "Rewind", Icons.Filled.History),
+        IconChoice("ff", "Fast Forward", Icons.Filled.FastForward),
+        IconChoice("save", "Save", Icons.Filled.Save),
+        IconChoice("load", "Load", Icons.Filled.Upload),
+        IconChoice("camera", "Screenshot", Icons.Filled.CameraAlt),
+        IconChoice("menu", "Menu", Icons.Filled.Menu),
+        IconChoice("reset", "Reset", Icons.Filled.Refresh),
+        IconChoice("bookmark", "Slot", Icons.Filled.Bookmark),
+        IconChoice("tune", "Settings", Icons.Filled.Tune),
     )
 
     val TARGET_BUTTONS = listOf(
@@ -143,7 +145,7 @@ object OverlayCustomizationKit {
         else -> CircleShape
     }
 
-    fun applyAccentTint(base: GbcaButtonStyle, customAccentHex: String): GbcaButtonStyle {
+    fun applyAccentTint(base: WiiUButtonStyle, customAccentHex: String): WiiUButtonStyle {
         val custom = parseColorOrNull(customAccentHex) ?: return base
         return base.copy(
             glow = custom,
@@ -166,7 +168,6 @@ fun OverlayCustomizationSection(
     onButtonIconChanged: (buttonId: String, iconKey: String) -> Unit,
 ) {
     val colors = watermelon
-    val isRu = java.util.Locale.getDefault().language.equals("ru", ignoreCase = true)
     var selectedBtnTarget by remember { mutableStateOf("A") }
 
     Column(
@@ -175,7 +176,7 @@ fun OverlayCustomizationSection(
     ) {
         // 1. Custom Controls Accent Color
         Text(
-            text = if (isRu) "ЦВЕТ КНОПОК И ПОДСВЕТКИ" else "CONTROLS ACCENT COLOR",
+            text = stringResource(R.string.ov_cust_accent_title),
             color = colors.text2,
             fontFamily = WatermelonMono,
             fontSize = 11.sp,
@@ -216,7 +217,7 @@ fun OverlayCustomizationSection(
 
         // 2. Stick Visual Style
         Text(
-            text = if (isRu) "СТИЛЬ СТИКОВ" else "ANALOG STICK STYLE",
+            text = stringResource(R.string.ov_cust_stick_style_title),
             color = colors.text2,
             fontFamily = WatermelonMono,
             fontSize = 11.sp,
@@ -240,7 +241,7 @@ fun OverlayCustomizationSection(
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        text = if (isRu) opt.labelRu else opt.labelEn,
+                        text = stringResource(opt.labelRes),
                         color = if (selected) Color(0xFF05060A) else colors.text,
                         fontSize = 11.5.sp,
                         fontWeight = FontWeight.Bold,
@@ -252,7 +253,7 @@ fun OverlayCustomizationSection(
 
         // 3. Hotkey Strip Style
         Text(
-            text = if (isRu) "СТИЛЬ ГОРЯЧИХ КЛАВИШ" else "HOTKEYS STYLE",
+            text = stringResource(R.string.ov_cust_hotkey_style_title),
             color = colors.text2,
             fontFamily = WatermelonMono,
             fontSize = 11.sp,
@@ -276,7 +277,7 @@ fun OverlayCustomizationSection(
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        text = if (isRu) opt.labelRu else opt.labelEn,
+                        text = stringResource(opt.labelRes),
                         color = if (selected) Color(0xFF05060A) else colors.text,
                         fontSize = 11.5.sp,
                         fontWeight = FontWeight.Bold,
@@ -288,7 +289,7 @@ fun OverlayCustomizationSection(
 
         // 4. Custom Button & Hotkey Icons
         Text(
-            text = if (isRu) "ИКОНКИ КНОПОК И ГОРЯЧИХ КЛАВИШ" else "BUTTON & HOTKEY ICONS",
+            text = stringResource(R.string.ov_cust_icons_title),
             color = colors.text2,
             fontFamily = WatermelonMono,
             fontSize = 11.sp,

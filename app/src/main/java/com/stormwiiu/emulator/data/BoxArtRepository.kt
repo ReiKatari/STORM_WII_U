@@ -31,17 +31,17 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
 /**
- * Dual-source boxart repository (STORM DS parity):
- * 1. Libretro Thumbnails via bundled 9,132-title offline index (GB / GBC / GBA)
+ * Dual-source boxart repository:
+ * 1. Libretro Thumbnails via bundled offline index (Nintendo Wii U / Shop / Homebrew)
  *    with raw.githubusercontent.com primary + cdn.jsdelivr.net mirror fallback.
  * 2. RetroAchievements official boxart / title art via independent toggle.
  * 3. Custom user-selected cover image.
  *
- * All automatic cover sources default to OFF in GbcaCoreConfig (matching STORM DS).
+ * All automatic cover sources default to OFF in WiiUCoreConfig (matching STORM DS).
  */
 object BoxArtRepository {
     private const val TAG = "BoxArtRepository"
-    private const val USER_AGENT = "STORM-WIIU/1.0.1 (Android)"
+    private const val USER_AGENT = "STORM-WIIU/1.3.0 (Android)"
     private const val FUZZY_MATCH_THRESHOLD = 0.58
 
     private const val REPO_WII_U = "Nintendo_-_Wii_U"

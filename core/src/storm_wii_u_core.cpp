@@ -28,6 +28,7 @@
 #include "audio/IAudioInputAPI.h"
 #include "input/InputManager.h"
 #include "input/api/Controller.h"
+#include "input/emulated/ProController.h"
 #include "input/emulated/VPADController.h"
 #include "Common/MemPtr.h"
 #include "Common/cpu_features.h"
@@ -412,8 +413,18 @@ public:
     }
 
     void SwapBuffers(bool swapTV, bool swapDRC) override {
-        if (swapTV) g_bridge.tv_frames.fetch_add(1, std::memory_order_relaxed);
-        if (swapDRC) g_bridge.drc_frames.fetch_add(1, std::memory_order_relaxed);
+        if (swapTV) {
+            g_bridge.tv_frames.fetch_add(1, std::memory_order_relaxed);
+            if (!last_tv_rgba_.empty() && last_tv_w_ > 0 && last_tv_h_ > 0) {
+                publish_frame(last_tv_rgba_.data(), last_tv_w_, last_tv_h_, false);
+            }
+        }
+        if (swapDRC) {
+            g_bridge.drc_frames.fetch_add(1, std::memory_order_relaxed);
+            if (!last_drc_rgba_.empty() && last_drc_w_ > 0 && last_drc_h_ > 0) {
+                publish_frame(last_drc_rgba_.data(), last_drc_w_, last_drc_h_, true);
+            }
+        }
     }
 
     void DrawBackbufferQuad(LatteTextureView* texView, RendererOutputShader* /*shader*/, bool /*useLinearTexFilter*/,
@@ -424,8 +435,21 @@ public:
         if (st->rgba_pixels.empty()) return;
         const int fw = st->pix_w > 0 ? st->pix_w : std::max(1, st->width);
         const int fh = st->pix_h > 0 ? st->pix_h : std::max(1, st->height);
-        if (st->rgba_pixels.size() < static_cast<size_t>(fw) * static_cast<size_t>(fh)) return;
-        publish_frame(st->rgba_pixels.data(), fw, fh, padView);
+        const size_t pxCount = static_cast<size_t>(fw) * static_cast<size_t>(fh);
+        if (st->rgba_pixels.size() < pxCount) return;
+        if (padView) {
+            last_drc_w_ = fw;
+            last_drc_h_ = fh;
+            last_drc_rgba_.assign(st->rgba_pixels.begin(), st->rgba_pixels.begin() + pxCount);
+            for (auto& px : last_drc_rgba_) px |= 0xFF000000u;
+            publish_frame(last_drc_rgba_.data(), fw, fh, true);
+        } else {
+            last_tv_w_ = fw;
+            last_tv_h_ = fh;
+            last_tv_rgba_.assign(st->rgba_pixels.begin(), st->rgba_pixels.begin() + pxCount);
+            for (auto& px : last_tv_rgba_) px |= 0xFF000000u;
+            publish_frame(last_tv_rgba_.data(), fw, fh, false);
+        }
     }
 
     bool BeginFrame(bool /*mainWindow*/) override { return true; }
@@ -564,6 +588,12 @@ public:
 
 private:
     bool initialized_ = false;
+    std::vector<uint32_t> last_tv_rgba_;
+    std::vector<uint32_t> last_drc_rgba_;
+    int last_tv_w_ = 0;
+    int last_tv_h_ = 0;
+    int last_drc_w_ = 0;
+    int last_drc_h_ = 0;
 
     static void publish_frame(const uint32_t* rgba, int w, int h, bool is_drc) {
         std::lock_guard<std::mutex> lk(g_bridge.mu);
@@ -590,10 +620,52 @@ private:
     }
 };
 
-// Global Cemu one-time initialization
+// Global core one-time initialization
 std::once_flag g_cemu_init_once;
 bool g_cemu_initialized = false;
 std::shared_ptr<StormDrcController> g_drc_controller;
+std::shared_ptr<StormDrcController> g_pro_controller_p2;
+std::mutex g_pending_paths_mu;
+std::string g_pending_mlc_path;
+std::string g_pending_keys_path;
+std::string g_pending_fonts_dir;
+
+static void copy_keys_and_fonts_unlocked(const std::string& keys_path, const std::string& fonts_dir,
+                                         const fs::path& cfg_dir, const fs::path& data_dir) {
+    std::error_code ec;
+    if (!keys_path.empty()) {
+        fs::path src(keys_path);
+        fs::path dst = cfg_dir / "keys.txt";
+        if (fs::exists(src, ec) && !dst.empty()) {
+            fs::create_directories(cfg_dir, ec);
+            fs::copy_file(src, dst, fs::copy_options::overwrite_existing, ec);
+        }
+    }
+    if (!fonts_dir.empty()) {
+        fs::path froot(fonts_dir);
+        fs::path dst_shared = data_dir / "resources/sharedFonts";
+        if (!dst_shared.empty()) {
+            fs::create_directories(dst_shared, ec);
+            static constexpr const char* kFontFiles[] = {
+                "CafeCn.ttf", "CafeKr.ttf", "CafeStd.ttf", "CafeTw.ttf"
+            };
+            for (const char* fname : kFontFiles) {
+                const fs::path dst = dst_shared / fname;
+                const fs::path candidates[] = {
+                    froot / fname,
+                    froot / "sharedFonts" / fname,
+                    froot / "resources" / "sharedFonts" / fname,
+                };
+                for (const fs::path& src : candidates) {
+                    if (fs::exists(src, ec) && src != dst) {
+                        fs::copy_file(src, dst, fs::copy_options::overwrite_existing, ec);
+                        break;
+                    }
+                }
+            }
+        }
+    }
+}
 
 fs::path get_default_cemu_root() {
 #ifdef _WIN32
@@ -608,12 +680,21 @@ fs::path get_default_cemu_root() {
 
 void ensure_cemu_initialized(const std::string& custom_mlc = "") {
     std::call_once(g_cemu_init_once, [&]() {
-        fs::path root = get_default_cemu_root();
+        std::string pending_mlc, pending_keys, pending_fonts;
+        {
+            std::lock_guard<std::mutex> plk(g_pending_paths_mu);
+            pending_mlc = !custom_mlc.empty() ? custom_mlc : g_pending_mlc_path;
+            pending_keys = g_pending_keys_path;
+            pending_fonts = g_pending_fonts_dir;
+        }
+        fs::path root = (!pending_mlc.empty() && fs::path(pending_mlc).has_parent_path())
+            ? fs::path(pending_mlc).parent_path()
+            : get_default_cemu_root();
         fs::path user_dir = root / "user";
         fs::path cfg_dir = root / "config";
         fs::path cache_dir = root / "cache";
         fs::path data_dir = root / "data";
-        fs::path mlc_dir = custom_mlc.empty() ? (root / "mlc01") : fs::path(custom_mlc);
+        fs::path mlc_dir = pending_mlc.empty() ? (root / "mlc01") : fs::path(pending_mlc);
         std::error_code ec;
         fs::create_directories(user_dir, ec);
         fs::create_directories(cfg_dir, ec);
@@ -624,6 +705,9 @@ void ensure_cemu_initialized(const std::string& custom_mlc = "") {
         fs::create_directories(mlc_dir / "usr/title/0005000c", ec);
         fs::create_directories(mlc_dir / "usr/title/0005000e", ec);
         fs::create_directories(cfg_dir / "controllerProfiles", ec);
+
+        // Copy keys.txt and sharedFonts BEFORE ActiveSettings::SetPaths / TitleList init
+        copy_keys_and_fonts_unlocked(pending_keys, pending_fonts, cfg_dir, data_dir);
 
         std::set<fs::path> failed;
         ActiveSettings::SetPaths(true, root / "STORM_WII_U.exe", user_dir, cfg_dir, cache_dir, data_dir, failed);
@@ -693,6 +777,36 @@ void ensure_cemu_initialized(const std::string& custom_mlc = "") {
             vpad0->set_mapping(VPADController::kButtonId_StickR_Down, g_drc_controller, kRotationYN);
             vpad0->set_mapping(VPADController::kButtonId_StickR_Left, g_drc_controller, kRotationXN);
             vpad0->set_mapping(VPADController::kButtonId_StickR_Right, g_drc_controller, kRotationXP);
+        }
+
+        g_pro_controller_p2 = std::make_shared<StormDrcController>();
+        auto pro_created = InputManager::instance().set_controller(1, EmulatedController::Pro, g_pro_controller_p2);
+        if (auto pro1 = std::dynamic_pointer_cast<ProController>(pro_created)) {
+            pro1->set_mapping(ProController::kButtonId_A, g_pro_controller_p2, kButton0);
+            pro1->set_mapping(ProController::kButtonId_B, g_pro_controller_p2, kButton1);
+            pro1->set_mapping(ProController::kButtonId_X, g_pro_controller_p2, kButton2);
+            pro1->set_mapping(ProController::kButtonId_Y, g_pro_controller_p2, kButton3);
+            pro1->set_mapping(ProController::kButtonId_L, g_pro_controller_p2, kButton4);
+            pro1->set_mapping(ProController::kButtonId_R, g_pro_controller_p2, kButton5);
+            pro1->set_mapping(ProController::kButtonId_ZL, g_pro_controller_p2, kButton6);
+            pro1->set_mapping(ProController::kButtonId_ZR, g_pro_controller_p2, kButton7);
+            pro1->set_mapping(ProController::kButtonId_Plus, g_pro_controller_p2, kButton8);
+            pro1->set_mapping(ProController::kButtonId_Minus, g_pro_controller_p2, kButton9);
+            pro1->set_mapping(ProController::kButtonId_Home, g_pro_controller_p2, kButton10);
+            pro1->set_mapping(ProController::kButtonId_Up, g_pro_controller_p2, kButton11);
+            pro1->set_mapping(ProController::kButtonId_Down, g_pro_controller_p2, kButton12);
+            pro1->set_mapping(ProController::kButtonId_Left, g_pro_controller_p2, kButton13);
+            pro1->set_mapping(ProController::kButtonId_Right, g_pro_controller_p2, kButton14);
+            pro1->set_mapping(ProController::kButtonId_StickL, g_pro_controller_p2, kButton15);
+            pro1->set_mapping(ProController::kButtonId_StickR, g_pro_controller_p2, kButton16);
+            pro1->set_mapping(ProController::kButtonId_StickL_Up, g_pro_controller_p2, kAxisYP);
+            pro1->set_mapping(ProController::kButtonId_StickL_Down, g_pro_controller_p2, kAxisYN);
+            pro1->set_mapping(ProController::kButtonId_StickL_Left, g_pro_controller_p2, kAxisXN);
+            pro1->set_mapping(ProController::kButtonId_StickL_Right, g_pro_controller_p2, kAxisXP);
+            pro1->set_mapping(ProController::kButtonId_StickR_Up, g_pro_controller_p2, kRotationYP);
+            pro1->set_mapping(ProController::kButtonId_StickR_Down, g_pro_controller_p2, kRotationYN);
+            pro1->set_mapping(ProController::kButtonId_StickR_Left, g_pro_controller_p2, kRotationXN);
+            pro1->set_mapping(ProController::kButtonId_StickR_Right, g_pro_controller_p2, kRotationXP);
         }
         g_cemu_initialized = true;
     });
@@ -795,6 +909,12 @@ struct StormWiiUContext {
     float fast_forward_mult = 1.0f;
 
     uint32_t keys_mask = 0;
+    std::array<uint32_t, 4> player_keys{};
+    float player_lx[4]{};
+    float player_ly[4]{};
+    float player_rx[4]{};
+    float player_ry[4]{};
+    float rewind_speed_acc = 0.0f;
     float lx = 0.0f, ly = 0.0f, rx = 0.0f, ry = 0.0f;
     float touch_x = 0.5f, touch_y = 0.5f;
     int touch_down = 0;
@@ -997,51 +1117,42 @@ STORM_WII_U_API int storm_wii_u_set_audio_config(StormWiiUContext* ctx, const St
     return 0;
 }
 
+STORM_WII_U_API int storm_wii_u_preinit_system_paths(const char* mlc_path, const char* keys_path, const char* fonts_dir) {
+    {
+        std::lock_guard<std::mutex> plk(g_pending_paths_mu);
+        if (mlc_path && mlc_path[0]) g_pending_mlc_path = mlc_path;
+        if (keys_path && keys_path[0]) g_pending_keys_path = keys_path;
+        if (fonts_dir && fonts_dir[0]) g_pending_fonts_dir = fonts_dir;
+    }
+    if (g_cemu_initialized) {
+        if (mlc_path && mlc_path[0]) {
+            fs::path p(mlc_path);
+            std::error_code ec;
+            fs::create_directories(p, ec);
+            CafeTitleList::SetMLCPath(p);
+            CafeSaveList::SetMLCPath(p);
+        }
+        copy_keys_and_fonts_unlocked(
+            keys_path ? keys_path : "",
+            fonts_dir ? fonts_dir : "",
+            ActiveSettings::GetConfigPath(""),
+            ActiveSettings::GetDataPath(""));
+    }
+    return 0;
+}
+
 STORM_WII_U_API int storm_wii_u_set_system_paths(StormWiiUContext* ctx, const char* mlc_path, const char* keys_path, const char* fonts_dir) {
-    if (!ctx) return -1;
+    storm_wii_u_preinit_system_paths(mlc_path, keys_path, fonts_dir);
+    if (!ctx) return 0;
     std::lock_guard<std::recursive_mutex> lk(ctx->core_mutex);
     if (mlc_path && mlc_path[0]) {
         std::snprintf(ctx->cfg.mlc_path, sizeof(ctx->cfg.mlc_path), "%s", mlc_path);
-        fs::path p(mlc_path);
-        std::error_code ec;
-        fs::create_directories(p, ec);
-        CafeTitleList::SetMLCPath(p);
-        CafeSaveList::SetMLCPath(p);
     }
     if (keys_path && keys_path[0]) {
         std::snprintf(ctx->cfg.keys_txt_path, sizeof(ctx->cfg.keys_txt_path), "%s", keys_path);
-        std::error_code ec;
-        fs::path src(keys_path);
-        fs::path dst = ActiveSettings::GetConfigPath("keys.txt");
-        if (fs::exists(src, ec) && !dst.empty()) {
-            fs::copy_file(src, dst, fs::copy_options::overwrite_existing, ec);
-        }
     }
     if (fonts_dir && fonts_dir[0]) {
         std::snprintf(ctx->cfg.fonts_dir, sizeof(ctx->cfg.fonts_dir), "%s", fonts_dir);
-        std::error_code ec;
-        fs::path froot(fonts_dir);
-        fs::path dst_shared = ActiveSettings::GetDataPath("resources/sharedFonts");
-        if (!dst_shared.empty()) {
-            fs::create_directories(dst_shared, ec);
-            static constexpr const char* kFontFiles[] = {
-                "CafeCn.ttf", "CafeKr.ttf", "CafeStd.ttf", "CafeTw.ttf"
-            };
-            for (const char* fname : kFontFiles) {
-                const fs::path dst = dst_shared / fname;
-                const fs::path candidates[] = {
-                    froot / fname,
-                    froot / "sharedFonts" / fname,
-                    froot / "resources" / "sharedFonts" / fname,
-                };
-                for (const fs::path& src : candidates) {
-                    if (fs::exists(src, ec) && src != dst) {
-                        fs::copy_file(src, dst, fs::copy_options::overwrite_existing, ec);
-                        break;
-                    }
-                }
-            }
-        }
     }
     return 0;
 }
@@ -1108,6 +1219,7 @@ STORM_WII_U_API int storm_wii_u_load_rom_file(StormWiiUContext* ctx, const char*
     // LatteThread_Exit destroys g_renderer on title shutdown; recreate capture renderer before launch.
     if (!g_renderer) {
         g_renderer = std::make_unique<StormCaptureRenderer>();
+        g_renderer->Initialize();
     }
 
     fs::path p(rom_path);
@@ -1180,11 +1292,36 @@ STORM_WII_U_API int storm_wii_u_get_rom_info(const StormWiiUContext* ctx, StormW
 STORM_WII_U_API void storm_wii_u_set_keys(StormWiiUContext* ctx, uint32_t mask) {
     if (!ctx) return;
     ctx->keys_mask = mask;
+    ctx->player_keys[0] = mask;
 }
 
 STORM_WII_U_API void storm_wii_u_set_player_keys(StormWiiUContext* ctx, int player_0_to_3, uint32_t mask) {
-    if (!ctx) return;
+    if (!ctx || player_0_to_3 < 0 || player_0_to_3 >= 4) return;
+    ctx->player_keys[player_0_to_3] = mask;
     if (player_0_to_3 == 0) ctx->keys_mask = mask;
+    if (player_0_to_3 == 1 && g_pro_controller_p2) {
+        g_pro_controller_p2->set_state(mask, ctx->player_lx[1], ctx->player_ly[1],
+                                       ctx->player_rx[1], ctx->player_ry[1],
+                                       0.5f, 0.5f, false, 0.f, 0.f, 0.f, 0.f, 0.f, -1.f);
+    }
+}
+
+STORM_WII_U_API void storm_wii_u_set_player_input(StormWiiUContext* ctx, int player_0_to_3, uint32_t mask,
+                                                   float lx, float ly, float rx, float ry) {
+    if (!ctx || player_0_to_3 < 0 || player_0_to_3 >= 4) return;
+    ctx->player_keys[player_0_to_3] = mask;
+    ctx->player_lx[player_0_to_3] = lx;
+    ctx->player_ly[player_0_to_3] = ly;
+    ctx->player_rx[player_0_to_3] = rx;
+    ctx->player_ry[player_0_to_3] = ry;
+    if (player_0_to_3 == 0) {
+        ctx->keys_mask = mask;
+        ctx->lx = lx; ctx->ly = ly;
+        ctx->rx = rx; ctx->ry = ry;
+    } else if (player_0_to_3 == 1 && g_pro_controller_p2) {
+        g_pro_controller_p2->set_state(mask, lx, ly, rx, ry,
+                                       0.5f, 0.5f, false, 0.f, 0.f, 0.f, 0.f, 0.f, -1.f);
+    }
 }
 
 STORM_WII_U_API void storm_wii_u_set_vpad_input(StormWiiUContext* ctx,
@@ -1252,6 +1389,11 @@ STORM_WII_U_API int storm_wii_u_run_frame(StormWiiUContext* ctx) {
                                     ctx->touch_x, ctx->touch_y, ctx->touch_down != 0,
                                     ctx->gyro_x, ctx->gyro_y, ctx->gyro_z,
                                     ctx->accel_x, ctx->accel_y, ctx->accel_z);
+    }
+    if (g_pro_controller_p2) {
+        g_pro_controller_p2->set_state(ctx->player_keys[1], ctx->player_lx[1], ctx->player_ly[1],
+                                       ctx->player_rx[1], ctx->player_ry[1],
+                                       0.5f, 0.5f, false, 0.f, 0.f, 0.f, 0.f, 0.f, -1.f);
     }
 
     // Acquire latest TV & DRC frames from Cemu's StormTripleBuffer if published
@@ -1462,6 +1604,20 @@ STORM_WII_U_API int storm_wii_u_rewind_step(StormWiiUContext* ctx) {
     std::vector<uint8_t> st;
     if (!ctx->rewind_buf.pop_state(st, ctx->compiler.simd_active())) return -1;
     return storm_wii_u_load_state_buffer(ctx, st.data(), st.size());
+}
+
+STORM_WII_U_API int storm_wii_u_rewind_step_speed(StormWiiUContext* ctx, float speed_mult) {
+    if (!ctx || ctx->hardcore_mode) return -1;
+    ctx->rewind_speed_acc += std::clamp(speed_mult, 0.02f, 8.0f);
+    const int steps = static_cast<int>(ctx->rewind_speed_acc);
+    if (steps <= 0) return 0;
+    ctx->rewind_speed_acc -= static_cast<float>(steps);
+    int did = 0;
+    for (int i = 0; i < steps; ++i) {
+        if (storm_wii_u_rewind_step(ctx) != 0) break;
+        ++did;
+    }
+    return did > 0 ? 0 : -1;
 }
 
 STORM_WII_U_API int storm_wii_u_rewind_available_frames(const StormWiiUContext* ctx) {

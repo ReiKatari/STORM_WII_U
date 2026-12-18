@@ -44,7 +44,7 @@ import com.stormwiiu.emulator.StormWiiUApplication
 import com.stormwiiu.emulator.model.ConsoleSystem
 import com.stormwiiu.emulator.model.ScreenRectConfig
 
-enum class GbcaSkinId(
+enum class WiiUSkinId(
     val key: String,
     val system: ConsoleSystem?,
     @StringRes val labelRes: Int,
@@ -94,10 +94,10 @@ enum class GbcaSkinId(
     fun localizedLabel(): String = stringResource(labelRes)
 
     companion object {
-        fun forSystem(system: ConsoleSystem): List<GbcaSkinId> =
+        fun forSystem(system: ConsoleSystem): List<WiiUSkinId> =
             entries.filter { it.system == system } + listOf(NONE)
 
-        fun fromKey(key: String?, system: ConsoleSystem): GbcaSkinId {
+        fun fromKey(key: String?, system: ConsoleSystem): WiiUSkinId {
             val found = entries.firstOrNull { it.key.equals(key, ignoreCase = true) }
             if (found == NONE) return NONE
             if (found != null && found.system == system) return found
@@ -128,44 +128,44 @@ private data class SkinColors(
     val title: String,
 )
 
-private fun resolvePalette(id: GbcaSkinId): SkinColors = when (id) {
+private fun resolvePalette(id: WiiUSkinId): SkinColors = when (id) {
     // 1. NINTENDO WII U
-    GbcaSkinId.WIIU_DELUXE_BLACK -> SkinColors(Color(0xFF1A1E28), Color(0xFF0B0E14), Color(0xFF009AC7), Color(0xFF0D1118), Color(0xFF009AC7), Color(0xFF38BDF8), Color(0xFFF1F5F9), Color(0xFF009AC7), HardwareShellForm.WIIU_DELUXE, false, false, "NINTENDO WII U DELUXE")
-    GbcaSkinId.WIIU_BASIC_WHITE -> SkinColors(Color(0xFFF1F5F9), Color(0xFFCBD5E1), Color(0xFF94A3B8), Color(0xFF1E293B), Color(0xFF009AC7), Color(0xFF0284C7), Color(0xFF0F172A), Color(0xFF009AC7), HardwareShellForm.WIIU_DELUXE, false, false, "NINTENDO WII U BASIC")
-    GbcaSkinId.WIIU_WIND_WAKER -> SkinColors(Color(0xFF141822), Color(0xFF090C12), Color(0xFFD4AF37), Color(0xFF12141B), Color(0xFFFACC15), Color(0xFFB45309), Color(0xFFFEF3C7), Color(0xFF22C55E), HardwareShellForm.WIIU_DELUXE, false, true, "WII U WIND WAKER EDITION")
-    GbcaSkinId.WIIU_XENOBLADE_X -> SkinColors(Color(0xFF1E2430), Color(0xFF0C1018), Color(0xFF38BDF8), Color(0xFF0E131D), Color(0xFF38BDF8), Color(0xFFEF4444), Color(0xFFE0F2FE), Color(0xFF38BDF8), HardwareShellForm.WIIU_DELUXE, false, true, "WII U XENOBLADE CHRONICLES X")
-    GbcaSkinId.WIIU_MARIO_MAKER -> SkinColors(Color(0xFFFACC15), Color(0xFFCA8A04), Color(0xFFDC2626), Color(0xFF1E1B18), Color(0xFFEF4444), Color(0xFF2563EB), Color(0xFFFEF9C3), Color(0xFFEF4444), HardwareShellForm.WIIU_DELUXE, false, false, "WII U SUPER MARIO MAKER")
-    GbcaSkinId.WIIU_SPLATOON_NEON -> SkinColors(Color(0xFF18181B), Color(0xFF09090B), Color(0xFFEC4899), Color(0xFF0D0B14), Color(0xFF22C55E), Color(0xFFEC4899), Color(0xFFFDF2F8), Color(0xFF22C55E), HardwareShellForm.WIIU_DELUXE, false, false, "WII U SPLATOON EDITION")
-    GbcaSkinId.WIIU_GOLD_EDITION -> SkinColors(Color(0xFFF6D365), Color(0xFFB48119), Color(0xFFD97706), Color(0xFF231D0F), Color(0xFFFEF08A), Color(0xFFB45309), Color(0xFFFEF9C3), Color(0xFF22C55E), HardwareShellForm.WIIU_DELUXE, false, true, "WII U GOLD EDITION")
-    GbcaSkinId.WIIU_TRANSPARENT_CRYSTAL -> SkinColors(Color(0xFF67E8F9), Color(0xFF0891B2), Color(0xFF38BDF8), Color(0xFF082026), Color(0xFFA5F3FC), Color(0xFF0284C7), Color(0xFFE0F2FE), Color(0xFF38BDF8), HardwareShellForm.WIIU_DELUXE, true, false, "WII U CRYSTAL EDITION")
-    GbcaSkinId.WIIU_STORM_AURORA -> SkinColors(Color(0xFF0E1526), Color(0xFF050810), Color(0xFF00E5FF), Color(0xFF070A12), Color(0xFF00E5FF), Color(0xFF22C55E), Color(0xFFE0F2FE), Color(0xFF00E5FF), HardwareShellForm.AURORA, false, false, "STORM WII U AURORA")
-    GbcaSkinId.WIIU_STORM_STYLE -> SkinColors(Color(0xFF18102C), Color(0xFF090612), Color(0xFFA855F7), Color(0xFF0B0714), Color(0xFFEC4899), Color(0xFF009AC7), Color(0xFFFDF4FF), Color(0xFFEC4899), HardwareShellForm.AURORA, false, false, "STORM STYLE WII U")
+    WiiUSkinId.WIIU_DELUXE_BLACK -> SkinColors(Color(0xFF1A1E28), Color(0xFF0B0E14), Color(0xFF009AC7), Color(0xFF0D1118), Color(0xFF009AC7), Color(0xFF38BDF8), Color(0xFFF1F5F9), Color(0xFF009AC7), HardwareShellForm.WIIU_DELUXE, false, false, "NINTENDO WII U DELUXE")
+    WiiUSkinId.WIIU_BASIC_WHITE -> SkinColors(Color(0xFFF1F5F9), Color(0xFFCBD5E1), Color(0xFF94A3B8), Color(0xFF1E293B), Color(0xFF009AC7), Color(0xFF0284C7), Color(0xFF0F172A), Color(0xFF009AC7), HardwareShellForm.WIIU_DELUXE, false, false, "NINTENDO WII U BASIC")
+    WiiUSkinId.WIIU_WIND_WAKER -> SkinColors(Color(0xFF141822), Color(0xFF090C12), Color(0xFFD4AF37), Color(0xFF12141B), Color(0xFFFACC15), Color(0xFFB45309), Color(0xFFFEF3C7), Color(0xFF22C55E), HardwareShellForm.WIIU_DELUXE, false, true, "WII U WIND WAKER EDITION")
+    WiiUSkinId.WIIU_XENOBLADE_X -> SkinColors(Color(0xFF1E2430), Color(0xFF0C1018), Color(0xFF38BDF8), Color(0xFF0E131D), Color(0xFF38BDF8), Color(0xFFEF4444), Color(0xFFE0F2FE), Color(0xFF38BDF8), HardwareShellForm.WIIU_DELUXE, false, true, "WII U XENOBLADE CHRONICLES X")
+    WiiUSkinId.WIIU_MARIO_MAKER -> SkinColors(Color(0xFFFACC15), Color(0xFFCA8A04), Color(0xFFDC2626), Color(0xFF1E1B18), Color(0xFFEF4444), Color(0xFF2563EB), Color(0xFFFEF9C3), Color(0xFFEF4444), HardwareShellForm.WIIU_DELUXE, false, false, "WII U SUPER MARIO MAKER")
+    WiiUSkinId.WIIU_SPLATOON_NEON -> SkinColors(Color(0xFF18181B), Color(0xFF09090B), Color(0xFFEC4899), Color(0xFF0D0B14), Color(0xFF22C55E), Color(0xFFEC4899), Color(0xFFFDF2F8), Color(0xFF22C55E), HardwareShellForm.WIIU_DELUXE, false, false, "WII U SPLATOON EDITION")
+    WiiUSkinId.WIIU_GOLD_EDITION -> SkinColors(Color(0xFFF6D365), Color(0xFFB48119), Color(0xFFD97706), Color(0xFF231D0F), Color(0xFFFEF08A), Color(0xFFB45309), Color(0xFFFEF9C3), Color(0xFF22C55E), HardwareShellForm.WIIU_DELUXE, false, true, "WII U GOLD EDITION")
+    WiiUSkinId.WIIU_TRANSPARENT_CRYSTAL -> SkinColors(Color(0xFF67E8F9), Color(0xFF0891B2), Color(0xFF38BDF8), Color(0xFF082026), Color(0xFFA5F3FC), Color(0xFF0284C7), Color(0xFFE0F2FE), Color(0xFF38BDF8), HardwareShellForm.WIIU_DELUXE, true, false, "WII U CRYSTAL EDITION")
+    WiiUSkinId.WIIU_STORM_AURORA -> SkinColors(Color(0xFF0E1526), Color(0xFF050810), Color(0xFF00E5FF), Color(0xFF070A12), Color(0xFF00E5FF), Color(0xFF22C55E), Color(0xFFE0F2FE), Color(0xFF00E5FF), HardwareShellForm.AURORA, false, false, "STORM WII U AURORA")
+    WiiUSkinId.WIIU_STORM_STYLE -> SkinColors(Color(0xFF18102C), Color(0xFF090612), Color(0xFFA855F7), Color(0xFF0B0714), Color(0xFFEC4899), Color(0xFF009AC7), Color(0xFFFDF4FF), Color(0xFFEC4899), HardwareShellForm.AURORA, false, false, "STORM STYLE WII U")
 
     // 2. WII U ESHOP
-    GbcaSkinId.ESHOP_CLASSIC_BLUE -> SkinColors(Color(0xFF0C4A6E), Color(0xFF082F49), Color(0xFF38BDF8), Color(0xFF091826), Color(0xFF38BDF8), Color(0xFF0EA5E9), Color(0xFFF0F9FF), Color(0xFF38BDF8), HardwareShellForm.ESHOP_DECK, false, false, "WII U ESHOP CLASSIC BLUE")
-    GbcaSkinId.ESHOP_DELUXE_BLACK -> SkinColors(Color(0xFF1E293B), Color(0xFF0F172A), Color(0xFF38BDF8), Color(0xFF090D16), Color(0xFF0EA5E9), Color(0xFF334155), Color(0xFFF8FAFC), Color(0xFF38BDF8), HardwareShellForm.ESHOP_DECK, false, false, "WII U ESHOP BLACK")
-    GbcaSkinId.ESHOP_PURE_WHITE -> SkinColors(Color(0xFFF8FAFC), Color(0xFFCBD5E1), Color(0xFF38BDF8), Color(0xFF1E293B), Color(0xFF0284C7), Color(0xFF94A3B8), Color(0xFF0F172A), Color(0xFF0EA5E9), HardwareShellForm.ESHOP_DECK, false, false, "WII U ESHOP PURE WHITE")
-    GbcaSkinId.ESHOP_MINT_CYAN -> SkinColors(Color(0xFF0F766E), Color(0xFF042F2E), Color(0xFF2DD4BF), Color(0xFF071E1C), Color(0xFF5EEAD4), Color(0xFF14B8A6), Color(0xFFF0FDFA), Color(0xFF2DD4BF), HardwareShellForm.ESHOP_DECK, false, false, "WII U ESHOP MINT")
-    GbcaSkinId.ESHOP_INDIGO_ARCADE -> SkinColors(Color(0xFF312E81), Color(0xFF1E1B4B), Color(0xFF818CF8), Color(0xFF0E0D24), Color(0xFFA5B4FC), Color(0xFF4F46E5), Color(0xFFEEF2FF), Color(0xFF818CF8), HardwareShellForm.ESHOP_DECK, false, false, "WII U ESHOP INDIGO")
-    GbcaSkinId.ESHOP_EMERALD_GLASS -> SkinColors(Color(0xFF065F46), Color(0xFF022C22), Color(0xFF34D399), Color(0xFF062018), Color(0xFF6EE7B7), Color(0xFF10B981), Color(0xFFECFDF5), Color(0xFF34D399), HardwareShellForm.ESHOP_DECK, false, true, "WII U ESHOP EMERALD")
-    GbcaSkinId.ESHOP_GOLD_EDITION -> SkinColors(Color(0xFFFACC15), Color(0xFFB45309), Color(0xFF78350F), Color(0xFF1F1607), Color(0xFFFEF08A), Color(0xFFD97706), Color(0xFFFEF9C3), Color(0xFF22C55E), HardwareShellForm.ESHOP_DECK, false, true, "WII U ESHOP GOLD")
-    GbcaSkinId.ESHOP_TRANSPARENT_CRYSTAL -> SkinColors(Color(0xFF7DD3FC), Color(0xFF0284C7), Color(0xFF38BDF8), Color(0xFF0B1F2E), Color(0xFFBAE6FD), Color(0xFF0369A1), Color(0xFFF0F9FF), Color(0xFF38BDF8), HardwareShellForm.ESHOP_DECK, true, false, "WII U ESHOP CRYSTAL")
-    GbcaSkinId.ESHOP_STORM_AURORA -> SkinColors(Color(0xFF0A1628), Color(0xFF040912), Color(0xFF00E5FF), Color(0xFF060E1A), Color(0xFF00E5FF), Color(0xFF38BDF8), Color(0xFFE0F2FE), Color(0xFF00E5FF), HardwareShellForm.AURORA, false, false, "STORM ESHOP AURORA")
-    GbcaSkinId.ESHOP_STORM_STYLE -> SkinColors(Color(0xFF0D1422), Color(0xFF05080F), Color(0xFF38BDF8), Color(0xFF070B14), Color(0xFF38BDF8), Color(0xFFF59E0B), Color(0xFFF0F9FF), Color(0xFF38BDF8), HardwareShellForm.AURORA, false, false, "STORM STYLE ESHOP")
+    WiiUSkinId.ESHOP_CLASSIC_BLUE -> SkinColors(Color(0xFF0C4A6E), Color(0xFF082F49), Color(0xFF38BDF8), Color(0xFF091826), Color(0xFF38BDF8), Color(0xFF0EA5E9), Color(0xFFF0F9FF), Color(0xFF38BDF8), HardwareShellForm.ESHOP_DECK, false, false, "WII U ESHOP CLASSIC BLUE")
+    WiiUSkinId.ESHOP_DELUXE_BLACK -> SkinColors(Color(0xFF1E293B), Color(0xFF0F172A), Color(0xFF38BDF8), Color(0xFF090D16), Color(0xFF0EA5E9), Color(0xFF334155), Color(0xFFF8FAFC), Color(0xFF38BDF8), HardwareShellForm.ESHOP_DECK, false, false, "WII U ESHOP BLACK")
+    WiiUSkinId.ESHOP_PURE_WHITE -> SkinColors(Color(0xFFF8FAFC), Color(0xFFCBD5E1), Color(0xFF38BDF8), Color(0xFF1E293B), Color(0xFF0284C7), Color(0xFF94A3B8), Color(0xFF0F172A), Color(0xFF0EA5E9), HardwareShellForm.ESHOP_DECK, false, false, "WII U ESHOP PURE WHITE")
+    WiiUSkinId.ESHOP_MINT_CYAN -> SkinColors(Color(0xFF0F766E), Color(0xFF042F2E), Color(0xFF2DD4BF), Color(0xFF071E1C), Color(0xFF5EEAD4), Color(0xFF14B8A6), Color(0xFFF0FDFA), Color(0xFF2DD4BF), HardwareShellForm.ESHOP_DECK, false, false, "WII U ESHOP MINT")
+    WiiUSkinId.ESHOP_INDIGO_ARCADE -> SkinColors(Color(0xFF312E81), Color(0xFF1E1B4B), Color(0xFF818CF8), Color(0xFF0E0D24), Color(0xFFA5B4FC), Color(0xFF4F46E5), Color(0xFFEEF2FF), Color(0xFF818CF8), HardwareShellForm.ESHOP_DECK, false, false, "WII U ESHOP INDIGO")
+    WiiUSkinId.ESHOP_EMERALD_GLASS -> SkinColors(Color(0xFF065F46), Color(0xFF022C22), Color(0xFF34D399), Color(0xFF062018), Color(0xFF6EE7B7), Color(0xFF10B981), Color(0xFFECFDF5), Color(0xFF34D399), HardwareShellForm.ESHOP_DECK, false, true, "WII U ESHOP EMERALD")
+    WiiUSkinId.ESHOP_GOLD_EDITION -> SkinColors(Color(0xFFFACC15), Color(0xFFB45309), Color(0xFF78350F), Color(0xFF1F1607), Color(0xFFFEF08A), Color(0xFFD97706), Color(0xFFFEF9C3), Color(0xFF22C55E), HardwareShellForm.ESHOP_DECK, false, true, "WII U ESHOP GOLD")
+    WiiUSkinId.ESHOP_TRANSPARENT_CRYSTAL -> SkinColors(Color(0xFF7DD3FC), Color(0xFF0284C7), Color(0xFF38BDF8), Color(0xFF0B1F2E), Color(0xFFBAE6FD), Color(0xFF0369A1), Color(0xFFF0F9FF), Color(0xFF38BDF8), HardwareShellForm.ESHOP_DECK, true, false, "WII U ESHOP CRYSTAL")
+    WiiUSkinId.ESHOP_STORM_AURORA -> SkinColors(Color(0xFF0A1628), Color(0xFF040912), Color(0xFF00E5FF), Color(0xFF060E1A), Color(0xFF00E5FF), Color(0xFF38BDF8), Color(0xFFE0F2FE), Color(0xFF00E5FF), HardwareShellForm.AURORA, false, false, "STORM ESHOP AURORA")
+    WiiUSkinId.ESHOP_STORM_STYLE -> SkinColors(Color(0xFF0D1422), Color(0xFF05080F), Color(0xFF38BDF8), Color(0xFF070B14), Color(0xFF38BDF8), Color(0xFFF59E0B), Color(0xFFF0F9FF), Color(0xFF38BDF8), HardwareShellForm.AURORA, false, false, "STORM STYLE ESHOP")
 
     // 3. WII U HOMEBREW
-    GbcaSkinId.HOMEBREW_AROMA_CYAN -> SkinColors(Color(0xFF083344), Color(0xFF041C24), Color(0xFF22D3EE), Color(0xFF06161C), Color(0xFF67E8F9), Color(0xFF06B6D4), Color(0xFFECFEFF), Color(0xFF22D3EE), HardwareShellForm.HOMEBREW_DEVKIT, false, false, "WII U AROMA CYAN")
-    GbcaSkinId.HOMEBREW_TIRAMISU_AMBER -> SkinColors(Color(0xFF451A03), Color(0xFF1C0A00), Color(0xFFF59E0B), Color(0xFF180D04), Color(0xFFFBBF24), Color(0xFFD97706), Color(0xFFFFFBEB), Color(0xFFF59E0B), HardwareShellForm.HOMEBREW_DEVKIT, false, false, "WII U TIRAMISU AMBER")
-    GbcaSkinId.HOMEBREW_CAFFIINE_BLUE -> SkinColors(Color(0xFF1E3A8A), Color(0xFF0F172A), Color(0xFF38BDF8), Color(0xFF09101E), Color(0xFF7DD3FC), Color(0xFF0284C7), Color(0xFFF0F9FF), Color(0xFF38BDF8), HardwareShellForm.HOMEBREW_DEVKIT, false, false, "WII U DEV BLUE")
-    GbcaSkinId.HOMEBREW_SYNTH_PURPLE -> SkinColors(Color(0xFF4C1D95), Color(0xFF2E1065), Color(0xFFA855F7), Color(0xFF16082E), Color(0xFFD8B4FE), Color(0xFF7E22CE), Color(0xFFFAF5FF), Color(0xFFA855F7), HardwareShellForm.HOMEBREW_DEVKIT, false, false, "WII U SYNTH PURPLE")
-    GbcaSkinId.HOMEBREW_INDIE_GREEN -> SkinColors(Color(0xFF14532D), Color(0xFF052E16), Color(0xFF22C55E), Color(0xFF071A0E), Color(0xFF86EFAC), Color(0xFF16A34A), Color(0xFFF0FDF4), Color(0xFF22C55E), HardwareShellForm.HOMEBREW_DEVKIT, false, false, "WII U INDIE GREEN")
-    GbcaSkinId.HOMEBREW_CARBON_PRO -> SkinColors(Color(0xFF27272A), Color(0xFF18181B), Color(0xFF52525B), Color(0xFF09090B), Color(0xFFA1A1AA), Color(0xFF3F3F46), Color(0xFFFAFAFA), Color(0xFF22C55E), HardwareShellForm.HOMEBREW_DEVKIT, false, true, "WII U CARBON DEV")
-    GbcaSkinId.HOMEBREW_GOLD_EDITION -> SkinColors(Color(0xFFFACC15), Color(0xFFB45309), Color(0xFF78350F), Color(0xFF1D1305), Color(0xFFFEF08A), Color(0xFFD97706), Color(0xFFFEF9C3), Color(0xFF22C55E), HardwareShellForm.HOMEBREW_DEVKIT, false, true, "WII U HOMEBREW GOLD")
-    GbcaSkinId.HOMEBREW_TRANSPARENT_CRYSTAL -> SkinColors(Color(0xFF6EE7B7), Color(0xFF059669), Color(0xFF34D399), Color(0xFF062018), Color(0xFFA7F3D0), Color(0xFF047857), Color(0xFFECFDF5), Color(0xFF34D399), HardwareShellForm.HOMEBREW_DEVKIT, true, false, "WII U HOMEBREW CRYSTAL")
-    GbcaSkinId.HOMEBREW_STORM_AURORA -> SkinColors(Color(0xFF0A1D18), Color(0xFF040B09), Color(0xFF00E5FF), Color(0xFF06100E), Color(0xFF10B981), Color(0xFF00E5FF), Color(0xFFECFDF5), Color(0xFF00E5FF), HardwareShellForm.AURORA, false, false, "STORM HOMEBREW AURORA")
-    GbcaSkinId.HOMEBREW_STORM_STYLE -> SkinColors(Color(0xFF121526), Color(0xFF060810), Color(0xFF22C55E), Color(0xFF090B14), Color(0xFF22C55E), Color(0xFFA855F7), Color(0xFFF0FDF4), Color(0xFF22C55E), HardwareShellForm.AURORA, false, false, "STORM STYLE HOMEBREW")
+    WiiUSkinId.HOMEBREW_AROMA_CYAN -> SkinColors(Color(0xFF083344), Color(0xFF041C24), Color(0xFF22D3EE), Color(0xFF06161C), Color(0xFF67E8F9), Color(0xFF06B6D4), Color(0xFFECFEFF), Color(0xFF22D3EE), HardwareShellForm.HOMEBREW_DEVKIT, false, false, "WII U AROMA CYAN")
+    WiiUSkinId.HOMEBREW_TIRAMISU_AMBER -> SkinColors(Color(0xFF451A03), Color(0xFF1C0A00), Color(0xFFF59E0B), Color(0xFF180D04), Color(0xFFFBBF24), Color(0xFFD97706), Color(0xFFFFFBEB), Color(0xFFF59E0B), HardwareShellForm.HOMEBREW_DEVKIT, false, false, "WII U TIRAMISU AMBER")
+    WiiUSkinId.HOMEBREW_CAFFIINE_BLUE -> SkinColors(Color(0xFF1E3A8A), Color(0xFF0F172A), Color(0xFF38BDF8), Color(0xFF09101E), Color(0xFF7DD3FC), Color(0xFF0284C7), Color(0xFFF0F9FF), Color(0xFF38BDF8), HardwareShellForm.HOMEBREW_DEVKIT, false, false, "WII U DEV BLUE")
+    WiiUSkinId.HOMEBREW_SYNTH_PURPLE -> SkinColors(Color(0xFF4C1D95), Color(0xFF2E1065), Color(0xFFA855F7), Color(0xFF16082E), Color(0xFFD8B4FE), Color(0xFF7E22CE), Color(0xFFFAF5FF), Color(0xFFA855F7), HardwareShellForm.HOMEBREW_DEVKIT, false, false, "WII U SYNTH PURPLE")
+    WiiUSkinId.HOMEBREW_INDIE_GREEN -> SkinColors(Color(0xFF14532D), Color(0xFF052E16), Color(0xFF22C55E), Color(0xFF071A0E), Color(0xFF86EFAC), Color(0xFF16A34A), Color(0xFFF0FDF4), Color(0xFF22C55E), HardwareShellForm.HOMEBREW_DEVKIT, false, false, "WII U INDIE GREEN")
+    WiiUSkinId.HOMEBREW_CARBON_PRO -> SkinColors(Color(0xFF27272A), Color(0xFF18181B), Color(0xFF52525B), Color(0xFF09090B), Color(0xFFA1A1AA), Color(0xFF3F3F46), Color(0xFFFAFAFA), Color(0xFF22C55E), HardwareShellForm.HOMEBREW_DEVKIT, false, true, "WII U CARBON DEV")
+    WiiUSkinId.HOMEBREW_GOLD_EDITION -> SkinColors(Color(0xFFFACC15), Color(0xFFB45309), Color(0xFF78350F), Color(0xFF1D1305), Color(0xFFFEF08A), Color(0xFFD97706), Color(0xFFFEF9C3), Color(0xFF22C55E), HardwareShellForm.HOMEBREW_DEVKIT, false, true, "WII U HOMEBREW GOLD")
+    WiiUSkinId.HOMEBREW_TRANSPARENT_CRYSTAL -> SkinColors(Color(0xFF6EE7B7), Color(0xFF059669), Color(0xFF34D399), Color(0xFF062018), Color(0xFFA7F3D0), Color(0xFF047857), Color(0xFFECFDF5), Color(0xFF34D399), HardwareShellForm.HOMEBREW_DEVKIT, true, false, "WII U HOMEBREW CRYSTAL")
+    WiiUSkinId.HOMEBREW_STORM_AURORA -> SkinColors(Color(0xFF0A1D18), Color(0xFF040B09), Color(0xFF00E5FF), Color(0xFF06100E), Color(0xFF10B981), Color(0xFF00E5FF), Color(0xFFECFDF5), Color(0xFF00E5FF), HardwareShellForm.AURORA, false, false, "STORM HOMEBREW AURORA")
+    WiiUSkinId.HOMEBREW_STORM_STYLE -> SkinColors(Color(0xFF121526), Color(0xFF060810), Color(0xFF22C55E), Color(0xFF090B14), Color(0xFF22C55E), Color(0xFFA855F7), Color(0xFFF0FDF4), Color(0xFF22C55E), HardwareShellForm.AURORA, false, false, "STORM STYLE HOMEBREW")
 
-    GbcaSkinId.NONE -> SkinColors(Color.Black, Color.Black, Color.Black, Color.Black, Color.Black, Color.Black, Color.White, Color.Green, HardwareShellForm.WIIU_DELUXE, false, false, "")
+    WiiUSkinId.NONE -> SkinColors(Color.Black, Color.Black, Color.Black, Color.Black, Color.Black, Color.Black, Color.White, Color.Green, HardwareShellForm.WIIU_DELUXE, false, false, "")
 }
 
 fun computeGameViewportRect(
@@ -173,7 +173,7 @@ fun computeGameViewportRect(
     containerH: Int,
     nativeW: Int,
     nativeH: Int,
-    skinId: GbcaSkinId,
+    skinId: WiiUSkinId,
     aspectMode: Int,
     customScreen: ScreenRectConfig? = null,
     safeLeftPx: Float = 0f,
@@ -227,7 +227,7 @@ fun computeGameViewportRect(
     val preset = customScreen?.screenPreset ?: 0
     val effAspect = customScreen?.aspectMode ?: aspectMode
 
-    if (preset == 2 || (skinId == GbcaSkinId.NONE && effAspect == 2)) {
+    if (preset == 2 || (skinId == WiiUSkinId.NONE && effAspect == 2)) {
         return Rect(0f, 0f, containerW.toFloat().coerceAtLeast(1f), containerH.toFloat().coerceAtLeast(1f))
     }
 
@@ -253,7 +253,7 @@ fun computeGameViewportRect(
         return Rect(left, top, left + targetW, top + targetH)
     }
 
-    if (skinId == GbcaSkinId.NONE) {
+    if (skinId == WiiUSkinId.NONE) {
         val wideLandscape = isLandscape && srcAspect > 1.55f
         val availW = if (wideLandscape) cw * 0.64f else if (isLandscape) containerW.toFloat().coerceAtLeast(64f) else cw * 0.94f
         val availH = if (wideLandscape) ch * 0.78f else if (isLandscape) containerH.toFloat().coerceAtLeast(64f) else ch * 0.43f
@@ -310,12 +310,12 @@ fun computeGameViewportRect(
 
 @Composable
 fun ConsoleSkinOverlayView(
-    skinId: GbcaSkinId,
+    skinId: WiiUSkinId,
     screenRect: Rect,
     dimmingPercent: Int = 100,
     modifier: Modifier = Modifier,
 ) {
-    if (skinId == GbcaSkinId.NONE) return
+    if (skinId == WiiUSkinId.NONE) return
     val palette = remember(skinId) { resolvePalette(skinId) }
     val dimFactor = (dimmingPercent.coerceIn(30, 100) / 100f)
     val density = LocalDensity.current

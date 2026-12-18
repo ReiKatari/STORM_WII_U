@@ -1,5 +1,9 @@
 package com.stormwiiu.emulator.ui.library
 
+import com.stormwiiu.emulator.ui.common.stormTvFocusRing
+import androidx.compose.material.icons.automirrored.filled.ExitToApp
+import android.os.Process
+import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -107,6 +111,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.SortByAlpha
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Info
@@ -176,7 +181,7 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.stormwiiu.emulator.BuildConfig
 import com.stormwiiu.emulator.R
-import com.stormwiiu.emulator.data.GbcaPrefs
+import com.stormwiiu.emulator.data.WiiUPrefs
 import com.stormwiiu.emulator.data.RomRepository
 import com.stormwiiu.emulator.model.RomEntry
 import com.stormwiiu.emulator.model.RomFilter
@@ -190,7 +195,9 @@ import com.stormwiiu.emulator.sgw.SgwUpdateCandidate
 import com.stormwiiu.emulator.ui.common.StormBoxArtAspectRatio
 import com.stormwiiu.emulator.ui.common.StormCoverModPill
 import com.stormwiiu.emulator.ui.common.StormCoverPlatformPill
+import com.stormwiiu.emulator.ui.common.StormDropdownItem
 import com.stormwiiu.emulator.ui.common.StormDsDialogScaffold
+import com.stormwiiu.emulator.ui.common.StormIconDropdown
 import com.stormwiiu.emulator.ui.common.StormModalDialog
 import com.stormwiiu.emulator.ui.common.StormPopupImmersiveEffect
 import com.stormwiiu.emulator.ui.common.WatermelonMark
@@ -256,6 +263,7 @@ fun RomBrowserScreen(
     onImportSaveFile: (RomEntry) -> Unit = {},
     onPickCustomCover: (RomEntry) -> Unit,
     onClearCustomCover: (RomEntry) -> Unit = {},
+    onDeleteRom: (RomEntry) -> Unit = {},
     hasCustomCover: (RomEntry) -> Boolean = { false },
     onOpenMultiplayer: (() -> Unit)? = null,
     hasNearbyRooms: Boolean = false,
@@ -266,7 +274,7 @@ fun RomBrowserScreen(
 ) {
     val colors = watermelon
     val context = LocalContext.current
-    val cfg = GbcaPrefs.coreConfigState.value
+    val cfg = WiiUPrefs.coreConfigState.value
     val useHeaderTitle = cfg.romDisplayNameMode == 1
     var searchOpen by remember { mutableStateOf(false) }
     var contextRom by remember { mutableStateOf<RomEntry?>(null) }
@@ -690,6 +698,7 @@ fun RomBrowserScreen(
             onImportSaveFile = { contextRom = null; onImportSaveFile(rom) },
             onPickCustomCover = { onPickCustomCover(rom); contextRom = null },
             onClearCustomCover = { onClearCustomCover(rom); contextRom = null },
+            onDeleteRom = { onDeleteRom(rom); contextRom = null },
             onViewCover = { contextRom = null; fullscreenCoverRom = rom },
             onShowInfo = { contextRom = null; infoRom = rom },
         )
@@ -1033,6 +1042,8 @@ private fun WatermelonLibraryHeader(
 ) {
     val colors = watermelon
     var overflowOpen by remember { mutableStateOf(false) }
+    var showFullExitConfirm by remember { mutableStateOf(false) }
+    val hostActivity = LocalContext.current as? Activity
     val searchFocusRequester = remember { FocusRequester() }
     val screenWidthDp = LocalConfiguration.current.screenWidthDp
     val compactBar = screenWidthDp < 400
@@ -1234,6 +1245,46 @@ private fun WatermelonLibraryHeader(
                 IconButton(onClick = onOpenSettings, modifier = Modifier.size(barBtnSize)) {
                     Icon(Icons.Filled.Tune, contentDescription = stringResource(R.string.settings), tint = colors.text2, modifier = Modifier.size(barIconSize))
                 }
+                val exitBtnSrc = remember { MutableInteractionSource() }
+                IconButton(
+                    onClick = { showFullExitConfirm = true },
+                    interactionSource = exitBtnSrc,
+                    modifier = Modifier.size(barBtnSize).stormTvFocusRing(exitBtnSrc, CircleShape),
+                ) {
+                    Icon(
+                        Icons.AutoMirrored.Filled.ExitToApp,
+                        contentDescription = stringResource(R.string.pause_exit),
+                        tint = colors.red,
+                        modifier = Modifier.size(barIconSize),
+                    )
+                }
+                if (showFullExitConfirm) {
+                    StormModalDialog(onDismissRequest = { showFullExitConfirm = false }, maxWidth = 380.dp) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(18.dp))
+                                .background(colors.surface)
+                                .border(1.dp, colors.line, RoundedCornerShape(18.dp))
+                                .padding(20.dp),
+                        ) {
+                            Text(stringResource(R.string.pause_exit), color = colors.text, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                            Spacer(Modifier.height(8.dp))
+                            Text(stringResource(R.string.pause_exit) + "?", color = colors.text2, fontSize = 14.sp)
+                            Spacer(Modifier.height(16.dp))
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                                val noSrc = remember { MutableInteractionSource() }
+                                TextButton(onClick = { showFullExitConfirm = false }, interactionSource = noSrc, modifier = Modifier.stormTvFocusRing(noSrc, RoundedCornerShape(10.dp))) {
+                                    Text(stringResource(R.string.cancel), color = colors.text)
+                                }
+                                val yesSrc = remember { MutableInteractionSource() }
+                                TextButton(onClick = { showFullExitConfirm = false; hostActivity?.finishAffinity(); Process.killProcess(Process.myPid()) }, interactionSource = yesSrc, modifier = Modifier.stormTvFocusRing(yesSrc, RoundedCornerShape(10.dp))) {
+                                    Text(stringResource(R.string.pause_exit), color = colors.red, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(colors.line))
@@ -1306,53 +1357,68 @@ private fun FilterChipsRow(
     hasActiveModFilter: Boolean = false,
     contentPadding: PaddingValues = PaddingValues(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 6.dp),
 ) {
-    val items = remember {
+    val allLabel = stringResource(R.string.rom_filter_all)
+    val favLabel = stringResource(R.string.rom_filter_favorites)
+    val recentLabel = stringResource(R.string.library_filter_recent)
+    val unplayedLabel = stringResource(R.string.library_filter_unplayed)
+    val savesLabel = stringResource(R.string.library_filter_has_saves)
+    val wiiuLabel = stringResource(R.string.sgw_tab_wiiu)
+    val shopLabel = stringResource(R.string.sgw_tab_wiiu_eshop)
+    val hbLabel = stringResource(R.string.sgw_tab_wiiu_homebrew)
+    val rusLabel = stringResource(R.string.library_filter_rus)
+    val raLabel = stringResource(R.string.library_filter_ra)
+    val allPlatformsLabel = "${stringResource(R.string.info_platform)}: $allLabel"
+
+    val categoryItems = remember(allLabel, favLabel, recentLabel, unplayedLabel, savesLabel, rusLabel, raLabel) {
         listOf(
-            RomFilter.ALL,
-            RomFilter.FAVORITES,
-            RomFilter.RECENTLY_PLAYED,
-            RomFilter.UNPLAYED,
-            RomFilter.HAS_SAVES,
-            RomFilter.WII_U,
-            RomFilter.WII_U_ESHOP,
-            RomFilter.WII_U_HOMEBREW,
-            RomFilter.RUS_TRANSLATIONS,
-            RomFilter.RETRO_ACHIEVEMENTS,
+            StormDropdownItem(RomFilter.ALL, allLabel, R.drawable.ic_cat_all_games),
+            StormDropdownItem(RomFilter.FAVORITES, favLabel, R.drawable.ic_cat_favorites),
+            StormDropdownItem(RomFilter.RECENTLY_PLAYED, recentLabel, R.drawable.ic_cat_recent),
+            StormDropdownItem(RomFilter.UNPLAYED, unplayedLabel, R.drawable.ic_cat_unplayed),
+            StormDropdownItem(RomFilter.HAS_SAVES, savesLabel, R.drawable.ic_cat_saves),
+            StormDropdownItem(RomFilter.RUS_TRANSLATIONS, rusLabel, R.drawable.ic_cat_translations),
+            StormDropdownItem(RomFilter.RETRO_ACHIEVEMENTS, raLabel, R.drawable.ic_cat_achievements),
         )
     }
-    val accentColor = Color(AppThemeManager.getAccentColor())
-    LazyRow(
-        modifier = modifier.fillMaxWidth(),
-        contentPadding = contentPadding,
+    @Suppress("UNUSED_VARIABLE")
+    val accentColor = watermelon.green
+
+    val platformItems = remember(allPlatformsLabel, wiiuLabel, shopLabel, hbLabel) {
+        listOf(
+            StormDropdownItem(RomFilter.ALL, allPlatformsLabel, R.drawable.ic_plat_all),
+            StormDropdownItem(RomFilter.WII_U, wiiuLabel, R.drawable.ic_plat_wiiu),
+            StormDropdownItem(RomFilter.WII_U_ESHOP, shopLabel, R.drawable.ic_plat_wiiu_shop),
+            StormDropdownItem(RomFilter.WII_U_HOMEBREW, hbLabel, R.drawable.ic_plat_wiiu_homebrew),
+        )
+    }
+
+    val isPlatformFilter = selected == RomFilter.WII_U ||
+        selected == RomFilter.WII_U_ESHOP ||
+        selected == RomFilter.WII_U_HOMEBREW
+    val selectedCategory = if (isPlatformFilter || (hasActiveModFilter && selected == RomFilter.ALL)) RomFilter.ALL else selected
+    val selectedPlatform = if (isPlatformFilter) selected else RomFilter.ALL
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(contentPadding),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        items(items) { filter ->
-            val displayText = when (filter) {
-                RomFilter.ALL -> "🎮 ${stringResource(R.string.rom_filter_all)}"
-                RomFilter.FAVORITES -> "★ ${stringResource(R.string.rom_filter_favorites)}"
-                RomFilter.RECENTLY_PLAYED -> "🕒 ${stringResource(R.string.library_filter_recent)}"
-                RomFilter.UNPLAYED -> "✨ ${stringResource(R.string.library_filter_unplayed)}"
-                RomFilter.HAS_SAVES -> "💾 ${stringResource(R.string.library_filter_has_saves)}"
-                RomFilter.WII_U -> "🎮 ${stringResource(R.string.sgw_tab_wiiu)}"
-                RomFilter.WII_U_ESHOP -> "🛒 ${stringResource(R.string.sgw_tab_wiiu_eshop)}"
-                RomFilter.WII_U_HOMEBREW -> "🛠️ ${stringResource(R.string.sgw_tab_wiiu_homebrew)}"
-                RomFilter.RUS_TRANSLATIONS -> "🇷🇺 ${stringResource(R.string.library_filter_rus)}"
-                RomFilter.RETRO_ACHIEVEMENTS -> "🏆 ${stringResource(R.string.library_filter_ra)}"
-            }
-            val isSelected = if (filter == RomFilter.ALL) {
-                selected == RomFilter.ALL && !hasActiveModFilter
-            } else {
-                filter == selected
-            }
-            WatermelonChip(
-                label = displayText,
-                selected = isSelected,
-                selectedBg = accentColor,
-                fontSize = 10.5.sp,
-                horizontalPadding = 13.dp,
-                onClick = { onFilterSelected(filter) },
-            )
-        }
+        StormIconDropdown(
+            items = categoryItems,
+            selectedValue = selectedCategory,
+            onSelect = onFilterSelected,
+            compact = true,
+            modifier = Modifier.weight(1f),
+        )
+        StormIconDropdown(
+            items = platformItems,
+            selectedValue = selectedPlatform,
+            onSelect = onFilterSelected,
+            compact = true,
+            modifier = Modifier.weight(1f),
+        )
     }
 }
 
@@ -1473,40 +1539,36 @@ private fun LibrarySectionHeader(
             )
         }
         Spacer(Modifier.width(8.dp))
-        LazyRow(
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        val sortArrow = if (sortAscending) " \u2191" else " \u2193"
+        val sortItems = listOf(
+            StormDropdownItem(
+                value = RomSortMode.TITLE,
+                label = "A-Z" + if (sortMode == RomSortMode.TITLE) sortArrow else "",
+                iconVector = Icons.Filled.SortByAlpha,
+            ),
+            StormDropdownItem(
+                value = RomSortMode.RECENT,
+                label = stringResource(R.string.library_sort_recent_chip) + if (sortMode == RomSortMode.RECENT) sortArrow else "",
+                iconVector = Icons.Filled.Schedule,
+            ),
+            StormDropdownItem(
+                value = RomSortMode.PLAY_TIME,
+                label = stringResource(R.string.library_sort_most_played_chip) + if (sortMode == RomSortMode.PLAY_TIME) sortArrow else "",
+                iconVector = Icons.Filled.BarChart,
+            ),
+            StormDropdownItem(
+                value = RomSortMode.PLATFORM,
+                label = stringResource(R.string.sort_platform) + if (sortMode == RomSortMode.PLATFORM) sortArrow else "",
+                iconRes = R.drawable.ic_plat_all,
+            ),
+        )
+        StormIconDropdown(
+            items = sortItems,
+            selectedValue = sortMode,
+            onSelect = onSortSelected,
+            compact = true,
             modifier = Modifier.weight(1f),
-        ) {
-            items(
-                listOf(
-                    RomSortMode.TITLE to "A-Z",
-                    RomSortMode.RECENT to null,
-                    RomSortMode.PLAY_TIME to null,
-                ),
-            ) { (mode, literal) ->
-                val base = literal ?: when (mode) {
-                    RomSortMode.RECENT -> stringResource(R.string.library_sort_recent_chip)
-                    RomSortMode.PLAY_TIME -> stringResource(R.string.library_sort_most_played_chip)
-                    else -> ""
-                }
-                val active = sortMode == mode
-                val arrow = if (active) {
-                    if (sortAscending) " ↑" else " ↓"
-                } else {
-                    ""
-                }
-                WatermelonChip(
-                    label = base.uppercase() + arrow,
-                    selected = active,
-                    selectedBg = colors.green,
-                    onClick = { onSortSelected(mode) },
-                    fontSize = 8.5.sp,
-                    cornerRadius = 12.dp,
-                    horizontalPadding = 8.dp,
-                    verticalPadding = 4.dp,
-                )
-            }
-        }
+        )
         Spacer(Modifier.width(6.dp))
         Text(
             text = stringResource(R.string.rom_games_count, gamesCount),
@@ -1655,7 +1717,7 @@ private fun QuickResumeBannerCard(
 ) {
     val colors = watermelon
     val context = LocalContext.current
-    val cfg = GbcaPrefs.coreConfigState.value
+    val cfg = WiiUPrefs.coreConfigState.value
     val title = rom.formattedTitle(cfg.romDisplayNameMode == 1)
     val accentColor = Color(AppThemeManager.getAccentColor())
     val onAccentColor = if (accentColor.red * 0.299f + accentColor.green * 0.587f + accentColor.blue * 0.114f > 0.55f) {
@@ -1813,7 +1875,7 @@ private fun ContinuePlayingCard(
 ) {
     val colors = watermelon
     val context = LocalContext.current
-    val cfg = GbcaPrefs.coreConfigState.value
+    val cfg = WiiUPrefs.coreConfigState.value
     val title = rom.formattedTitle(cfg.romDisplayNameMode == 1)
     val shape = RoundedCornerShape(8.dp)
     val interactionSource = remember { MutableInteractionSource() }
@@ -1872,10 +1934,6 @@ private fun ContinuePlayingCard(
                     .padding(start = 6.dp, top = 6.dp, end = 6.dp),
                 verticalArrangement = Arrangement.spacedBy(3.dp),
             ) {
-                StormCoverPlatformPill(
-                    text = rom.platformLabel,
-                    accent = platformCoverPillColor(rom.platform),
-                )
                 if (continueModLabel != null) {
                     StormCoverModPill(
                         text = continueModLabel,
@@ -1945,7 +2003,7 @@ private fun ContinuePlayingLandscapeColumn(
 ) {
     val colors = watermelon
     val context = LocalContext.current
-    val cfg = GbcaPrefs.coreConfigState.value
+    val cfg = WiiUPrefs.coreConfigState.value
 
     Column(modifier = Modifier.fillMaxSize()) {
         Row(
@@ -2050,10 +2108,6 @@ private fun ContinuePlayingLandscapeColumn(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
-                            StormCoverPlatformPill(
-                                text = rom.platformLabel,
-                                accent = platformCoverPillColor(rom.platform),
-                            )
                             val rel = if (rom.lastPlayedEpochMs > 0L) {
                                 DateUtils.getRelativeTimeSpanString(
                                     rom.lastPlayedEpochMs,
@@ -2708,12 +2762,13 @@ private fun RomContextDialog(
     onImportSaveFile: () -> Unit,
     onPickCustomCover: () -> Unit,
     onClearCustomCover: () -> Unit,
+    onDeleteRom: () -> Unit = {},
     onViewCover: () -> Unit,
     onShowInfo: () -> Unit,
 ) {
     val colors = watermelon
     val context = LocalContext.current
-    val cfg = GbcaPrefs.coreConfigState.value
+    val cfg = WiiUPrefs.coreConfigState.value
     val title = rom.formattedTitle(cfg.romDisplayNameMode == 1)
     val hoursUnit = stringResource(R.string.unit_hours_short)
     val minutesUnit = stringResource(R.string.unit_minutes_short)
@@ -2878,6 +2933,15 @@ private fun RomContextDialog(
                         subtitle = stringResource(R.string.v870_ctx_sub_tech),
                         onClick = onShowInfo,
                     )
+                    if (!rom.isCloudSgw && !rom.uriString.startsWith("sgw://")) {
+                        ContextMenuItem(
+                            icon = Icons.Filled.Delete,
+                            iconTint = colors.red,
+                            label = stringResource(R.string.rom_action_delete_game),
+                            subtitle = stringResource(R.string.rom_action_delete_game_sub),
+                            onClick = onDeleteRom,
+                        )
+                    }
                 }
             }
         }
@@ -2977,7 +3041,7 @@ private fun PlayerStatsDialog(
 ) {
     val colors = watermelon
     val context = LocalContext.current
-    val cfg = GbcaPrefs.coreConfigState.value
+    val cfg = WiiUPrefs.coreConfigState.value
     val useHeaderTitle = cfg.romDisplayNameMode == 1
     var activeTab by remember { mutableStateOf(PlayerStatsTab.OVERVIEW) }
 
@@ -3588,7 +3652,7 @@ private fun ReportProblemDialog(
             appendLine("App: STORM WII U $cleanVer (${BuildConfig.VERSION_CODE})")
             appendLine("Device: ${Build.MANUFACTURER} ${Build.MODEL}")
             appendLine("OS: Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
-            appendLine("ABI: ${GbcaPrefs.detectedPrimaryAbi} | RAM: ${GbcaPrefs.detectedTotalRamMb} MB")
+            appendLine("ABI: ${WiiUPrefs.detectedPrimaryAbi} | RAM: ${WiiUPrefs.detectedTotalRamMb} MB")
             appendLine("ROMs in library: $romsCount")
         }.trim()
     }

@@ -45,7 +45,9 @@ public sealed class CatalogView : Grid
     private readonly TextBlock _refreshLabel;
     private readonly Border _folderBtn;
     private readonly TextBlock _folderLabel;
-    private readonly WrapPanel _chipsPanel;
+    private readonly ComboBox _filterDropdown;
+    private readonly ComboBox _sourceDropdown;
+    private readonly ComboBox _regionDropdown;
     private readonly Border _downloadBanner;
     private readonly TextBlock _dlTitleText;
     private readonly ProgressBar _dlProgressBar;
@@ -58,10 +60,12 @@ public sealed class CatalogView : Grid
     private readonly TextBlock _emptyLabel;
     private readonly ScrollViewer _scrollViewer;
 
-    private readonly List<(CatalogFilterKind Kind, Color Accent, Border Chip, TextBlock Label)> _chips = [];
     private readonly SemaphoreSlim _coverSemaphore = new(4, 4);
     private CancellationTokenSource? _coverCts;
     private CatalogFilterKind _activeFilter = CatalogFilterKind.All;
+    private string _activeSourceKey = "ALL";
+    private string _activeRegionCode = "ALL";
+    private bool _suppressFilterSelection;
     private string _searchQuery = string.Empty;
     private bool _isLoading;
     private bool _isDownloading;
@@ -108,7 +112,7 @@ public sealed class CatalogView : Grid
         var titleRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
         _titleText = new TextBlock
         {
-            Text = GbcaLoc.T("CatalogTitle"),
+            Text = WiiULoc.T("CatalogTitle"),
             FontSize = 18,
             FontWeight = FontWeight.Black,
             Foreground = StormThemeBrushes.PrimaryText,
@@ -144,7 +148,7 @@ public sealed class CatalogView : Grid
 
         _subtitleText = new TextBlock
         {
-            Text = GbcaLoc.T("CatalogSubtitle"),
+            Text = WiiULoc.T("CatalogSubtitle"),
             FontSize = 11.5,
             Foreground = StormThemeBrushes.SecondaryText,
             TextTrimming = TextTrimming.CharacterEllipsis
@@ -155,7 +159,7 @@ public sealed class CatalogView : Grid
 
         _searchBox = new AuroraSearchBox
         {
-            PlaceholderText = GbcaLoc.T("CatalogSearchPlaceholder"),
+            PlaceholderText = WiiULoc.T("CatalogSearchPlaceholder"),
             Width = 250,
             VerticalAlignment = VerticalAlignment.Center
         };
@@ -171,22 +175,64 @@ public sealed class CatalogView : Grid
         topBar.Children.Add(_folderBtn);
         Grid.SetColumn(_folderBtn, 2);
 
-        (_refreshBtn, _refreshLabel) = CreateHeaderButton(AuroraIconKind.ResetCycle, GbcaLoc.T("CatalogRefreshBtn"), () => _ = LoadCatalogAsync(forceRefresh: true));
+        (_refreshBtn, _refreshLabel) = CreateHeaderButton(AuroraIconKind.ResetCycle, WiiULoc.T("CatalogRefreshBtn"), () => _ = LoadCatalogAsync(forceRefresh: true));
         topBar.Children.Add(_refreshBtn);
         Grid.SetColumn(_refreshBtn, 3);
 
         Children.Add(topBar);
 
-        // 2. Platform & Section Tabs Row
-        _chipsPanel = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 6) };
-        AddFilterChip(CatalogFilterKind.All, AuroraIconKind.LibraryGrid, GbcaLoc.T("CatalogFilterAll"), Color.Parse("#38BDF8"));
-        AddFilterChip(CatalogFilterKind.WiiU, AuroraIconKind.RomCartridge, "Nintendo Wii U", Color.Parse("#009AC7"));
-        AddFilterChip(CatalogFilterKind.WiiUeShop, AuroraIconKind.RomCartridge, "Nintendo Wii U eShop", Color.Parse("#2563EB"));
-        AddFilterChip(CatalogFilterKind.WiiUHomebrew, AuroraIconKind.ShaderPrism, "Nintendo Wii U Homebrew", Color.Parse("#059669"));
-        AddFilterChip(CatalogFilterKind.Translations, AuroraIconKind.AiTranslatorSpark, GbcaLoc.T("CatalogFilterTranslations"), Color.Parse("#EC4899"));
-        AddFilterChip(CatalogFilterKind.Updates, AuroraIconKind.UpdateRocket, string.Format(CultureInfo.InvariantCulture, GbcaLoc.T("CatalogFilterUpdatesFmt"), 0), Color.Parse("#10B981"));
-        Children.Add(_chipsPanel);
-        Grid.SetRow(_chipsPanel, 1);
+        // 2. Platform/Section + Source/Team + Region Dropdowns Row (Rules 18 & 25: bespoke left icons, zero horizontal chip strips)
+        var dropdownRow = new WrapPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Margin = new Thickness(0, 0, 0, 8)
+        };
+
+        _filterDropdown = StormPlatformDropdownHelper.CreateIconDropdown(240, 340);
+        _filterDropdown.Margin = new Thickness(0, 0, 8, 4);
+        _filterDropdown.SelectionChanged += (_, _) =>
+        {
+            if (_suppressFilterSelection) return;
+            if (_filterDropdown.SelectedItem is StormDropdownOptionItem item &&
+                Enum.TryParse<CatalogFilterKind>(item.Key, out var chosen))
+            {
+                AuroraTactileFeedbackService.Instance.PlayClick();
+                _activeFilter = chosen;
+                RebuildCards();
+            }
+        };
+        dropdownRow.Children.Add(_filterDropdown);
+
+        _sourceDropdown = StormPlatformDropdownHelper.CreateIconDropdown(190, 280);
+        _sourceDropdown.Margin = new Thickness(0, 0, 8, 4);
+        _sourceDropdown.SelectionChanged += (_, _) =>
+        {
+            if (_suppressFilterSelection) return;
+            if (_sourceDropdown.SelectedItem is StormDropdownOptionItem item)
+            {
+                AuroraTactileFeedbackService.Instance.PlayClick();
+                _activeSourceKey = item.Key;
+                RebuildCards();
+            }
+        };
+        dropdownRow.Children.Add(_sourceDropdown);
+
+        _regionDropdown = StormPlatformDropdownHelper.CreateIconDropdown(160, 220);
+        _regionDropdown.Margin = new Thickness(0, 0, 0, 4);
+        _regionDropdown.SelectionChanged += (_, _) =>
+        {
+            if (_suppressFilterSelection) return;
+            if (_regionDropdown.SelectedItem is StormDropdownOptionItem item)
+            {
+                AuroraTactileFeedbackService.Instance.PlayClick();
+                _activeRegionCode = item.Key;
+                RebuildCards();
+            }
+        };
+        dropdownRow.Children.Add(_regionDropdown);
+
+        Children.Add(dropdownRow);
+        Grid.SetRow(dropdownRow, 1);
 
         // 3. Active Download Banner
         _downloadBanner = new Border
@@ -201,7 +247,7 @@ public sealed class CatalogView : Grid
         _dlTitleText = new TextBlock { FontSize = 12.5, FontWeight = FontWeight.Bold, Foreground = StormThemeBrushes.PrimaryText, TextTrimming = TextTrimming.CharacterEllipsis };
         dlGrid.Children.Add(_dlTitleText);
 
-        (_dlCancelBtn, _dlCancelLabel) = CreateHeaderButton(AuroraIconKind.WindowClose, GbcaLoc.T("CatalogCancelBtn"), () => _downloadCts?.Cancel());
+        (_dlCancelBtn, _dlCancelLabel) = CreateHeaderButton(AuroraIconKind.WindowClose, WiiULoc.T("CatalogCancelBtn"), () => _downloadCts?.Cancel());
         _dlCancelBtn.Height = 28;
         dlGrid.Children.Add(_dlCancelBtn);
         Grid.SetColumn(_dlCancelBtn, 1);
@@ -231,7 +277,7 @@ public sealed class CatalogView : Grid
         _cardsWrap = new WrapPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Left };
         _emptyLabel = new TextBlock
         {
-            Text = GbcaLoc.T("CatalogEmptyMsg"),
+            Text = WiiULoc.T("CatalogEmptyMsg"),
             FontSize = 13,
             Foreground = StormThemeBrushes.SecondaryText,
             Margin = new Thickness(4, 20, 4, 20),
@@ -261,7 +307,7 @@ public sealed class CatalogView : Grid
         {
             _folderLabel.Text = BuildFolderButtonText();
         });
-        GbcaLoc.LanguageChanged += _ => Dispatcher.UIThread.Post(ApplyLocalization);
+        WiiULoc.LanguageChanged += _ => Dispatcher.UIThread.Post(ApplyLocalization);
         StormThemeBrushes.BindTheme(this, ApplyThemeStyles);
 
         ApplyLocalization();
@@ -293,7 +339,7 @@ public sealed class CatalogView : Grid
         _isLoading = true;
         Dispatcher.UIThread.Post(() =>
         {
-            _emptyLabel.Text = GbcaLoc.T("CatalogLoadingMsg");
+            _emptyLabel.Text = WiiULoc.T("CatalogLoadingMsg");
             _emptyLabel.IsVisible = StormWiiUUiState.Instance.CatalogGames.Count == 0;
         });
 
@@ -318,12 +364,12 @@ public sealed class CatalogView : Grid
 
     private void ApplyLocalization()
     {
-        _titleText.Text = GbcaLoc.T("CatalogTitle");
-        _subtitleText.Text = GbcaLoc.T("CatalogSubtitle");
-        _searchBox.PlaceholderText = GbcaLoc.T("CatalogSearchPlaceholder");
-        _refreshLabel.Text = GbcaLoc.T("CatalogRefreshBtn");
+        _titleText.Text = WiiULoc.T("CatalogTitle");
+        _subtitleText.Text = WiiULoc.T("CatalogSubtitle");
+        _searchBox.PlaceholderText = WiiULoc.T("CatalogSearchPlaceholder");
+        _refreshLabel.Text = WiiULoc.T("CatalogRefreshBtn");
         _folderLabel.Text = BuildFolderButtonText();
-        _dlCancelLabel.Text = GbcaLoc.T("CatalogCancelBtn");
+        _dlCancelLabel.Text = WiiULoc.T("CatalogCancelBtn");
         UpdateChipLabelsAndStyles();
         RebuildCards();
     }
@@ -360,7 +406,7 @@ public sealed class CatalogView : Grid
         string dir = SgwCatalogService.ResolveTargetDirectory(StormWiiUUiState.Instance.Settings);
         string leaf = Path.GetFileName(dir.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
         if (string.IsNullOrWhiteSpace(leaf)) leaf = dir;
-        return $"{GbcaLoc.T("CatalogFolderLabel")} {leaf}";
+        return $"{WiiULoc.T("CatalogFolderLabel")} {leaf}";
     }
 
     private async Task PickDownloadFolderAsync()
@@ -370,7 +416,7 @@ public sealed class CatalogView : Grid
 
         var folders = await top.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
         {
-            Title = GbcaLoc.T("MenuScanFolder"),
+            Title = WiiULoc.T("MenuScanFolder"),
             AllowMultiple = false
         });
         string? folder = folders.Count > 0 ? folders[0].TryGetLocalPath() : null;
@@ -384,33 +430,6 @@ public sealed class CatalogView : Grid
         }
     }
 
-    private void AddFilterChip(CatalogFilterKind kind, AuroraIconKind icon, string text, Color accent)
-    {
-        var chip = new Border
-        {
-            Height = 32,
-            Padding = new Thickness(12, 4),
-            Margin = new Thickness(0, 0, 8, 6),
-            CornerRadius = new CornerRadius(16),
-            BorderThickness = new Thickness(1),
-            Cursor = new Cursor(StandardCursorType.Hand)
-        };
-        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, VerticalAlignment = VerticalAlignment.Center };
-        row.Children.Add(new AuroraVectorIcon { Kind = icon, Size = 14, VerticalAlignment = VerticalAlignment.Center });
-        var tb = new TextBlock { Text = text, FontSize = 11.5, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center };
-        row.Children.Add(tb);
-        chip.Child = row;
-        chip.PointerPressed += (_, _) =>
-        {
-            AuroraTactileFeedbackService.Instance.PlayClick();
-            _activeFilter = kind;
-            UpdateChipLabelsAndStyles();
-            RebuildCards();
-        };
-        _chipsPanel.Children.Add(chip);
-        _chips.Add((kind, accent, chip, tb));
-    }
-
     private void UpdateChipLabelsAndStyles()
     {
         var allGames = StormWiiUUiState.Instance.CatalogGames;
@@ -422,26 +441,63 @@ public sealed class CatalogView : Grid
         _headerUpdatesBadge.IsVisible = updateCount > 0;
         _headerUpdatesBadgeText.Text = updateCount > 99 ? "99+" : updateCount.ToString(CultureInfo.InvariantCulture);
 
-        foreach (var (kind, accent, chip, label) in _chips)
+        _suppressFilterSelection = true;
+        try
         {
-            chip.IsVisible = true;
-            label.Text = kind switch
+            var items = new List<StormDropdownOptionItem>
             {
-                CatalogFilterKind.All => $"{GbcaLoc.T("CatalogFilterAll")} ({allGames.Count})",
-                CatalogFilterKind.WiiU => $"Nintendo Wii U ({wiiuCount})",
-                CatalogFilterKind.WiiUeShop => $"Nintendo Wii U (Shop) ({eshopCount})",
-                CatalogFilterKind.WiiUHomebrew => $"Nintendo Wii U (Homebrew) ({hbCount})",
-                CatalogFilterKind.Translations => $"{GbcaLoc.T("CatalogFilterTranslations")} ({transCount})",
-                CatalogFilterKind.Updates => string.Format(CultureInfo.InvariantCulture, GbcaLoc.T("CatalogFilterUpdatesFmt"), updateCount),
-                _ => label.Text
+                new() { Key = nameof(CatalogFilterKind.All), Label = $"{WiiULoc.T("CatalogFilterAll")} ({allGames.Count})", IconFile = "ic_plat_all.png" },
+                new() { Key = nameof(CatalogFilterKind.WiiU), Label = $"Nintendo Wii U ({wiiuCount})", IconFile = "ic_plat_wiiu.png" },
+                new() { Key = nameof(CatalogFilterKind.WiiUeShop), Label = $"Nintendo Wii U (Shop) ({eshopCount})", IconFile = "ic_plat_wiiu_shop.png" },
+                new() { Key = nameof(CatalogFilterKind.WiiUHomebrew), Label = $"Nintendo Wii U (Homebrew) ({hbCount})", IconFile = "ic_plat_wiiu_homebrew.png" },
+                new() { Key = nameof(CatalogFilterKind.Translations), Label = $"{WiiULoc.T("CatalogFilterTranslations")} ({transCount})", IconFile = "ic_cat_translations.png" },
+                new() { Key = nameof(CatalogFilterKind.Updates), Label = string.Format(CultureInfo.InvariantCulture, WiiULoc.T("CatalogFilterUpdatesFmt"), updateCount), IconFile = "ic_cat_saves.png" },
             };
+            _filterDropdown.ItemsSource = items;
+            _filterDropdown.SelectedIndex = Math.Max(0, items.FindIndex(x => x.Key == _activeFilter.ToString()));
 
-            bool sel = kind == _activeFilter;
-            chip.Background = sel
-                ? new SolidColorBrush(Color.FromArgb(80, accent.R, accent.G, accent.B))
-                : StormThemeBrushes.RowSurface;
-            chip.BorderBrush = sel ? new SolidColorBrush(accent) : StormThemeBrushes.SubtleBorder;
-            label.Foreground = sel ? StormThemeBrushes.PrimaryText : StormThemeBrushes.BodyText;
+            var sourceItems = new List<StormDropdownOptionItem>
+            {
+                new() { Key = "ALL", Label = WiiULoc.T("CatalogFilterAll"), IconFile = StormPlatformDropdownHelper.GetSourceIconFile("ALL") },
+                new() { Key = "STORM_TEAM", Label = WiiULoc.T("CatalogFilterStormTeam"), IconFile = StormPlatformDropdownHelper.GetSourceIconFile("STORM_TEAM") },
+                new() { Key = "TRANSLATIONS", Label = WiiULoc.T("CatalogFilterTranslations"), IconFile = StormPlatformDropdownHelper.GetSourceIconFile("TRANSLATIONS") },
+                new() { Key = "INSTALLED", Label = WiiULoc.T("CatalogInstalledBadge"), IconFile = StormPlatformDropdownHelper.GetSourceIconFile("INSTALLED") },
+                new() { Key = "OTHER_TEAMS", Label = WiiULoc.T("CatalogFilterOtherTeams"), IconFile = StormPlatformDropdownHelper.GetSourceIconFile("OTHER_TEAMS") },
+            };
+            var extraTeams = allGames
+                .Where(g => !g.IsStormTeam && !string.IsNullOrWhiteSpace(g.EffectiveTranslator) &&
+                            !g.EffectiveTranslator.Contains("STORM", StringComparison.OrdinalIgnoreCase))
+                .Select(g => g.EffectiveTranslator.Trim())
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .OrderBy(t => t, StringComparer.OrdinalIgnoreCase);
+            foreach (string team in extraTeams)
+            {
+                sourceItems.Add(new StormDropdownOptionItem
+                {
+                    Key = $"TEAM:{team}",
+                    Label = team,
+                    IconFile = StormPlatformDropdownHelper.GetSourceIconFile(team),
+                });
+            }
+            _sourceDropdown.ItemsSource = sourceItems;
+            _sourceDropdown.SelectedIndex = Math.Max(0, sourceItems.FindIndex(x => string.Equals(x.Key, _activeSourceKey, StringComparison.OrdinalIgnoreCase)));
+
+            var regionItems = new List<StormDropdownOptionItem>
+            {
+                new() { Key = "ALL", Label = WiiULoc.T("CatalogFilterRegionAll"), IconFile = StormPlatformDropdownHelper.GetRegionIconFile("ALL") },
+                new() { Key = "US", Label = WiiULoc.T("RegionUsa"), IconFile = StormPlatformDropdownHelper.GetRegionIconFile("US") },
+                new() { Key = "EU", Label = WiiULoc.T("RegionEurope"), IconFile = StormPlatformDropdownHelper.GetRegionIconFile("EU") },
+                new() { Key = "JP", Label = WiiULoc.T("RegionJapan"), IconFile = StormPlatformDropdownHelper.GetRegionIconFile("JP") },
+                new() { Key = "WW", Label = WiiULoc.T("RegionWorld"), IconFile = StormPlatformDropdownHelper.GetRegionIconFile("WW") },
+                new() { Key = "BR", Label = WiiULoc.T("RegionBrazil"), IconFile = StormPlatformDropdownHelper.GetRegionIconFile("BR") },
+                new() { Key = "KR", Label = WiiULoc.T("RegionKorea"), IconFile = StormPlatformDropdownHelper.GetRegionIconFile("KR") },
+            };
+            _regionDropdown.ItemsSource = regionItems;
+            _regionDropdown.SelectedIndex = Math.Max(0, regionItems.FindIndex(x => string.Equals(x.Key, _activeRegionCode, StringComparison.OrdinalIgnoreCase)));
+        }
+        finally
+        {
+            _suppressFilterSelection = false;
         }
     }
 
@@ -476,6 +532,31 @@ public sealed class CatalogView : Grid
             _ => allGames
         };
 
+        if (!string.Equals(_activeSourceKey, "ALL", StringComparison.OrdinalIgnoreCase))
+        {
+            filtered = _activeSourceKey switch
+            {
+                "STORM_TEAM" => filtered.Where(g => g.IsStormTeam),
+                "TRANSLATIONS" => filtered.Where(g => g.IsTranslationRelease || g.HasTranslation || g.IsRussianTranslation),
+                "INSTALLED" => filtered.Where(g =>
+                {
+                    var st = state.CatalogService.EvaluateGameStatus(g, library, updatesList);
+                    return st == SgwEntryStatus.Installed || st == SgwEntryStatus.UpdateAvailable;
+                }),
+                "OTHER_TEAMS" => filtered.Where(g => (g.IsTranslationRelease || g.HasTranslation || g.IsRussianTranslation) && !g.IsStormTeam),
+                var k when k.StartsWith("TEAM:", StringComparison.Ordinal) => filtered.Where(g =>
+                    !g.IsStormTeam && string.Equals(g.EffectiveTranslator.Trim(), k["TEAM:".Length..], StringComparison.OrdinalIgnoreCase)),
+                _ => filtered,
+            };
+        }
+
+        if (!string.Equals(_activeRegionCode, "ALL", StringComparison.OrdinalIgnoreCase))
+        {
+            filtered = filtered.Where(g =>
+                SgwCatalogService.SplitRegionStrings(g.Regions)
+                    .Any(r => string.Equals(SgwCatalogService.NormalizeRegionTag(r), _activeRegionCode, StringComparison.OrdinalIgnoreCase)));
+        }
+
         if (!string.IsNullOrWhiteSpace(_searchQuery))
         {
             string q = _searchQuery.Trim();
@@ -487,8 +568,8 @@ public sealed class CatalogView : Grid
         {
             string? err = state.CatalogService.LastCatalogError;
             _emptyLabel.Text = _isLoading
-                ? GbcaLoc.T("CatalogLoadingMsg")
-                : (!string.IsNullOrWhiteSpace(err) && allGames.Count == 0 ? err : GbcaLoc.T("CatalogEmptyMsg"));
+                ? WiiULoc.T("CatalogLoadingMsg")
+                : (!string.IsNullOrWhiteSpace(err) && allGames.Count == 0 ? err : WiiULoc.T("CatalogEmptyMsg"));
             _emptyLabel.IsVisible = true;
             return;
         }
@@ -609,7 +690,7 @@ public sealed class CatalogView : Grid
             };
             infoCol.Children.Add(new TextBlock
             {
-                Text = $"{GbcaLoc.T(reasonKey)} ({updateInfo.LocalVersion} -> {updateInfo.RemoteVersion})",
+                Text = $"{WiiULoc.T(reasonKey)} ({updateInfo.LocalVersion} -> {updateInfo.RemoteVersion})",
                 FontSize = 11,
                 FontWeight = FontWeight.SemiBold,
                 Foreground = new SolidColorBrush(stormGreen),
@@ -669,11 +750,11 @@ public sealed class CatalogView : Grid
         var splitRegions = SgwCatalogService.SplitRegionStrings(game.Regions);
         if (splitRegions.Count > 0)
         {
-            AddMetaRow(GbcaLoc.T("CatalogMetaRegion"), string.Join(", ", splitRegions.Select(GbcaLoc.LocalizeRegion)));
+            AddMetaRow(WiiULoc.T("CatalogMetaRegion"), string.Join(", ", splitRegions.Select(WiiULoc.LocalizeRegion)));
         }
-        AddMetaRow(GbcaLoc.T("CatalogMetaVersion"), game.CleanVersion);
-        AddMetaRow(GbcaLoc.T("CatalogMetaCodeName"), game.CodeName);
-        AddMetaRow(GbcaLoc.T("CatalogMetaTitleId"), game.SerialId);
+        AddMetaRow(WiiULoc.T("CatalogMetaVersion"), game.CleanVersion);
+        AddMetaRow(WiiULoc.T("CatalogMetaCodeName"), game.CodeName);
+        AddMetaRow(WiiULoc.T("CatalogMetaTitleId"), game.SerialId);
 
         string translatorBase = game.EffectiveTranslator;
         if (!string.IsNullOrWhiteSpace(translatorBase))
@@ -690,15 +771,15 @@ public sealed class CatalogView : Grid
                 }
             }
             AddMetaRow(
-                GbcaLoc.T("CatalogMetaTranslator"),
+                WiiULoc.T("CatalogMetaTranslator"),
                 translatorDisplay,
                 (game.IsStormTeam || game.HasTranslation) ? new SolidColorBrush(stormGreen) : null);
         }
 
-        AddMetaRow(GbcaLoc.T("CatalogMetaTranslationVersion"), game.CleanTranslationVersion);
+        AddMetaRow(WiiULoc.T("CatalogMetaTranslationVersion"), game.CleanTranslationVersion);
         if (game.FileSizeBytes > 0 || (!string.IsNullOrWhiteSpace(game.SizeText) && game.DisplaySize != "-"))
         {
-            AddMetaRow(GbcaLoc.T("CatalogMetaSize"), game.DisplaySize);
+            AddMetaRow(WiiULoc.T("CatalogMetaSize"), game.DisplaySize);
         }
 
         root.Children.Add(metaGrid);
@@ -723,7 +804,7 @@ public sealed class CatalogView : Grid
             var notesHeader = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
             var notesToggleLabel = new TextBlock
             {
-                Text = GbcaLoc.T("CatalogNotesShow"),
+                Text = WiiULoc.T("CatalogNotesShow"),
                 FontSize = 11,
                 FontWeight = FontWeight.SemiBold,
                 Foreground = new SolidColorBrush(stormGreen),
@@ -759,7 +840,7 @@ public sealed class CatalogView : Grid
                 AuroraTactileFeedbackService.Instance.PlayClick();
                 bool expanded = !notesBody.IsVisible;
                 notesBody.IsVisible = expanded;
-                notesToggleLabel.Text = GbcaLoc.T(expanded ? "CatalogNotesHide" : "CatalogNotesShow");
+                notesToggleLabel.Text = WiiULoc.T(expanded ? "CatalogNotesHide" : "CatalogNotesShow");
                 chevron.Text = expanded ? "-" : "+";
             };
             root.Children.Add(notesCard);
@@ -780,19 +861,19 @@ public sealed class CatalogView : Grid
                 btnBg = new SolidColorBrush(stormGreen);
                 btnBorder = new SolidColorBrush(stormGreen);
                 btnFg = Brushes.White;
-                btnLabel = GbcaLoc.T("CatalogUpdateBtn");
+                btnLabel = WiiULoc.T("CatalogUpdateBtn");
                 break;
             case SgwEntryStatus.Installed:
                 btnBg = new SolidColorBrush(Color.FromArgb(36, stormGreen.R, stormGreen.G, stormGreen.B));
                 btnBorder = new SolidColorBrush(stormGreen);
                 btnFg = new SolidColorBrush(stormGreen);
-                btnLabel = GbcaLoc.T("CatalogInstalledBadge");
+                btnLabel = WiiULoc.T("CatalogInstalledBadge");
                 break;
             default:
                 btnBg = new SolidColorBrush(stormRed);
                 btnBorder = new SolidColorBrush(stormRed);
                 btnFg = Brushes.White;
-                btnLabel = GbcaLoc.T("CatalogDownloadBtn");
+                btnLabel = WiiULoc.T("CatalogDownloadBtn");
                 break;
         }
 
@@ -819,7 +900,7 @@ public sealed class CatalogView : Grid
 
         if (status == SgwEntryStatus.UpdateAvailable && updateInfo != null)
         {
-            ToolTip.SetTip(actionBtn, GbcaLoc.T("CatalogUpdateTooltip"));
+            ToolTip.SetTip(actionBtn, WiiULoc.T("CatalogUpdateTooltip"));
         }
 
         if (canDownload)
@@ -831,7 +912,49 @@ public sealed class CatalogView : Grid
             };
         }
 
-        root.Children.Add(actionBtn);
+        var actionsGrid = new Grid
+        {
+            ColumnDefinitions = StormWiiUUiState.Instance.Settings.SgwDirectPlayEnabled
+                ? new ColumnDefinitions("*,8,Auto")
+                : new ColumnDefinitions("*")
+        };
+        actionsGrid.Children.Add(actionBtn);
+
+        if (StormWiiUUiState.Instance.Settings.SgwDirectPlayEnabled)
+        {
+            var playStreamBtn = new Border
+            {
+                Height = 36,
+                Padding = new Thickness(14, 0),
+                CornerRadius = new CornerRadius(9),
+                Background = new SolidColorBrush(Color.Parse("#009AC7")),
+                BorderBrush = new SolidColorBrush(Color.Parse("#38BDF8")),
+                BorderThickness = new Thickness(1),
+                Opacity = canDownload ? 1.0 : 0.5,
+                Cursor = canDownload ? new Cursor(StandardCursorType.Hand) : new Cursor(StandardCursorType.Arrow),
+                Child = new TextBlock
+                {
+                    Text = WiiULoc.T("BtnLaunchStream"),
+                    FontSize = 12,
+                    FontWeight = FontWeight.Bold,
+                    Foreground = Brushes.White,
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Center
+                }
+            };
+            if (canDownload)
+            {
+                playStreamBtn.PointerPressed += async (_, _) =>
+                {
+                    AuroraTactileFeedbackService.Instance.PlayClick();
+                    await StormWiiUUiState.Instance.StartCatalogDirectPlayAsync(game);
+                };
+            }
+            Grid.SetColumn(playStreamBtn, 2);
+            actionsGrid.Children.Add(playStreamBtn);
+        }
+
+        root.Children.Add(actionsGrid);
 
         card.Content = root;
         return card;
@@ -880,13 +1003,13 @@ public sealed class CatalogView : Grid
         }, ct);
     }
 
-    private async Task StartCatalogDownloadAsync(SgwCatalogGame game, GbcaRomRecord? replacingRom)
+    private async Task StartCatalogDownloadAsync(SgwCatalogGame game, WiiURomRecord? replacingRom)
     {
         if (_isDownloading) return;
         _isDownloading = true;
         _downloadCts = new CancellationTokenSource();
 
-        _dlTitleText.Text = string.Format(CultureInfo.InvariantCulture, GbcaLoc.T("CatalogDownloadingFmt"), game.Title);
+        _dlTitleText.Text = string.Format(CultureInfo.InvariantCulture, WiiULoc.T("CatalogDownloadingFmt"), game.Title);
         _dlProgressBar.Value = 0;
         _dlProgressBar.IsIndeterminate = game.FileSizeBytes <= 0;
         _dlStatsText.Text = game.DisplaySize;
@@ -905,7 +1028,7 @@ public sealed class CatalogView : Grid
                     _dlProgressBar.IsIndeterminate = false;
                     double pct = Math.Clamp((double)p.DownloadedBytes * 100.0 / total, 0.0, 100.0);
                     _dlProgressBar.Value = pct;
-                    _dlStatsText.Text = GbcaLoc.Format(
+                    _dlStatsText.Text = WiiULoc.Format(
                         "ProgressMbOfMbFmt",
                         p.DownloadedBytes / (1024.0 * 1024.0),
                         total / (1024.0 * 1024.0));
@@ -916,7 +1039,7 @@ public sealed class CatalogView : Grid
                     _dlStatsText.Text = p.StatusText;
                 }
                 _dlSpeedText.Text = p.SpeedMbPerSec > 0.05
-                    ? string.Format(CultureInfo.InvariantCulture, GbcaLoc.T("UpdateSpeedMbFmt"), p.SpeedMbPerSec)
+                    ? string.Format(CultureInfo.InvariantCulture, WiiULoc.T("UpdateSpeedMbFmt"), p.SpeedMbPerSec)
                     : string.Empty;
             });
         });
@@ -927,14 +1050,14 @@ public sealed class CatalogView : Grid
             if (!res.Success)
             {
                 string errText = res.HttpStatusCode == 404
-                    ? GbcaLoc.T("CatalogHttp404Error")
-                    : (res.ErrorMessage ?? GbcaLoc.T("CommonError"));
+                    ? WiiULoc.T("CatalogHttp404Error")
+                    : (res.ErrorMessage ?? WiiULoc.T("CommonError"));
                 StormWiiUUiState.Instance.NotifyStatus(errText);
             }
         }
         catch (OperationCanceledException)
         {
-            StormWiiUUiState.Instance.NotifyStatus(GbcaLoc.T("CatalogCancelBtn"));
+            StormWiiUUiState.Instance.NotifyStatus(WiiULoc.T("CatalogCancelBtn"));
         }
         catch (Exception ex)
         {

@@ -8,11 +8,11 @@ import ru.stormgames.wiiu.NativeCore
 
 enum class SgwPlatform(val platformId: Int, val label: String, val linkedGroup: String) {
     WII_U(196, "Nintendo Wii U", "wiiu_family"),
-    WII_U_ESHOP(197, "Nintendo Wii U eShop", "wiiu_family"),
-    WII_U_HOMEBREW(198, "Nintendo Wii U Homebrew", "wiiu_family");
+    WII_U_ESHOP(197, "Nintendo Wii U (Shop)", "wiiu_family"),
+    WII_U_HOMEBREW(198, "Nintendo Wii U (Homebrew)", "wiiu_homebrew");
 
     fun matchesFilter(entry: SgwGameEntry): Boolean =
-        entry.platform == this || entry.platform.linkedGroup == linkedGroup
+        entry.platform == this
 
     fun matchesPlatform(other: SgwPlatform): Boolean =
         other == this || other.linkedGroup == linkedGroup

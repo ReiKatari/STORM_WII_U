@@ -67,6 +67,7 @@ if(ANDROID)
         jni/storm_cpu_policy.cpp
         jni/storm_gles3_renderer.cpp
         jni/storm_librashader.cpp
+        jni/storm_slang_previewer.cpp
         jni/storm_oboe_audio.cpp
         jni/storm_vulkan_renderer.cpp
     )

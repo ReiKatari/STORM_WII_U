@@ -22,7 +22,7 @@ namespace StormWiiU.UI.Views.Modals;
 
 public class RomDetailsModal : AuroraGlassCard
 {
-    private readonly GbcaRomRecord _rom;
+    private readonly WiiURomRecord _rom;
     private readonly WrapPanel _tabBar;
     private readonly ContentControl _tabContent;
     private readonly TextBlock _headerTitle;
@@ -32,7 +32,7 @@ public class RomDetailsModal : AuroraGlassCard
 
     public event Action? CloseRequested;
 
-    public RomDetailsModal(GbcaRomRecord rom, int initialTab = 0)
+    public RomDetailsModal(WiiURomRecord rom, int initialTab = 0)
     {
         _rom = rom;
         _selectedTab = initialTab;
@@ -75,10 +75,10 @@ public class RomDetailsModal : AuroraGlassCard
         mainGrid.Children.Add(header);
 
         _tabBar = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 12) };
-        AddTabHeader(0, AuroraIconKind.InfoCrystal, GbcaLoc.T("RomDetailsTabInfo"));
-        AddTabHeader(1, AuroraIconKind.CheatMatrix, GbcaLoc.T("InspectorBtnCheats"));
-        AddTabHeader(2, AuroraIconKind.TrophyCrown, GbcaLoc.T("RomDetailsTabAchievements"));
-        AddTabHeader(3, AuroraIconKind.SaveSlotRibbon, GbcaLoc.T("RomDetailsTabSaves"));
+        AddTabHeader(0, AuroraIconKind.InfoCrystal, WiiULoc.T("RomDetailsTabInfo"));
+        AddTabHeader(1, AuroraIconKind.CheatMatrix, WiiULoc.T("InspectorBtnCheats"));
+        AddTabHeader(2, AuroraIconKind.TrophyCrown, WiiULoc.T("RomDetailsTabAchievements"));
+        AddTabHeader(3, AuroraIconKind.SaveSlotRibbon, WiiULoc.T("RomDetailsTabSaves"));
         mainGrid.Children.Add(_tabBar);
         Grid.SetRow(_tabBar, 1);
 
@@ -88,14 +88,14 @@ public class RomDetailsModal : AuroraGlassCard
 
         Content = mainGrid;
 
-        GbcaLoc.LanguageChanged += _ => Dispatcher.UIThread.Post(() =>
+        WiiULoc.LanguageChanged += _ => Dispatcher.UIThread.Post(() =>
         {
             if (_tabLabels.Count >= 4)
             {
-                _tabLabels[0].Text = GbcaLoc.T("RomDetailsTabInfo");
-                _tabLabels[1].Text = GbcaLoc.T("InspectorBtnCheats");
-                _tabLabels[2].Text = GbcaLoc.T("RomDetailsTabAchievements");
-                _tabLabels[3].Text = GbcaLoc.T("RomDetailsTabSaves");
+                _tabLabels[0].Text = WiiULoc.T("RomDetailsTabInfo");
+                _tabLabels[1].Text = WiiULoc.T("InspectorBtnCheats");
+                _tabLabels[2].Text = WiiULoc.T("RomDetailsTabAchievements");
+                _tabLabels[3].Text = WiiULoc.T("RomDetailsTabSaves");
             }
             LoadTab(_selectedTab);
         });
@@ -171,14 +171,14 @@ public class RomDetailsModal : AuroraGlassCard
         string ext = Path.GetExtension(sourceName).ToUpperInvariant();
         if (string.IsNullOrWhiteSpace(ext)) ext = "-";
 
-        stack.Children.Add(CreateMetaRow(GbcaLoc.T("RomFieldTitle"), _rom.GetCleanTitleBeforeYear()));
-        stack.Children.Add(CreateMetaRow(GbcaLoc.T("RomFieldFile"), _rom.FilePath));
-        stack.Children.Add(CreateMetaRow(GbcaLoc.T("RomFieldExtension"), ext));
-        stack.Children.Add(CreateMetaRow(GbcaLoc.T("RomFieldPlatform"), _rom.PlatformShortName));
-        stack.Children.Add(CreateMetaRow(GbcaLoc.T("RomFieldHeader"), string.IsNullOrWhiteSpace(_rom.Title) ? "-" : _rom.Title));
-        stack.Children.Add(CreateMetaRow(GbcaLoc.T("RomFieldCode"), string.IsNullOrWhiteSpace(_rom.GameCode) ? "-" : _rom.GameCode));
-        stack.Children.Add(CreateMetaRow(GbcaLoc.T("RomFieldRegion"), GbcaLoc.LocalizeRegion(_rom.Region)));
-        stack.Children.Add(CreateMetaRow(GbcaLoc.T("RomFieldSize"), $"{BentoRomCard.FormatRomSize(_rom.RomSize)} ({_rom.RomSize} {GbcaLoc.T("UnitBytes")})"));
+        stack.Children.Add(CreateMetaRow(WiiULoc.T("RomFieldTitle"), _rom.GetCleanTitleBeforeYear()));
+        stack.Children.Add(CreateMetaRow(WiiULoc.T("RomFieldFile"), _rom.FilePath));
+        stack.Children.Add(CreateMetaRow(WiiULoc.T("RomFieldExtension"), ext));
+        stack.Children.Add(CreateMetaRow(WiiULoc.T("RomFieldPlatform"), _rom.PlatformShortName));
+        stack.Children.Add(CreateMetaRow(WiiULoc.T("RomFieldHeader"), string.IsNullOrWhiteSpace(_rom.Title) ? "-" : _rom.Title));
+        stack.Children.Add(CreateMetaRow(WiiULoc.T("RomFieldCode"), string.IsNullOrWhiteSpace(_rom.GameCode) ? "-" : _rom.GameCode));
+        stack.Children.Add(CreateMetaRow(WiiULoc.T("RomFieldRegion"), WiiULoc.LocalizeRegion(_rom.Region)));
+        stack.Children.Add(CreateMetaRow(WiiULoc.T("RomFieldSize"), $"{BentoRomCard.FormatRomSize(_rom.RomSize)} ({_rom.RomSize} {WiiULoc.T("UnitBytes")})"));
         stack.Children.Add(CreateMetaRow("CRC32:", _rom.Crc32Hex));
         stack.Children.Add(CreateMetaRow("MD5:", _rom.Md5));
 
@@ -186,7 +186,7 @@ public class RomDetailsModal : AuroraGlassCard
             ? _rom.RaHash
             : StormWiiUUiState.Instance.RetroAchievements.ComputeRomHash(_rom.FilePath, _rom.Platform);
         _rom.RaHash = raHash;
-        stack.Children.Add(CreateMetaRow(GbcaLoc.T("RomFieldRaHash"), string.IsNullOrWhiteSpace(raHash) ? "-" : raHash));
+        stack.Children.Add(CreateMetaRow(WiiULoc.T("RomFieldRaHash"), string.IsNullOrWhiteSpace(raHash) ? "-" : raHash));
 
         var badges = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 0) };
         badges.Children.Add(BentoRomCard.CreateTagBadge(_rom.PlatformShortName, BentoRomCard.GetPlatformBadgeColor(_rom.Platform), true));
@@ -216,14 +216,14 @@ public class RomDetailsModal : AuroraGlassCard
             });
             updStack.Children.Add(new TextBlock
             {
-                Text = GbcaLoc.T("SgwSaveMigrationNote"),
+                Text = WiiULoc.T("SgwSaveMigrationNote"),
                 FontSize = 11,
                 Foreground = StormThemeBrushes.SecondaryText,
                 TextWrapping = TextWrapping.Wrap
             });
             var updBtnLabel = new TextBlock
             {
-                Text = GbcaLoc.T("BtnUpdateFromSgw"),
+                Text = WiiULoc.T("BtnUpdateFromSgw"),
                 FontSize = 12,
                 FontWeight = FontWeight.Bold,
                 Foreground = Brushes.White,
@@ -265,7 +265,7 @@ public class RomDetailsModal : AuroraGlassCard
                     else
                     {
                         updBtn.IsEnabled = true;
-                        updBtnLabel.Text = GbcaLoc.T("BtnUpdateFromSgw");
+                        updBtnLabel.Text = WiiULoc.T("BtnUpdateFromSgw");
                         if (!string.IsNullOrWhiteSpace(res.ErrorMessage))
                         {
                             StormWiiUUiState.Instance.NotifyStatus(res.ErrorMessage);
@@ -293,7 +293,7 @@ public class RomDetailsModal : AuroraGlassCard
                 BorderThickness = new Thickness(1),
                 Child = new TextBlock
                 {
-                    Text = GbcaLoc.T("CheatsHardcoreLocked"),
+                    Text = WiiULoc.T("CheatsHardcoreLocked"),
                     FontSize = 11.5,
                     FontWeight = FontWeight.SemiBold,
                     Foreground = StormThemeBrushes.PrimaryText,
@@ -313,7 +313,7 @@ public class RomDetailsModal : AuroraGlassCard
             var list = cheats.Cheats;
             if (list.Count == 0)
             {
-                listPanel.Children.Add(new TextBlock { Text = GbcaLoc.T("CheatsNoneAdded"), FontSize = 11.5, Foreground = StormThemeBrushes.SecondaryText });
+                listPanel.Children.Add(new TextBlock { Text = WiiULoc.T("CheatsNoneAdded"), FontSize = 11.5, Foreground = StormThemeBrushes.SecondaryText });
                 return;
             }
 
@@ -355,21 +355,21 @@ public class RomDetailsModal : AuroraGlassCard
         RebuildList();
         stack.Children.Add(listPanel);
 
-        var nameBox = new TextBox { PlaceholderText = GbcaLoc.T("CheatNamePlaceholder"), Height = 32, IsEnabled = !cheatsBlocked };
-        var codeBox = new TextBox { PlaceholderText = GbcaLoc.T("CheatCodePlaceholder"), Height = 54, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, IsEnabled = !cheatsBlocked };
+        var nameBox = new TextBox { PlaceholderText = WiiULoc.T("CheatNamePlaceholder"), Height = 32, IsEnabled = !cheatsBlocked };
+        var codeBox = new TextBox { PlaceholderText = WiiULoc.T("CheatCodePlaceholder"), Height = 54, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, IsEnabled = !cheatsBlocked };
         var statusMsg = new TextBlock { FontSize = 11, Foreground = StormThemeBrushes.AccentSecondary, TextWrapping = TextWrapping.Wrap };
         var addBtn = new AuroraVolumetricButton { Height = 32, Width = 180, HorizontalAlignment = HorizontalAlignment.Left, IsEnabled = !cheatsBlocked };
-        addBtn.Content = new TextBlock { Text = GbcaLoc.T("BtnAddCheatCode"), FontSize = 11.5, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.PrimaryText, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        addBtn.Content = new TextBlock { Text = WiiULoc.T("BtnAddCheatCode"), FontSize = 11.5, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.PrimaryText, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         addBtn.Click += (_, _) =>
         {
             string n = (nameBox.Text ?? string.Empty).Trim();
             string c = (codeBox.Text ?? string.Empty).Trim();
             if (string.IsNullOrWhiteSpace(n) || string.IsNullOrWhiteSpace(c))
             {
-                statusMsg.Text = GbcaLoc.T("CheatValidationEmpty");
+                statusMsg.Text = WiiULoc.T("CheatValidationEmpty");
                 return;
             }
-            cheats.AddCheat(new GbcaCheatEntry { Name = n, Code = c, Enabled = true }, romKey);
+            cheats.AddCheat(new WiiUCheatEntry { Name = n, Code = c, Enabled = true }, romKey);
             StormWiiUUiState.Instance.ApplyLiveCheats();
             nameBox.Text = string.Empty;
             codeBox.Text = string.Empty;
@@ -390,26 +390,26 @@ public class RomDetailsModal : AuroraGlassCard
             : ra.ComputeRomHash(_rom.FilePath, _rom.Platform);
         _rom.RaHash = raHash;
 
-        stack.Children.Add(CreateMetaRow(GbcaLoc.T("RomDetailsRaAccountRow"), ra.IsLoggedIn ? ra.Username : GbcaLoc.T("RaUiNotConnected")));
-        stack.Children.Add(CreateMetaRow(GbcaLoc.T("RomFieldRaHash"), string.IsNullOrWhiteSpace(raHash) ? "-" : raHash));
-        stack.Children.Add(CreateMetaRow(GbcaLoc.T("RomDetailsRaModeRow"), ra.IsHardcoreMode ? GbcaLoc.T("RaBadgeHardcore") : GbcaLoc.T("RaBadgeCasual")));
-        stack.Children.Add(CreateMetaRow(GbcaLoc.T("RomDetailsRaRichPresenceRow"), ra.IsRichPresenceEnabled ? GbcaLoc.T("CommonEnabled") : GbcaLoc.T("CommonDisabled")));
+        stack.Children.Add(CreateMetaRow(WiiULoc.T("RomDetailsRaAccountRow"), ra.IsLoggedIn ? ra.Username : WiiULoc.T("RaUiNotConnected")));
+        stack.Children.Add(CreateMetaRow(WiiULoc.T("RomFieldRaHash"), string.IsNullOrWhiteSpace(raHash) ? "-" : raHash));
+        stack.Children.Add(CreateMetaRow(WiiULoc.T("RomDetailsRaModeRow"), ra.IsHardcoreMode ? WiiULoc.T("RaBadgeHardcore") : WiiULoc.T("RaBadgeCasual")));
+        stack.Children.Add(CreateMetaRow(WiiULoc.T("RomDetailsRaRichPresenceRow"), ra.IsRichPresenceEnabled ? WiiULoc.T("CommonEnabled") : WiiULoc.T("CommonDisabled")));
 
         var statusLabel = new TextBlock { FontSize = 11.5, Foreground = StormThemeBrushes.SecondaryText, TextWrapping = TextWrapping.Wrap };
         var btnRow = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 2) };
 
         var loadBtn = new AuroraVolumetricButton { Height = 32, Padding = new Thickness(12, 0), Margin = new Thickness(0, 0, 8, 4) };
-        loadBtn.Content = new TextBlock { Text = GbcaLoc.T("RomDetailsRaLoadBtn"), FontSize = 11.5, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.PrimaryText, VerticalAlignment = VerticalAlignment.Center };
+        loadBtn.Content = new TextBlock { Text = WiiULoc.T("RomDetailsRaLoadBtn"), FontSize = 11.5, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.PrimaryText, VerticalAlignment = VerticalAlignment.Center };
         loadBtn.Click += async (_, _) =>
         {
             if (!ra.IsLoggedIn)
             {
-                statusLabel.Text = GbcaLoc.T("RaUiSignInFirst");
+                statusLabel.Text = WiiULoc.T("RaUiSignInFirst");
                 return;
             }
             if (string.IsNullOrWhiteSpace(raHash))
             {
-                statusLabel.Text = GbcaLoc.Format("RaUiNoSetHashFmt", _rom.GetCleanTitleBeforeYear(), "-");
+                statusLabel.Text = WiiULoc.Format("RaUiNoSetHashFmt", _rom.GetCleanTitleBeforeYear(), "-");
                 return;
             }
             loadBtn.IsEnabled = false;
@@ -424,14 +424,14 @@ public class RomDetailsModal : AuroraGlassCard
                 }
                 else
                 {
-                    statusLabel.Text = GbcaLoc.Format("RaUiNoSetHashFmt", _rom.GetCleanTitleBeforeYear(), raHash);
+                    statusLabel.Text = WiiULoc.Format("RaUiNoSetHashFmt", _rom.GetCleanTitleBeforeYear(), raHash);
                 }
             });
         };
         btnRow.Children.Add(loadBtn);
 
         var openHubBtn = new AuroraVolumetricButton { Height = 32, Padding = new Thickness(12, 0), Margin = new Thickness(0, 0, 0, 4) };
-        openHubBtn.Content = new TextBlock { Text = GbcaLoc.T("RomDetailsRaOpenHubBtn"), FontSize = 11.5, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.Accent, VerticalAlignment = VerticalAlignment.Center };
+        openHubBtn.Content = new TextBlock { Text = WiiULoc.T("RomDetailsRaOpenHubBtn"), FontSize = 11.5, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.Accent, VerticalAlignment = VerticalAlignment.Center };
         openHubBtn.Click += (_, _) =>
         {
             CloseRequested?.Invoke();
@@ -451,7 +451,7 @@ public class RomDetailsModal : AuroraGlassCard
         {
             stack.Children.Add(new TextBlock
             {
-                Text = GbcaLoc.T("RomDetailsRaNoSessionHint"),
+                Text = WiiULoc.T("RomDetailsRaNoSessionHint"),
                 FontSize = 11.5,
                 Foreground = StormThemeBrushes.SecondaryText,
                 TextWrapping = TextWrapping.Wrap
@@ -461,7 +461,7 @@ public class RomDetailsModal : AuroraGlassCard
 
         stack.Children.Add(new TextBlock
         {
-            Text = $"{session.GameTitle}  |  {GbcaLoc.Format("RomDetailsRaSummaryFmt", session.UnlockedCount, session.TotalCount, session.EarnedPoints, session.TotalPoints)}",
+            Text = $"{session.GameTitle}  |  {WiiULoc.Format("RomDetailsRaSummaryFmt", session.UnlockedCount, session.TotalCount, session.EarnedPoints, session.TotalPoints)}",
             FontSize = 12,
             FontWeight = FontWeight.Bold,
             Foreground = StormThemeBrushes.Accent,
@@ -481,12 +481,12 @@ public class RomDetailsModal : AuroraGlassCard
             Margin = new Thickness(0, 2, 0, 2)
         };
         metricsGrid.Children.Add(CreateDualMetricCard(
-            GbcaLoc.T("RaMetricSoftcore"),
-            $"{softUnlocked}/{session.TotalCount} | {softPoints}/{session.TotalPoints} {GbcaLoc.T("UnitPts")}",
+            WiiULoc.T("RaMetricSoftcore"),
+            $"{softUnlocked}/{session.TotalCount} | {softPoints}/{session.TotalPoints} {WiiULoc.T("UnitPts")}",
             Color.Parse("#38BDF8")));
         var hardCard = CreateDualMetricCard(
-            GbcaLoc.T("RaMetricHardcore2x"),
-            $"{hardUnlocked}/{session.TotalCount} | {hardPoints2x}/{totalPoints2x} {GbcaLoc.T("UnitPts")}",
+            WiiULoc.T("RaMetricHardcore2x"),
+            $"{hardUnlocked}/{session.TotalCount} | {hardPoints2x}/{totalPoints2x} {WiiULoc.T("UnitPts")}",
             Color.Parse("#FBBF24"));
         Grid.SetColumn(hardCard, 1);
         metricsGrid.Children.Add(hardCard);
@@ -521,8 +521,8 @@ public class RomDetailsModal : AuroraGlassCard
             g.Children.Add(col);
 
             var right = new StackPanel { Spacing = 2, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
-            right.Children.Add(new TextBlock { Text = $"{ach.Points} {GbcaLoc.T("UnitPts")}", FontSize = 11, FontWeight = FontWeight.Bold, Foreground = new SolidColorBrush(amber), HorizontalAlignment = HorizontalAlignment.Right });
-            right.Children.Add(new TextBlock { Text = ach.UnlockedHardcore ? GbcaLoc.T("RaBadgeHardcore") : (ach.Unlocked ? GbcaLoc.T("RaBadgeCasual") : GbcaLoc.T("RaBadgeLocked")), FontSize = 9, FontWeight = FontWeight.Bold, Foreground = new SolidColorBrush(badgeColor), HorizontalAlignment = HorizontalAlignment.Right });
+            right.Children.Add(new TextBlock { Text = $"{ach.Points} {WiiULoc.T("UnitPts")}", FontSize = 11, FontWeight = FontWeight.Bold, Foreground = new SolidColorBrush(amber), HorizontalAlignment = HorizontalAlignment.Right });
+            right.Children.Add(new TextBlock { Text = ach.UnlockedHardcore ? WiiULoc.T("RaBadgeHardcore") : (ach.Unlocked ? WiiULoc.T("RaBadgeCasual") : WiiULoc.T("RaBadgeLocked")), FontSize = 9, FontWeight = FontWeight.Bold, Foreground = new SolidColorBrush(badgeColor), HorizontalAlignment = HorizontalAlignment.Right });
             g.Children.Add(right);
             Grid.SetColumn(right, 1);
 
@@ -535,8 +535,8 @@ public class RomDetailsModal : AuroraGlassCard
     {
         string key = !string.IsNullOrWhiteSpace(_rom.FileName) ? _rom.FileName : _rom.GameCode;
         string savPath = StormWiiUPaths.GetSaveFilePath(key);
-        stack.Children.Add(CreateMetaRow(GbcaLoc.T("RomFieldSavSave"), savPath));
-        stack.Children.Add(CreateMetaRow(GbcaLoc.T("RomFieldSavSize"), File.Exists(savPath) ? $"{new FileInfo(savPath).Length / 1024.0:0.1} {GbcaLoc.T("UnitKb")}" : GbcaLoc.T("RomSavNotCreated")));
+        stack.Children.Add(CreateMetaRow(WiiULoc.T("RomFieldSavSave"), savPath));
+        stack.Children.Add(CreateMetaRow(WiiULoc.T("RomFieldSavSize"), File.Exists(savPath) ? $"{new FileInfo(savPath).Length / 1024.0:0.1} {WiiULoc.T("UnitKb")}" : WiiULoc.T("RomSavNotCreated")));
 
         for (int i = 0; i < 10; i++)
         {
@@ -571,13 +571,13 @@ public class RomDetailsModal : AuroraGlassCard
             };
             g.Children.Add(thumbBox);
 
-            var slotLbl = new TextBlock { Text = GbcaLoc.Format("SlotNumberFmt", slot + 1), FontSize = 11.5, FontWeight = FontWeight.Bold, Foreground = StormThemeBrushes.PrimaryText, VerticalAlignment = VerticalAlignment.Center };
+            var slotLbl = new TextBlock { Text = WiiULoc.Format("SlotNumberFmt", slot + 1), FontSize = 11.5, FontWeight = FontWeight.Bold, Foreground = StormThemeBrushes.PrimaryText, VerticalAlignment = VerticalAlignment.Center };
             g.Children.Add(slotLbl);
             Grid.SetColumn(slotLbl, 1);
 
             var dt = new TextBlock
             {
-                Text = exists ? $"{new FileInfo(slotPath).Length / 1024.0:0.1} {GbcaLoc.T("UnitKb")} | {File.GetLastWriteTime(slotPath):dd.MM.yyyy HH:mm}" : GbcaLoc.T("SlotEmptyLabel"),
+                Text = exists ? $"{new FileInfo(slotPath).Length / 1024.0:0.1} {WiiULoc.T("UnitKb")} | {File.GetLastWriteTime(slotPath):dd.MM.yyyy HH:mm}" : WiiULoc.T("SlotEmptyLabel"),
                 FontSize = 11,
                 Foreground = StormThemeBrushes.SecondaryText,
                 VerticalAlignment = VerticalAlignment.Center,

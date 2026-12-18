@@ -78,7 +78,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.stormwiiu.emulator.R
-import com.stormwiiu.emulator.data.GbcaPrefs
+import com.stormwiiu.emulator.data.WiiUPrefs
 import com.stormwiiu.emulator.data.RaAchievementBadge
 import com.stormwiiu.emulator.data.RaGameSession
 import com.stormwiiu.emulator.data.RetroAchievementsClient
@@ -144,7 +144,7 @@ fun RomConfigTab(
 ) {
     val colors = watermelon
     val context = LocalContext.current
-    val cfg = GbcaPrefs.coreConfigState.value
+    val cfg = WiiUPrefs.coreConfigState.value
     val romKey = remember(rom.uriString) { RomRepository.getRomStorageKey(rom) }
     val romUiPrefs = remember(context) { context.getSharedPreferences("gbca_ui_prefs", Context.MODE_PRIVATE) }
 
@@ -167,7 +167,7 @@ fun RomConfigTab(
             val targetSys = pendingBezelSystem
             bezelScope.launch {
                 BezelRepository.importCustomBezel(context, uri, targetSys)?.let { path ->
-                    GbcaPrefs.updateOverlayProfile(targetSys) {
+                    WiiUPrefs.updateOverlayProfile(targetSys) {
                         it.copy(bezelStyle = SystemBezelStyle.CUSTOM.key, customBezelPath = path)
                     }
                 }
@@ -387,14 +387,14 @@ fun RomConfigTab(
         }
 
         if (showScreens) {
-            val skinEnabled = GbcaPrefs.coreConfigState.value.consoleSkinEnabled
+            val skinEnabled = WiiUPrefs.coreConfigState.value.consoleSkinEnabled
             ConfigSection(title = stringResource(R.string.rom_config_cat_screens)) {
                 ConfigToggleRow(
                     title = stringResource(R.string.ctrl_skin_enabled),
                     subtitle = stringResource(R.string.ctrl_skin_enabled_sub),
                     isOn = skinEnabled,
                     showDivider = false,
-                    onToggle = { c -> GbcaPrefs.setConsoleSkinEnabled(c) },
+                    onToggle = { c -> WiiUPrefs.setConsoleSkinEnabled(c) },
                 )
                 ConfigRow(
                     title = stringResource(R.string.ctrl_skin_fmt, rom.consoleSystem.label),
@@ -404,7 +404,7 @@ fun RomConfigTab(
                 )
                 ConfigRow(
                     title = stringResource(R.string.ctrl_bezel_fmt, rom.consoleSystem.label),
-                    value = stringResource(SystemBezelStyle.fromKey(GbcaPrefs.getOverlayProfile(rom.consoleSystem).bezelStyle).labelRes),
+                    value = stringResource(SystemBezelStyle.fromKey(WiiUPrefs.getOverlayProfile(rom.consoleSystem).bezelStyle).labelRes),
                     showDivider = true,
                     onClick = { showBezelPicker = true },
                 )
@@ -679,14 +679,14 @@ fun RomCheatsTab(
 ) {
     val colors = watermelon
     val romKey = remember(rom.uriString, rom.md5) { RomRepository.getRomStorageKey(rom) }
-    var cheats by remember(romKey) { mutableStateOf(GbcaPrefs.getCheatsForRom(romKey)) }
+    var cheats by remember(romKey) { mutableStateOf(WiiUPrefs.getCheatsForRom(romKey)) }
     var searchQuery by remember(romKey) { mutableStateOf("") }
     var editingCheat by remember { mutableStateOf<CheatItem?>(null) }
     var showEditor by remember { mutableStateOf(false) }
 
     fun persist(next: List<CheatItem>) {
         cheats = next
-        GbcaPrefs.saveCheatsForRom(romKey, next)
+        WiiUPrefs.saveCheatsForRom(romKey, next)
     }
 
     val filteredCheats = remember(cheats, searchQuery) {
@@ -1114,7 +1114,7 @@ fun RomRetroAchievementsTab(
     val colors = watermelon
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var pendingQueueCount by remember { mutableIntStateOf(GbcaPrefs.getRaPendingQueueCount()) }
+    var pendingQueueCount by remember { mutableIntStateOf(WiiUPrefs.getRaPendingQueueCount()) }
     var syncingPending by remember { mutableStateOf(false) }
     var detailAchievement by remember { mutableStateOf<RaAchievementBadge?>(null) }
 
@@ -1219,7 +1219,7 @@ fun RomRetroAchievementsTab(
                             scope.launch {
                                 syncingPending = true
                                 val flushed = RetroAchievementsClient.syncPendingSubmissions()
-                                pendingQueueCount = GbcaPrefs.getRaPendingQueueCount()
+                                pendingQueueCount = WiiUPrefs.getRaPendingQueueCount()
                                 syncingPending = false
                                 val msg = if (flushed > 0) {
                                     context.getString(R.string.rom_offline_sync_done, flushed)
@@ -1287,16 +1287,16 @@ fun RomRetroAchievementsTab(
 
 @Composable
 fun RomOfflineAchievementsTab(
-    isRaLoggedIn: Boolean = GbcaPrefs.getRaUsername().isNotBlank() && GbcaPrefs.getRaToken().isNotBlank(),
-    hasCachedAchievements: Boolean = GbcaPrefs.getCachedRaGameIds().isNotEmpty(),
+    isRaLoggedIn: Boolean = WiiUPrefs.getRaUsername().isNotBlank() && WiiUPrefs.getRaToken().isNotBlank(),
+    hasCachedAchievements: Boolean = WiiUPrefs.getCachedRaGameIds().isNotEmpty(),
     modifier: Modifier = Modifier,
 ) {
     val colors = watermelon
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var offlineSoftcore by remember { mutableStateOf(GbcaPrefs.isRaOfflineSoftcore()) }
-    var queueCount by remember { mutableIntStateOf(GbcaPrefs.getRaPendingQueueCount()) }
-    var queueRaw by remember { mutableStateOf(GbcaPrefs.getRaPendingQueueJson()) }
+    var offlineSoftcore by remember { mutableStateOf(WiiUPrefs.isRaOfflineSoftcore()) }
+    var queueCount by remember { mutableIntStateOf(WiiUPrefs.getRaPendingQueueCount()) }
+    var queueRaw by remember { mutableStateOf(WiiUPrefs.getRaPendingQueueJson()) }
     var syncing by remember { mutableStateOf(false) }
 
     val queueEntries = remember(queueRaw) {
@@ -1471,7 +1471,7 @@ fun RomOfflineAchievementsTab(
             checked = offlineSoftcore,
             onCheckedChange = {
                 offlineSoftcore = it
-                GbcaPrefs.setRaOfflineSoftcore(it)
+                WiiUPrefs.setRaOfflineSoftcore(it)
             },
             icon = Icons.Filled.CloudSync,
             horizontalPadding = 0.dp,
@@ -1537,8 +1537,8 @@ fun RomOfflineAchievementsTab(
                     scope.launch {
                         syncing = true
                         val flushed = RetroAchievementsClient.syncPendingSubmissions()
-                        queueCount = GbcaPrefs.getRaPendingQueueCount()
-                        queueRaw = GbcaPrefs.getRaPendingQueueJson()
+                        queueCount = WiiUPrefs.getRaPendingQueueCount()
+                        queueRaw = WiiUPrefs.getRaPendingQueueJson()
                         syncing = false
                         val msg = if (flushed > 0) {
                             context.getString(R.string.rom_offline_sync_done, flushed)

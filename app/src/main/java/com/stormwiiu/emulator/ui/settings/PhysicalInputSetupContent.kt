@@ -1,6 +1,12 @@
 package com.stormwiiu.emulator.ui.settings
 
+import android.content.Context
+import android.hardware.input.InputManager
+import android.view.InputDevice
 import android.view.KeyEvent
+import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.ui.platform.LocalContext
+import com.stormwiiu.emulator.ui.theme.WatermelonMono
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -65,13 +71,13 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.stormwiiu.emulator.R
-import com.stormwiiu.emulator.data.GbcaPrefs
+import com.stormwiiu.emulator.data.WiiUPrefs
 import com.stormwiiu.emulator.model.ConsoleSystem
 import com.stormwiiu.emulator.model.GamepadAxisBinding
 import com.stormwiiu.emulator.model.PhysicalAction
 import com.stormwiiu.emulator.ui.common.StormDsSeekBarPreferenceCard
 import com.stormwiiu.emulator.ui.emulator.overlay.ButtonThemeManager
-import com.stormwiiu.emulator.ui.emulator.overlay.GbcaButtonStyle
+import com.stormwiiu.emulator.ui.emulator.overlay.WiiUButtonStyle
 import com.stormwiiu.emulator.ui.theme.SpaceGrotesk
 import com.stormwiiu.emulator.ui.theme.watermelon
 
@@ -125,23 +131,184 @@ private val HOTKEY_ACTIONS = listOf(
 @Composable
 fun PhysicalInputSetupContent(
     awaitingAction: PhysicalAction?,
+    activePlayer: Int = 1,
+    onSelectPlayer: (Int) -> Unit = {},
     onStartBind: (PhysicalAction) -> Unit,
     onCancelBind: () -> Unit,
 ) {
     val colors = watermelon
+    val context = LocalContext.current
     var refreshTick by remember { mutableIntStateOf(0) }
-    val activeStyle = remember(GbcaPrefs.overlayStateFor(ConsoleSystem.WII_U).value.buttonStyle) {
-        ButtonThemeManager.resolve(GbcaPrefs.overlayStateFor(ConsoleSystem.WII_U).value.buttonStyle)
+    val activeStyle = remember(WiiUPrefs.overlayStateFor(ConsoleSystem.WII_U).value.buttonStyle) {
+        ButtonThemeManager.resolve(WiiUPrefs.overlayStateFor(ConsoleSystem.WII_U).value.buttonStyle)
+    }
+    val p1Accent = Color(0xFF00E5FF)
+    val p2Accent = Color(0xFF10B981)
+    val playerAccent = if (activePlayer == 2) p2Accent else p1Accent
+
+    val connectedPads = remember(refreshTick, WiiUPrefs.gamepadPortMapState.value) {
+        val im = context.getSystemService(Context.INPUT_SERVICE) as? InputManager
+        val list = mutableListOf<Triple<String, String, Int>>()
+        if (im != null) {
+            var idx = 0
+            for (id in im.inputDeviceIds) {
+                val dev = im.getInputDevice(id) ?: continue
+                if (dev.isVirtual) continue
+                val src = dev.sources
+                val isPad = (src and InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD ||
+                    (src and InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK
+                if (isPad) {
+                    val key = "${dev.vendorId}:${dev.productId}:${dev.descriptor}"
+                    val port = WiiUPrefs.resolveGamepadPort(key, dev.controllerNumber, idx)
+                    list.add(Triple(key, dev.name ?: "Gamepad #${idx + 1}", port))
+                    idx++
+                }
+            }
+        }
+        list
     }
 
-    val mappedCount = remember(refreshTick, awaitingAction) {
-        PhysicalAction.entries.count { GbcaPrefs.getKeyCodeForAction(it) != 0 }
+    val mappedCount = remember(refreshTick, awaitingAction, activePlayer) {
+        PhysicalAction.entries.count { WiiUPrefs.getKeyCodeForAction(it, activePlayer) != 0 }
     }
 
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
+        // Player 1 (Wii U GamePad) / Player 2 (Wii U Pro Controller) selector + 1P <-> 2P swap
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            listOf(1 to p1Accent, 2 to p2Accent).forEach { (port, accent) ->
+                val sel = activePlayer == port
+                val label = if (port == 1) stringResource(R.string.input_player1_gamepad) else stringResource(R.string.input_player2_pro)
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(if (sel) accent.copy(alpha = 0.20f) else colors.surface2)
+                        .border(if (sel) 1.5.dp else 1.dp, if (sel) accent else colors.line, RoundedCornerShape(12.dp))
+                        .clickable { onSelectPlayer(port) }
+                        .padding(horizontal = 10.dp, vertical = 10.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = label,
+                        color = if (sel) accent else colors.text,
+                        fontFamily = SpaceGrotesk,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(colors.surface2)
+                    .border(1.dp, colors.green.copy(alpha = 0.45f), RoundedCornerShape(12.dp))
+                    .clickable {
+                        WiiUPrefs.swapPlayerGamepadAssignments(connectedPads.map { it.first })
+                        refreshTick++
+                    }
+                    .padding(horizontal = 10.dp, vertical = 10.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Icon(Icons.Filled.SwapHoriz, contentDescription = stringResource(R.string.input_swap_1p_2p), tint = colors.green, modifier = Modifier.size(16.dp))
+                    Text(
+                        text = "1P<->2P",
+                        color = colors.green,
+                        fontFamily = WatermelonMono,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+            }
+        }
+
+        // Connected Physical BT / USB Gamepads Port Router
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(14.dp))
+                .background(colors.surface2)
+                .border(1.dp, colors.line, RoundedCornerShape(14.dp))
+                .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.input_connected_controllers_title),
+                color = playerAccent,
+                fontFamily = WatermelonMono,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+            )
+            if (connectedPads.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.input_no_controllers_connected),
+                    color = colors.text2,
+                    fontSize = 11.5.sp,
+                )
+            } else {
+                connectedPads.forEach { (devKey, devName, assignedPort) ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(colors.surface)
+                            .padding(horizontal = 10.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            Icons.Filled.Gamepad,
+                            contentDescription = null,
+                            tint = if (assignedPort == 2) p2Accent else p1Accent,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = devName,
+                            color = colors.text,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            listOf(1 to p1Accent, 2 to p2Accent).forEach { (pOpt, pCol) ->
+                                val sel = assignedPort == pOpt
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(7.dp))
+                                        .background(if (sel) pCol.copy(alpha = 0.22f) else colors.surface2)
+                                        .border(1.dp, if (sel) pCol else colors.line, RoundedCornerShape(7.dp))
+                                        .clickable {
+                                            WiiUPrefs.setGamepadPortAssignment(devKey, pOpt)
+                                            refreshTick++
+                                        }
+                                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                                ) {
+                                    Text(
+                                        text = "${pOpt}P",
+                                        color = if (sel) pCol else colors.text2,
+                                        fontFamily = WatermelonMono,
+                                        fontSize = 10.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         // Pulsing listening banner when binding a key
         if (awaitingAction != null) {
             Row(
@@ -194,11 +361,11 @@ fun PhysicalInputSetupContent(
             totalCount = PhysicalAction.entries.size,
             style = activeStyle,
             onAutoMap = {
-                GbcaPrefs.resetKeyMappings()
+                WiiUPrefs.resetKeyMappings(activePlayer)
                 refreshTick++
             },
             onClearAll = {
-                GbcaPrefs.clearAllKeyMappings()
+                WiiUPrefs.clearAllKeyMappings(activePlayer)
                 refreshTick++
             },
         )
@@ -210,7 +377,7 @@ fun PhysicalInputSetupContent(
             accent = activeStyle.glow,
         )
         CONSOLE_ACTIONS.forEach { action ->
-            val keyCode = remember(refreshTick, awaitingAction) { GbcaPrefs.getKeyCodeForAction(action) }
+            val keyCode = remember(refreshTick, awaitingAction, activePlayer) { WiiUPrefs.getKeyCodeForAction(action, activePlayer) }
             InputRow3D(
                 action = action,
                 keyCode = keyCode,
@@ -218,7 +385,7 @@ fun PhysicalInputSetupContent(
                 isBeingConfigured = awaitingAction == action,
                 onClick = { onStartBind(action) },
                 onClearClick = {
-                    GbcaPrefs.clearKeyCodeForAction(action)
+                    WiiUPrefs.clearKeyCodeForAction(action, activePlayer)
                     refreshTick++
                 },
             )
@@ -232,7 +399,7 @@ fun PhysicalInputSetupContent(
             icon = Icons.Filled.Bolt,
             accent = Color(0xFFF59E0B),
         )
-        val coreCfg = GbcaPrefs.coreConfigState.value
+        val coreCfg = WiiUPrefs.coreConfigState.value
         StormDsSeekBarPreferenceCard(
             title = stringResource(R.string.ctrl_turbo_rate),
             valueText = "${coreCfg.turboRateHz} Hz",
@@ -243,11 +410,11 @@ fun PhysicalInputSetupContent(
             horizontalPadding = 0.dp,
             onValueChangeFinished = { v ->
                 val hz = kotlin.math.round(v).toInt().coerceIn(5, 30)
-                GbcaPrefs.updateCoreConfig { it.copy(turboRateHz = hz) }
+                WiiUPrefs.updateCoreConfig { it.copy(turboRateHz = hz) }
             },
         )
         TURBO_ACTIONS.forEach { action ->
-            val keyCode = remember(refreshTick, awaitingAction) { GbcaPrefs.getKeyCodeForAction(action) }
+            val keyCode = remember(refreshTick, awaitingAction, activePlayer) { WiiUPrefs.getKeyCodeForAction(action, activePlayer) }
             InputRow3D(
                 action = action,
                 keyCode = keyCode,
@@ -255,7 +422,7 @@ fun PhysicalInputSetupContent(
                 isBeingConfigured = awaitingAction == action,
                 onClick = { onStartBind(action) },
                 onClearClick = {
-                    GbcaPrefs.clearKeyCodeForAction(action)
+                    WiiUPrefs.clearKeyCodeForAction(action, activePlayer)
                     refreshTick++
                 },
             )
@@ -270,7 +437,7 @@ fun PhysicalInputSetupContent(
             accent = activeStyle.glow,
         )
         WIIU_EXTRA_ACTIONS.forEach { action ->
-            val keyCode = remember(refreshTick, awaitingAction) { GbcaPrefs.getKeyCodeForAction(action) }
+            val keyCode = remember(refreshTick, awaitingAction, activePlayer) { WiiUPrefs.getKeyCodeForAction(action, activePlayer) }
             InputRow3D(
                 action = action,
                 keyCode = keyCode,
@@ -278,7 +445,7 @@ fun PhysicalInputSetupContent(
                 isBeingConfigured = awaitingAction == action,
                 onClick = { onStartBind(action) },
                 onClearClick = {
-                    GbcaPrefs.clearKeyCodeForAction(action)
+                    WiiUPrefs.clearKeyCodeForAction(action, activePlayer)
                     refreshTick++
                 },
             )
@@ -293,7 +460,7 @@ fun PhysicalInputSetupContent(
             accent = colors.green,
         )
         HOTKEY_ACTIONS.forEach { action ->
-            val keyCode = remember(refreshTick, awaitingAction) { GbcaPrefs.getKeyCodeForAction(action) }
+            val keyCode = remember(refreshTick, awaitingAction, activePlayer) { WiiUPrefs.getKeyCodeForAction(action, activePlayer) }
             InputRow3D(
                 action = action,
                 keyCode = keyCode,
@@ -301,7 +468,7 @@ fun PhysicalInputSetupContent(
                 isBeingConfigured = awaitingAction == action,
                 onClick = { onStartBind(action) },
                 onClearClick = {
-                    GbcaPrefs.clearKeyCodeForAction(action)
+                    WiiUPrefs.clearKeyCodeForAction(action, activePlayer)
                     refreshTick++
                 },
             )
@@ -313,7 +480,7 @@ fun PhysicalInputSetupContent(
 private fun InputSummaryCard3D(
     mappedCount: Int,
     totalCount: Int,
-    style: GbcaButtonStyle,
+    style: WiiUButtonStyle,
     onAutoMap: () -> Unit,
     onClearAll: () -> Unit,
 ) {
@@ -537,7 +704,7 @@ private data class CapSpec(
 @Composable
 private fun ConsoleButtonCap3D(
     action: PhysicalAction,
-    style: GbcaButtonStyle,
+    style: WiiUButtonStyle,
     size: Dp,
     isHighlighted: Boolean = false,
 ) {
@@ -642,7 +809,7 @@ private fun ConsoleButtonCap3D(
 private fun InputRow3D(
     action: PhysicalAction,
     keyCode: Int,
-    style: GbcaButtonStyle,
+    style: WiiUButtonStyle,
     isBeingConfigured: Boolean,
     onClick: () -> Unit,
     onClearClick: () -> Unit,

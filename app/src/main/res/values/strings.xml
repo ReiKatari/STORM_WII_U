@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <resources>
     <string name="app_name">STORM WII U</string>
     <string name="back">Back</string>
@@ -78,8 +78,8 @@
     <string name="sec_badges">Card Badges</string>
     <string name="toggle_libretro_covers">Libretro BoxArt Covers</string>
     <string name="toggle_libretro_covers_sub">Official Nintendo Wii U boxart index (GitHub + jsDelivr)</string>
-    <string name="toggle_ra_covers">RetroAchievements Covers</string>
-    <string name="toggle_ra_covers_sub">Download official game boxart from RetroAchievements by ROM hash</string>
+    <string name="toggle_ra_covers">RetroAchievements Badges</string>
+    <string name="toggle_ra_covers_sub">Download official game badges from RetroAchievements by ROM hash</string>
     <string name="toggle_platform_badge">Platform Badge (Wii U / eShop / Homebrew)</string>
     <string name="toggle_region_badge">Region Badge (USA / EUR / JPN / RUS)</string>
     <string name="toggle_hw_badges">Hardware Badges (RTC / SOLAR / RUMBLE / GYRO)</string>
@@ -270,7 +270,7 @@
     <string name="toast_rewind_empty">No frames available to rewind</string>
     <string name="toast_solar_fmt">Solar: %d/10</string>
     <string name="overlay_title">Screen, Overlay &amp; Shaders</string>
-    <string name="overlay_subtitle">Independent profiles for Nintendo Wii U, eShop &amp; Homebrew</string>
+    <string name="overlay_subtitle">Independent profiles for Nintendo Wii U, Shop &amp; Homebrew</string>
     <string name="overlay_editor_btn_fmt">Screen &amp; Buttons Editor (%s)</string>
     <string name="overlay_ra_shader_fmt">RetroArch .slangp Shader (%s)</string>
     <string name="overlay_librashader_active">librashader active (GLES3 + Vulkan)</string>
@@ -338,7 +338,7 @@
     <string name="ram_written_fmt">Wrote %1$d to %2$s</string>
     <string name="ram_cheat_added_fmt">Cheat added: %s</string>
     <string name="skin_title">Console Shell (3D Skin)</string>
-    <string name="skin_subtitle">Independent 3D hardware shells for Nintendo Wii U, eShop &amp; Homebrew</string>
+    <string name="skin_subtitle">Independent 3D hardware shells for Nintendo Wii U, Shop &amp; Homebrew</string>
     <string name="skin_brightness_fmt">Shell Brightness (%s)</string>
     <string name="skin_none">No Skin (Fullscreen)</string>
     <string name="boot_initializing">Initializing STORM WII U...</string>
@@ -519,7 +519,7 @@
     <string name="retry">Retry</string>
     <string name="no_roms_found">No ROMs found</string>
     <string name="sgw_store_title">STORM GAMES WORLD</string>
-    <string name="sgw_store_subtitle">Nintendo Wii U &amp; eShop catalog and translations</string>
+    <string name="sgw_store_subtitle">Nintendo Wii U &amp; Shop catalog and translations</string>
     <string name="sgw_tab_translations">Translations</string>
     <string name="sgw_tab_updates">Updates (%1$d)</string>
     <string name="sgw_downloading_status">Downloading ROM</string>
@@ -580,8 +580,6 @@
     <string name="app_orientation_auto">Follow system</string>
     <string name="app_orientation_portrait">Portrait</string>
     <string name="app_orientation_landscape">Landscape</string>
-
-    <!-- STORM DS / 3DS UI Parity Strings -->
     <string name="sgw_trans_type_text">Text</string>
     <string name="sgw_catalog_count_summary">%1$d games (Wii U: %2$d, Nintendo Wii U (Shop): %3$d, Nintendo Wii U (Homebrew): %4$d)</string>
     <string name="sgw_filter_all">All</string>
@@ -632,8 +630,6 @@
     <string name="rom_info_play_time_label">Play time</string>
     <string name="rom_info_last_played_label">Last played</string>
     <string name="rom_info_never_played">Never</string>
-
-    <!-- 1:1 STORM DS Parity UI Strings -->
     <string name="custom_cover_error">Failed to load image</string>
     <string name="custom_cover_pick">Choose custom cover</string>
     <string name="custom_cover_removed">Custom cover removed</string>
@@ -964,7 +960,6 @@
     <string name="err_ra_conn_failed">Connection failed</string>
     <string name="err_dns_resolve_fmt">Unable to resolve host: %s</string>
     <string name="sgw_http_status_fmt">HTTP %d</string>
-    <!-- 2.0.0 Localization & Multi-System Parity -->
     <string name="about_copy_diagnostics">Copy device and renderer summary</string>
     <string name="about_copy_diagnostics_sub">Copy app, device, GPU and renderer diagnostics to clipboard</string>
     <string name="about_credits_title">Credits &amp; Open Source Licenses</string>
@@ -1065,7 +1060,6 @@
     <string name="stats_total_playtime">Total Play Time</string>
     <string name="update_source_github">GitHub Releases</string>
     <string name="use_global_setting">Use Global Setting</string>
-    <!-- 2.1.0 STORM DS 1:1 Parity -->
     <string name="about_app_desc">Flagship Nintendo Wii U emulator (.wud, .wux, .wua, .wuhb, .rpx, .elf) with TV and GamePad DRC</string>
     <string name="about_cat_credits">Credits and acknowledgements</string>
     <string name="about_device_info_title">Device &amp; Hardware</string>
@@ -1107,7 +1101,6 @@
     <string name="stats_tab_analytics">Analytics</string>
     <string name="stats_tab_by_game">By Game</string>
     <string name="use_global_with_value_fmt">Global (%s)</string>
-    <!-- 2.2.0 STORM DS Unified Canonical Keys -->
     <string name="aud_cat_output">Audio output and quality</string>
     <string name="aud_enable">Enable sound</string>
     <string name="gen_cat_appearance">Appearance and themes</string>
@@ -1137,8 +1130,6 @@
     <string name="cc_low_contrast">Low Contrast</string>
     <string name="cc_modern_accurate">Modern Accurate</string>
     <string name="ctrl_select_console">Select Console System</string>
-
-    <!-- 2.3.0 STORM DS Home Screen Canonical Keys -->
     <string name="rom_filter_all">All</string>
     <string name="rom_filter_favorites">Favorites</string>
     <string name="rom_no_favorites">No favorites yet - long-press a ROM to mark one</string>
@@ -1146,11 +1137,11 @@
     <string name="v870_favorites_star_label">★ Favorites</string>
     <string name="pref_cat_core_compiler">STORM CORE &amp; STORM COMPILER</string>
     <string name="enable_storm_compiler">Enable STORM COMPILER</string>
-    <string name="enable_storm_compiler_summary">SIMD NEON/SSE2 graphics &amp; rewind pipeline, FastMem cache, and ARM7TDMI idle-loop optimizer</string>
+    <string name="enable_storm_compiler_summary">SIMD NEON/SSE2 graphics &amp; rewind pipeline, FastMem cache, and PowerPC Espresso idle-loop optimizer</string>
     <string name="storm_compiler_mode_title">STORM COMPILER Mode</string>
-        <string name="storm_compiler_mode_balanced">Balanced</string>
-        <string name="storm_compiler_mode_performance">Performance (Turbo)</string>
-    <string name="storm_compiler_mode_maximum">Maximum - Recommended</string>
+    <string name="storm_compiler_mode_balanced">Balanced</string>
+    <string name="storm_compiler_mode_performance">Performance (Turbo)</string>
+    <string name="storm_compiler_mode_maximum">Ultra (Maximum)</string>
     <string name="storm_core_status_fmt">Unified Engine: %1$s | RAM: %2$d MB</string>
     <string name="vid_cat_color_effects">Color, Palettes &amp; LCD Effects</string>
     <string name="mp_join">Join</string>
@@ -1168,12 +1159,12 @@
     <string name="renderer_opengl_desc">Maximum compatibility with older GPUs and legacy drivers (min OpenGL 3.0)</string>
     <string name="renderer_vulkan_desc">Default high-speed low-overhead GPU pipeline with automatic OpenGL fallback (min Vulkan 1.0)</string>
     <string name="opt_lite_desc">Minimal RAM &amp; CPU load: disables heavy shaders, FSR 3, and frame generation for old devices</string>
-    <string name="opt_balanced_desc">Optimal balance of 60 FPS speed, rewind buffer (16 MB), and clean LCD visuals</string>
+    <string name="opt_balanced_desc">Optimal balance of 60 FPS speed, rewind buffer (16 MB), and crisp graphics</string>
     <string name="opt_performance_desc">Maximum throughput with 1-frame Run-Ahead and full GPU upscaling on modern hardware</string>
     <string name="opt_accuracy_desc">Hermite audio interpolation and expanded 24 MB rewind buffer for maximum fidelity</string>
-        <string name="storm_compiler_mode_balanced_desc">SIMD NEON/SSE2 pipeline + safe idle-loop detection without speculative skips</string>
-        <string name="storm_compiler_mode_performance_desc">Enables FastMem 64-byte segment cache and aggressive ARM7TDMI idle-loop skipping</string>
-    <string name="storm_compiler_mode_maximum_desc">Full STORM COMPILER pipeline: FastMem + SIMD NEON/SSE2 + XOR dirty-row &amp; idle optimization</string>
+    <string name="storm_compiler_mode_balanced_desc">SIMD graphics pipeline (NEON/SSE2) with safe idle-loop detection</string>
+    <string name="storm_compiler_mode_performance_desc">FastMem segment cache with aggressive idle-loop skipping and fast dispatch</string>
+    <string name="storm_compiler_mode_maximum_desc">Full STORM COMPILER pipeline: FastMem + SIMD NEON/SSE2 + delta lines and idle optimization</string>
     <string name="vid_aspect_orig_desc">Preserves original handheld screen aspect ratio without distortion</string>
     <string name="vid_aspect_int_desc">Strict integer pixel scaling (1x, 2x, 3x...) for zero shimmer and razor-sharp pixels</string>
     <string name="vid_aspect_full_desc">Stretches the game image to fill the entire display viewport</string>
@@ -1191,7 +1182,7 @@
     <string name="filter_rgb_subpixel_desc">Authentic RGB subpixel triad layout of backlit color LCDs</string>
     <string name="filter_crt_scanlines_desc">Retro CRT horizontal scanline mask and phosphor glow</string>
     <string name="filter_xbrz_lite_desc">Lightweight diagonal edge-smoothing shader for pixel art</string>
-    <string name="filter_sharp_bilinear_desc">Crisp AGS-101 integer-aware bilinear scaling with minimal blur</string>
+    <string name="filter_sharp_bilinear_desc">Crisp integer-aware bilinear scaling with minimal blur</string>
     <string name="filter_fsr1_desc">AMD FidelityFX Super Resolution 1 (12-tap EASU + RCAS sharpening)</string>
     <string name="filter_fsr3_desc">AMD FSR 3.1 with Reactive Mask, 16-phase jitter, YCoCg clipping and RCAS</string>
     <string name="ctrl_skin_enabled">3D console shell</string>
@@ -1275,7 +1266,7 @@
     <string name="aud_interp_hermite_desc">Highest audio clarity with low aliasing noise</string>
     <string name="cc_off_desc">Raw emulator colors without LCD panel calibration</string>
     <string name="cc_curves_desc">Classic gamma curve response adjustment</string>
-    <string name="cc_modern_balanced_desc">Natural handheld color balance for OLED and LCD screens</string>
+    <string name="cc_modern_balanced_desc">Natural handheld color balance for OLED and screens</string>
     <string name="cc_modern_boost_desc">Rich vivid saturation while keeping natural contrast</string>
     <string name="cc_reduce_contrast_desc">Softer contrast tuned for bright indoor lighting</string>
     <string name="cc_low_contrast_desc">Authentic reflective handheld screen contrast profile</string>
@@ -1285,17 +1276,15 @@
     <string name="bezel_sub_gba">32-BIT PORTABLE</string>
     <string name="bezel_sub_pm">ULTRA POCKET SYSTEM</string>
     <string name="bezel_chip_gbc">COLOR 8MHz</string>
-    <string name="bezel_chip_gba">32-BIT ARM7</string>
+    <string name="bezel_chip_gba">TRI-CORE 1.24GHz</string>
     <string name="bezel_chip_pm">S1C88 4MHz</string>
     <string name="storm_compiler_mode_auto">Auto (Adaptive)</string>
-    <string name="storm_compiler_mode_auto_desc">Automatically selects the optimal STORM COMPILER profile for this device and hardware</string>
-    <string name="storm_compiler_mode_compatibility">Compatibility (Safe)</string>
-    <string name="storm_compiler_mode_compatibility_desc">Safe scalar execution without speculative idle-loop skips</string>
-    <string name="storm_compiler_mode_ultra">Ultra (STORM COMPILER Max)</string>
-    <string name="storm_compiler_mode_ultra_desc">Maximum STORM COMPILER pipeline: FastMem + SIMD NEON/SSE2 + XOR dirty-row and idle optimization</string>
+    <string name="storm_compiler_mode_auto_desc">Automatically selects the optimal STORM COMPILER profile for your device and game</string>
+    <string name="storm_compiler_mode_compatibility">Compatibility (Accurate)</string>
+    <string name="storm_compiler_mode_compatibility_desc">Safe scalar execution with strict timing and no aggressive idle skipping</string>
+    <string name="storm_compiler_mode_ultra">Ultra (Maximum)</string>
+    <string name="storm_compiler_mode_ultra_desc">Full STORM COMPILER pipeline: FastMem + SIMD NEON/SSE2 + delta lines and idle optimization</string>
     <string name="qbtn_screenshot">Screenshot</string>
-
-    <!-- STORM WII U Localized Resources -->
     <string name="action_coin">Insert Coin</string>
     <string name="action_fds_eject">FDS Disk Eject/Insert</string>
     <string name="action_fds_flip">FDS Flip Side (A/B)</string>
@@ -1337,8 +1326,8 @@
     <string name="nes_region_dendy">Dendy (PAL-D 50 Hz)</string>
     <string name="storm_compiler_mode_low_latency">Low Latency (Run-Ahead)</string>
     <string name="storm_compiler_mode_low_latency_desc">Fast execution with 1-frame Run-Ahead and reduced audio latency</string>
-    <string name="storm_compiler_mode_accuracy">Cycle Accuracy</string>
-    <string name="storm_compiler_mode_accuracy_desc">Reference cycle-accurate PPU/APU timing &amp; strict mapper behavior</string>
+    <string name="storm_compiler_mode_accuracy">Compatibility (Accurate)</string>
+    <string name="storm_compiler_mode_accuracy_desc">Safe scalar execution with strict timing and no aggressive idle skipping</string>
     <string name="sgw_tab_nes">Nintendo Entertainment System</string>
     <string name="sgw_tab_famicom">Nintendo Family Computer</string>
     <string name="sgw_tab_fds">Nintendo Famicom Disk System</string>
@@ -1452,8 +1441,6 @@
     <string name="video_interlock_locked_by_depth3d">Locked while Depth 3D stereo mode is active</string>
     <string name="video_interlock_disable_skin">Disable 3D Skin</string>
     <string name="video_interlock_disable_bezel">Disable Bezel</string>
-
-    <!-- Step 1.3 Part B: 4-Mode Unified Multiplayer -->
     <string name="np4_hub_title">4-Mode Multiplayer</string>
     <string name="np4_mode_local">Local</string>
     <string name="np4_mode_lan">LAN</string>
@@ -1487,4 +1474,3 @@
     <string name="np4_packets_fmt">TX %1$d / RX %2$d</string>
     <string name="np4_local_started">Local multiplayer active</string>
 </resources>
-

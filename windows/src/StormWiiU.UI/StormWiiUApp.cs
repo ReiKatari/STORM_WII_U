@@ -44,7 +44,7 @@ public class StormWiiUApp : Application
 
         if (!string.IsNullOrWhiteSpace(uiState.Settings.Language))
         {
-            GbcaLoc.CurrentLanguage = uiState.Settings.Language;
+            WiiULoc.CurrentLanguage = uiState.Settings.Language;
         }
 
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
@@ -52,7 +52,7 @@ public class StormWiiUApp : Application
             var mainWindow = new StormWiiUMainWindow();
             desktop.MainWindow = mainWindow;
 
-            var trayIcon = new TrayIcon { ToolTipText = $"STORM WII U {GbcaLoc.AppVersion}" };
+            var trayIcon = new TrayIcon { ToolTipText = $"STORM WII U {WiiULoc.AppVersion}" };
             string iconPath = Path.Combine(AppContext.BaseDirectory, "assets", "AppIcon.ico");
             if (File.Exists(iconPath))
             {
@@ -60,16 +60,16 @@ public class StormWiiUApp : Application
             }
 
             var trayMenu = new NativeMenu();
-            trayMenu.Items.Add(new NativeMenuItem($"STORM WII U {GbcaLoc.AppVersion}") { IsEnabled = false });
-            var statusItem = new NativeMenuItem(GbcaLoc.T("TrayReady")) { IsEnabled = false };
+            trayMenu.Items.Add(new NativeMenuItem($"STORM WII U {WiiULoc.AppVersion}") { IsEnabled = false });
+            var statusItem = new NativeMenuItem(WiiULoc.T("TrayReady")) { IsEnabled = false };
             trayMenu.Items.Add(statusItem);
             trayMenu.Items.Add(new NativeMenuItemSeparator());
 
-            var openItem = new NativeMenuItem(GbcaLoc.T("TrayOpenWindow"));
+            var openItem = new NativeMenuItem(WiiULoc.T("TrayOpenWindow"));
             openItem.Click += (_, _) => AuroraTrayManager.Instance.ShowAndActivate();
             trayMenu.Items.Add(openItem);
 
-            var resumeItem = new NativeMenuItem(GbcaLoc.T("TrayContinue"));
+            var resumeItem = new NativeMenuItem(WiiULoc.T("TrayContinue"));
             resumeItem.Click += (_, _) =>
             {
                 AuroraTrayManager.Instance.ShowAndActivate();
@@ -78,7 +78,7 @@ public class StormWiiUApp : Application
             };
             trayMenu.Items.Add(resumeItem);
 
-            var pauseItem = new NativeMenuItem(GbcaLoc.T("TrayPause"));
+            var pauseItem = new NativeMenuItem(WiiULoc.T("TrayPause"));
             pauseItem.Click += (_, _) =>
             {
                 if (StormWiiUUiState.Instance.IsEmulationActive && !StormWiiUUiState.Instance.IsPaused)
@@ -88,7 +88,7 @@ public class StormWiiUApp : Application
             };
             trayMenu.Items.Add(pauseItem);
 
-            var settingsItem = new NativeMenuItem(GbcaLoc.T("TraySettings"));
+            var settingsItem = new NativeMenuItem(WiiULoc.T("TraySettings"));
             settingsItem.Click += (_, _) =>
             {
                 AuroraTrayManager.Instance.ShowAndActivate();
@@ -97,7 +97,7 @@ public class StormWiiUApp : Application
             trayMenu.Items.Add(settingsItem);
 
             trayMenu.Items.Add(new NativeMenuItemSeparator());
-            var exitItem = new NativeMenuItem(GbcaLoc.T("TrayExit"));
+            var exitItem = new NativeMenuItem(WiiULoc.T("TrayExit"));
             exitItem.Click += (_, _) =>
             {
                 StormWiiUUiState.Instance.StopEmulation();
@@ -117,26 +117,26 @@ public class StormWiiUApp : Application
                     if (active && state.SelectedRom != null)
                     {
                         statusItem.Header = paused
-                            ? $"{state.SelectedRom.Title} ({GbcaLoc.T("MenuPause")})"
+                            ? $"{state.SelectedRom.Title} ({WiiULoc.T("MenuPause")})"
                             : state.SelectedRom.Title;
                     }
                     else
                     {
-                        statusItem.Header = GbcaLoc.T("TrayReady");
+                        statusItem.Header = WiiULoc.T("TrayReady");
                     }
 
-                    openItem.Header = GbcaLoc.T("TrayOpenWindow");
-                    resumeItem.Header = GbcaLoc.T("TrayContinue");
+                    openItem.Header = WiiULoc.T("TrayOpenWindow");
+                    resumeItem.Header = WiiULoc.T("TrayContinue");
                     resumeItem.IsEnabled = !active || paused || state.SelectedRom != null;
-                    pauseItem.Header = GbcaLoc.T("TrayPause");
+                    pauseItem.Header = WiiULoc.T("TrayPause");
                     pauseItem.IsEnabled = active && !paused;
-                    settingsItem.Header = GbcaLoc.T("TraySettings");
-                    exitItem.Header = GbcaLoc.T("TrayExit");
+                    settingsItem.Header = WiiULoc.T("TraySettings");
+                    exitItem.Header = WiiULoc.T("TrayExit");
                 });
             }
 
-            AuroraLocalizationService.Instance.SetLanguageCode(GbcaLoc.CurrentLanguage);
-            GbcaLoc.LanguageChanged += lang =>
+            AuroraLocalizationService.Instance.SetLanguageCode(WiiULoc.CurrentLanguage);
+            WiiULoc.LanguageChanged += lang =>
             {
                 AuroraLocalizationService.Instance.SetLanguageCode(lang);
                 RefreshTrayMenu();
@@ -150,7 +150,7 @@ public class StormWiiUApp : Application
             AuroraTrayManager.Instance.AttachToWindow(
                 mainWindow,
                 "STORM WII U",
-                GbcaLoc.AppVersion,
+                WiiULoc.AppVersion,
                 trayIcon,
                 onShowRequested: () =>
                 {

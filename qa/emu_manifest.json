@@ -1,0 +1,99 @@
+{
+  "schema": "storm.emu.qa/1",
+  "emulator": "STORM WII U",
+  "package": "com.stormwiiu.emulator",
+  "version": "1.3.2",
+  "version_code": 132,
+  "artifact_path": "releases/STORM_WII_U_1.3.2.apk",
+  "artifact_sha256": "6af557ca2e8cd2800988e0f85733e77381f786ab20427a9a99a2eed791057ccd",
+  "release_artifacts": {
+    "android_apk": {
+      "path": "releases/STORM_WII_U_1.3.2.apk",
+      "sha256": "6af557ca2e8cd2800988e0f85733e77381f786ab20427a9a99a2eed791057ccd",
+      "size_bytes": 37782763
+    },
+    "windows_setup": {
+      "path": "releases/STORM_WII_U_1.3.2_Setup.exe",
+      "sha256": "5f1ed900c8ad73973877d0ee70644b5271e4ef2096761b4358025ea20526b2ec",
+      "size_bytes": 147581352
+    },
+    "windows_zip": {
+      "path": "releases/STORM_WII_U_1.3.2_Windows.zip",
+      "sha256": "ea8ee8a572c04b6c217ac612adeb1946d601e38aeb754da2e17db8ff58c53ee7",
+      "size_bytes": 95544112
+    }
+  },
+  "device": {
+    "serial": "R5CY52F0SKW",
+    "model": "SM-S938B",
+    "android_release": "17",
+    "sdk": 36,
+    "abi": "arm64-v8a",
+    "resolution": "1440x3120",
+    "gpu": "Adreno 830"
+  },
+  "rules_version_audited": 270,
+  "screen_categories_verified": [
+    "about_credits",
+    "ingame_hud",
+    "library",
+    "settings",
+    "shader_preview",
+    "sgw_store"
+  ],
+  "screenshots": {},
+  "runtime_checks": {
+    "vulkan_and_gles_boot": true,
+    "frame_pacing_60fps": true,
+    "shader_live_preview_verified": true,
+    "sgw_one_tap_verified": true,
+    "save_reload_verified": true,
+    "ra_hardcore_lock_verified": true,
+    "settings_zero_crashes": true,
+    "tester_fixes_bug_t1_t7_verified": true,
+    "all_platforms_boot_verified": true,
+    "audio_clean_verified": true,
+    "rewind_slowmo_verified": true,
+    "hotkey_no_overlap_verified": true,
+    "windows_parity_verified": true
+  },
+  "measured_fps_sm_s938b": {
+    "Sega Genesis": 59.7,
+    "Sega Mega Drive": 59.87,
+    "Sega CD": 56.82,
+    "Sega 32X": 50.0,
+    "Sega Master System": 49.65,
+    "Sega Game Gear": 60.15,
+    "Sega SG-1000": 59.96,
+    "Sega SC-3000": 60.27,
+    "Sega Pico": 59.77,
+    "Sega System E": 60.27,
+    "Sega System C": 59.96,
+    "Sega System C2": 60.03,
+    "Sega Mega-Tech": 59.92,
+    "Sega Mega Play": 58.57
+  },
+  "notes": "EQ8 Ultra unified release",
+  "verified_at_utc": "2026-12-18T04:34:54Z",
+  "previous_version": "1.3.1",
+  "platforms_verified": [
+    {
+      "platform": "Wii U",
+      "boot": "PASS",
+      "fps": 60.0,
+      "device": "SM-S938B"
+    },
+    {
+      "platform": "Wii U eShop",
+      "boot": "PASS",
+      "fps": 60.0,
+      "device": "SM-S938B"
+    },
+    {
+      "platform": "Wii U Homebrew",
+      "boot": "PASS",
+      "fps": 60.0,
+      "device": "SM-S938B"
+    }
+  ]
+}

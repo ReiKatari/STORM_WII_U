@@ -8,7 +8,7 @@ import androidx.documentfile.provider.DocumentFile
 import com.stormwiiu.emulator.R
 import com.stormwiiu.emulator.StormWiiUApplication
 import com.stormwiiu.emulator.data.BoxArtRepository
-import com.stormwiiu.emulator.data.GbcaPrefs
+import com.stormwiiu.emulator.data.WiiUPrefs
 import com.stormwiiu.emulator.data.RomRepository
 import com.stormwiiu.emulator.model.RomEntry
 import kotlinx.coroutines.Dispatchers
@@ -95,10 +95,10 @@ object RomFileReplacementManager {
                 fileName = resolvedName,
             )
 
-            val updatedCached = GbcaPrefs.getCachedRoms().toMutableList()
+            val updatedCached = WiiUPrefs.getCachedRoms().toMutableList()
             val existingIdx = updatedCached.indexOfFirst { it.uriString == inspected.uriString }
             if (existingIdx >= 0) updatedCached[existingIdx] = inspected else updatedCached.add(inspected)
-            GbcaPrefs.saveCachedRoms(updatedCached.distinctBy { it.uriString })
+            WiiUPrefs.saveCachedRoms(updatedCached.distinctBy { it.uriString })
 
             saveInstalledMetaForEntry(inspected, resolvedName, entry)
 
@@ -162,7 +162,7 @@ object RomFileReplacementManager {
             val (romPayload, cleanTargetName) = prepareRomPayload(partFile, outcome.suggestedFileName, entry)
             extractedTempFile = if (romPayload.absolutePath != partFile.absolutePath) romPayload else null
 
-            // 3. Verify payload (>= 512 bytes, valid NES/FDS/UNIF ROM, not HTML/JSON/archive)
+            // 3. Verify payload (>= 512 bytes, valid Wii U / eShop / Homebrew package, not HTML/JSON/archive)
             verifyRomPayload(romPayload)
             val inspectedPayload = RomRepository.inspectUri(context, Uri.fromFile(romPayload), cleanTargetName)
                 ?: return@withContext SgwReplaceResult(
@@ -236,8 +236,8 @@ object RomFileReplacementManager {
                 migrateRomData(context, stagedRom, finalRom, parentDirDoc)
             }
 
-            // 7. Migrate URI-keyed metadata, update GbcaPrefs SgwInstalledMeta, remove oldUri, rescan
-            val existingCached = GbcaPrefs.getCachedRoms().toMutableList()
+            // 7. Migrate URI-keyed metadata, update WiiUPrefs SgwInstalledMeta, remove oldUri, rescan
+            val existingCached = WiiUPrefs.getCachedRoms().toMutableList()
             existingCached.removeAll { it.uriString == oldRom.uriString }
             val existingNewIdx = existingCached.indexOfFirst { it.uriString == finalRom.uriString }
             if (existingNewIdx >= 0) {
@@ -245,8 +245,8 @@ object RomFileReplacementManager {
             } else {
                 existingCached.add(finalRom)
             }
-            GbcaPrefs.saveCachedRoms(existingCached.distinctBy { it.uriString })
-            GbcaPrefs.removeSgwInstalledMeta(oldRom.uriString)
+            WiiUPrefs.saveCachedRoms(existingCached.distinctBy { it.uriString })
+            WiiUPrefs.removeSgwInstalledMeta(oldRom.uriString)
             saveInstalledMetaForEntry(finalRom, resolvedNewName, entry)
 
             partFile.delete()
@@ -262,7 +262,7 @@ object RomFileReplacementManager {
                             candidate.platform == oldRom.platform)
                 }
                 if (cleaned.size != rescanned.size) {
-                    GbcaPrefs.saveCachedRoms(cleaned)
+                    WiiUPrefs.saveCachedRoms(cleaned)
                 }
             }
 
@@ -291,7 +291,7 @@ object RomFileReplacementManager {
             entry.crc?.trim()?.lowercase(Locale.ROOT)?.takeIf { it.isNotBlank() }
         }
         val isTranslated = SgwVersionMatcher.isTranslatedCatalogEntry(entry)
-        GbcaPrefs.saveSgwInstalledMeta(
+        WiiUPrefs.saveSgwInstalledMeta(
             SgwInstalledMeta(
                 uriString = rom.uriString,
                 gameId = entry.id,
@@ -313,7 +313,7 @@ object RomFileReplacementManager {
         )
     }
 
-    private fun prepareRomPayload(partFile: File, suggestedName: String?, entry: SgwGameEntry): Pair<File, String> {
+    internal fun prepareRomPayload(partFile: File, suggestedName: String?, entry: SgwGameEntry): Pair<File, String> {
         val isZip = isZipFile(partFile) || (suggestedName?.endsWith(".zip", ignoreCase = true) == true)
         if (isZip) {
             ZipInputStream(FileInputStream(partFile).buffered()).use { zis ->
@@ -431,7 +431,7 @@ object RomFileReplacementManager {
         return if (ext in romExtensions) base else null
     }
 
-    private fun verifyRomPayload(payload: File) {
+    internal fun verifyRomPayload(payload: File) {
         if (!payload.isFile || payload.length() < MIN_VALID_ROM_BYTES) {
             throw IllegalStateException(StormWiiUApplication.appString(R.string.err_rom_too_small_fmt, MIN_VALID_ROM_BYTES))
         }
@@ -596,7 +596,7 @@ object RomFileReplacementManager {
     }
 
     private fun resolveInstallDirectoryDoc(context: Context): DocumentFile? {
-        for (folderStr in GbcaPrefs.getRomFoldersList()) {
+        for (folderStr in WiiUPrefs.getRomFoldersList()) {
             val dirUri = runCatching { Uri.parse(folderStr) }.getOrNull() ?: continue
             val doc = resolveDirectoryDocumentAccurately(context, dirUri)
             if (doc != null && doc.exists() && doc.canWrite()) return doc
@@ -656,9 +656,9 @@ object RomFileReplacementManager {
         return treeRoot
     }
 
-    private fun findSafParentDirectory(context: Context, childUri: Uri): DocumentFile? {
+    internal fun findSafParentDirectory(context: Context, childUri: Uri): DocumentFile? {
         val childId = runCatching { DocumentsContract.getDocumentId(childUri) }.getOrNull()
-        for (folderStr in GbcaPrefs.getRomFoldersList()) {
+        for (folderStr in WiiUPrefs.getRomFoldersList()) {
             val treeUri = runCatching { Uri.parse(folderStr) }.getOrNull() ?: continue
             if (treeUri.scheme == "file") continue
             val rootDoc = runCatching { DocumentFile.fromTreeUri(context, treeUri) }.getOrNull() ?: continue
@@ -734,9 +734,9 @@ object RomFileReplacementManager {
                 }
             }
 
-            val oldCheats = GbcaPrefs.getCheatsForRom(oldKey)
+            val oldCheats = WiiUPrefs.getCheatsForRom(oldKey)
             if (oldCheats.isNotEmpty()) {
-                GbcaPrefs.saveCheatsForRom(newKey, oldCheats)
+                WiiUPrefs.saveCheatsForRom(newKey, oldCheats)
             }
 
             val oldCover = BoxArtRepository.getCustomCoverFile(context, oldRom)
@@ -830,7 +830,7 @@ object RomFileReplacementManager {
         }.getOrDefault(false)
     }
 
-    private fun deleteDocumentSafely(context: Context, uri: Uri): Boolean {
+    internal fun deleteDocumentSafely(context: Context, uri: Uri): Boolean {
         return runCatching {
             if (uri.scheme == "file") {
                 val f = uri.path?.let(::File) ?: return false

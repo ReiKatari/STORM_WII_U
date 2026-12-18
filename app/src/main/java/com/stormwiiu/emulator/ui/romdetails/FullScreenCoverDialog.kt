@@ -61,7 +61,7 @@ import coil.request.ImageRequest
 import coil.request.SuccessResult
 import com.stormwiiu.emulator.R
 import com.stormwiiu.emulator.data.BoxArtRepository
-import com.stormwiiu.emulator.data.GbcaPrefs
+import com.stormwiiu.emulator.data.WiiUPrefs
 import com.stormwiiu.emulator.model.RomEntry
 import com.stormwiiu.emulator.ui.common.StormDialogImmersiveEffect
 import com.stormwiiu.emulator.ui.common.stormBottomSystemBarPadding
@@ -89,7 +89,7 @@ fun FullScreenCoverDialog(
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     val colors = watermelon
-    val cfg = GbcaPrefs.coreConfigState.value
+    val cfg = WiiUPrefs.coreConfigState.value
     val title = rom.formattedTitle(cfg.romDisplayNameMode == 1)
 
     var scale by remember { mutableFloatStateOf(1f) }

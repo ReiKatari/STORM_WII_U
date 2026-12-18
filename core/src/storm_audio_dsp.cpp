@@ -368,8 +368,8 @@ void AudioDsp::apply_wsola_stretch(const float* src_48k, int frames, float tempo
             }
 
             if (prev_energy > 1e-2) {
-                const size_t min_off = (wsola_cursor_ > kWsolaSeek) ? (wsola_cursor_ - kWsolaSeek) : 0u;
-                const size_t max_off = std::min(wsola_cursor_ + kWsolaSeek, in_frames - kWsolaWin);
+                const size_t max_off = (in_frames >= kWsolaWin) ? std::min(wsola_cursor_ + kWsolaSeek, in_frames - kWsolaWin) : 0u;
+                const size_t min_off = std::min((wsola_cursor_ > kWsolaSeek) ? (wsola_cursor_ - kWsolaSeek) : 0u, max_off);
                 const float* in_ptr = wsola_in_.data();
 
                 auto eval_score = [&](size_t off, size_t stride) -> double {
@@ -412,6 +412,7 @@ void AudioDsp::apply_wsola_stretch(const float* src_48k, int frames, float tempo
             }
         }
 
+        if (best_off + kWsolaWin > in_frames) break;
         const float* win_ptr = wsola_in_.data() + best_off * 2u;
         for (size_t i = 0; i < kWsolaOverlap; ++i) {
             const float fi = wsola_hann_in_[i];
@@ -433,10 +434,13 @@ void AudioDsp::apply_wsola_stretch(const float* src_48k, int frames, float tempo
         wsola_cursor_ += ha;
 
         if (wsola_cursor_ > kWsolaSeek + 2048u) {
-            const size_t drop = wsola_cursor_ - kWsolaSeek;
-            wsola_in_.erase(wsola_in_.begin(), wsola_in_.begin() + static_cast<ptrdiff_t>(drop * 2u));
-            wsola_cursor_ -= drop;
-            in_frames = wsola_in_.size() / 2u;
+            const size_t desired_drop = wsola_cursor_ - kWsolaSeek;
+            const size_t drop = std::min(desired_drop, in_frames);
+            if (drop > 0u) {
+                wsola_in_.erase(wsola_in_.begin(), wsola_in_.begin() + static_cast<ptrdiff_t>(drop * 2u));
+                wsola_cursor_ -= drop;
+                in_frames = wsola_in_.size() / 2u;
+            }
         }
     }
 }

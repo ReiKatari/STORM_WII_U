@@ -35,6 +35,8 @@ public class RomInspectorPane : Border
     private readonly TextBlock _overlayVal;
     private readonly TextBlock _coreVal;
     private readonly TextBlock _playBtnText;
+    private readonly AuroraVolumetricButton _deleteBtn;
+    private readonly TextBlock _deleteBtnText;
     private readonly UniformGrid _slotsGrid;
     private readonly AuroraVolumetricButton _sgwUpdateBtn;
     private readonly TextBlock _sgwUpdateBtnText;
@@ -42,10 +44,10 @@ public class RomInspectorPane : Border
     private readonly List<Border> _dividers = [];
     private readonly List<TextBlock> _metaLabels = [];
     private readonly List<(Button Btn, TextBlock Label)> _tabButtons = [];
-    private readonly Action<GbcaRomRecord, int>? _onOpenModalTab;
-    private GbcaRomRecord? _currentRom;
+    private readonly Action<WiiURomRecord, int>? _onOpenModalTab;
+    private WiiURomRecord? _currentRom;
 
-    public RomInspectorPane(Action<GbcaRomRecord, int>? onOpenModalTab = null)
+    public RomInspectorPane(Action<WiiURomRecord, int>? onOpenModalTab = null)
     {
         _onOpenModalTab = onOpenModalTab;
         Width = 330;
@@ -63,7 +65,7 @@ public class RomInspectorPane : Border
 
         _headerTitle = new TextBlock
         {
-            Text = GbcaLoc.T("InspectorTitle"),
+            Text = WiiULoc.T("InspectorTitle"),
             FontSize = 10,
             FontWeight = FontWeight.Bold,
             Foreground = StormThemeBrushes.Accent,
@@ -88,12 +90,12 @@ public class RomInspectorPane : Border
         {
             if (_currentRom != null) StormWiiUUiState.Instance.RequestCoverViewer(_currentRom);
         };
-        ToolTip.SetTip(_coverFrame, GbcaLoc.T("HeroViewFullCoverTip"));
+        ToolTip.SetTip(_coverFrame, WiiULoc.T("HeroViewFullCoverTip"));
         stack.Children.Add(_coverFrame);
 
         _titleText = new TextBlock
         {
-            Text = GbcaLoc.T("InspectorSelectGame"),
+            Text = WiiULoc.T("InspectorSelectGame"),
             FontSize = 14,
             FontWeight = FontWeight.Bold,
             TextAlignment = TextAlignment.Center,
@@ -118,7 +120,7 @@ public class RomInspectorPane : Border
         var playBtn = new AuroraVolumetricButton { IsHero = true, Height = 42, HorizontalAlignment = HorizontalAlignment.Stretch };
         var playStack = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         playStack.Children.Add(new AuroraVectorIcon { Kind = AuroraIconKind.PlayPrism, Size = 16, VerticalAlignment = VerticalAlignment.Center });
-        _playBtnText = new TextBlock { Text = GbcaLoc.T("HeroLaunchGame"), FontSize = 13, FontWeight = FontWeight.Bold, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center };
+        _playBtnText = new TextBlock { Text = WiiULoc.T("HeroLaunchGame"), FontSize = 13, FontWeight = FontWeight.Bold, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center };
         playStack.Children.Add(_playBtnText);
         playBtn.Content = playStack;
         playBtn.Click += async (_, _) =>
@@ -134,13 +136,13 @@ public class RomInspectorPane : Border
             {
                 var files = await top.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
                 {
-                    Title = GbcaLoc.T("MenuOpenRom"),
+                    Title = WiiULoc.T("MenuOpenRom"),
                     AllowMultiple = false,
                     FileTypeFilter =
                     [
-                        new FilePickerFileType(GbcaLoc.T("DialogRomFilterName"))
+                        new FilePickerFileType(WiiULoc.T("DialogRomFilterName"))
                         {
-                            Patterns = ["*.nes", "*.fds", "*.unif", "*.unf", "*.dendy", "*.zip", "*.7z"]
+                            Patterns = ["*.wud", "*.wux", "*.wua", "*.wuhb", "*.rpx", "*.elf", "*.zip", "*.7z"]
                         },
                         FilePickerFileTypes.All
                     ]
@@ -154,6 +156,29 @@ public class RomInspectorPane : Border
         };
         stack.Children.Add(playBtn);
 
+        _deleteBtn = new AuroraVolumetricButton
+        {
+            IsVisible = false,
+            Height = 32,
+            HorizontalAlignment = HorizontalAlignment.Stretch
+        };
+        _deleteBtnText = new TextBlock
+        {
+            Text = WiiULoc.T("BtnDeleteGame"),
+            FontSize = 11.5,
+            FontWeight = FontWeight.SemiBold,
+            Foreground = new SolidColorBrush(Color.Parse("#EF4444")),
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        _deleteBtn.Content = _deleteBtnText;
+        _deleteBtn.Click += (_, _) =>
+        {
+            if (_currentRom != null && !_currentRom.IsCloudSgw)
+                StormWiiUUiState.Instance.RequestDeleteRom(_currentRom);
+        };
+        stack.Children.Add(_deleteBtn);
+
         _sgwUpdateBtn = new AuroraVolumetricButton
         {
             IsVisible = false,
@@ -162,7 +187,7 @@ public class RomInspectorPane : Border
         };
         var updStack = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         updStack.Children.Add(new AuroraVectorIcon { Kind = AuroraIconKind.UpdateRocket, Size = 14, VerticalAlignment = VerticalAlignment.Center });
-        _sgwUpdateBtnText = new TextBlock { Text = GbcaLoc.T("BtnUpdateFromSgw"), FontSize = 11.5, FontWeight = FontWeight.Bold, Foreground = StormThemeBrushes.PrimaryText, VerticalAlignment = VerticalAlignment.Center };
+        _sgwUpdateBtnText = new TextBlock { Text = WiiULoc.T("BtnUpdateFromSgw"), FontSize = 11.5, FontWeight = FontWeight.Bold, Foreground = StormThemeBrushes.PrimaryText, VerticalAlignment = VerticalAlignment.Center };
         updStack.Children.Add(_sgwUpdateBtnText);
         _sgwUpdateBtn.Content = updStack;
         _sgwUpdateBtn.Click += async (_, _) => await RunSgwUpdateAsync();
@@ -184,7 +209,7 @@ public class RomInspectorPane : Border
 
         _slotsHeader = new TextBlock
         {
-            Text = GbcaLoc.T("InspectorQuickSlots"),
+            Text = WiiULoc.T("InspectorQuickSlots"),
             FontSize = 10,
             FontWeight = FontWeight.Bold,
             Foreground = StormThemeBrushes.SecondaryText
@@ -199,20 +224,20 @@ public class RomInspectorPane : Border
 
         _profileHeader = new TextBlock
         {
-            Text = GbcaLoc.T("InspectorSystemProfile"),
+            Text = WiiULoc.T("InspectorSystemProfile"),
             FontSize = 10,
             FontWeight = FontWeight.Bold,
             Foreground = StormThemeBrushes.SecondaryText
         };
         stack.Children.Add(_profileHeader);
-        stack.Children.Add(CreateMetaRow(GbcaLoc.T("InspectorActiveCore"), out _coreVal));
-        stack.Children.Add(CreateMetaRow(GbcaLoc.T("InspectorSkin"), out _skinVal));
-        stack.Children.Add(CreateMetaRow(GbcaLoc.T("InspectorOverlay"), out _overlayVal));
+        stack.Children.Add(CreateMetaRow(WiiULoc.T("InspectorActiveCore"), out _coreVal));
+        stack.Children.Add(CreateMetaRow(WiiULoc.T("InspectorSkin"), out _skinVal));
+        stack.Children.Add(CreateMetaRow(WiiULoc.T("InspectorOverlay"), out _overlayVal));
 
         var tabsRow = new UniformGrid { Columns = 3, Margin = new Thickness(0, 6, 0, 0) };
-        tabsRow.Children.Add(CreateTabBtn(AuroraIconKind.InfoCrystal, GbcaLoc.T("InspectorBtnProps"), 0));
-        tabsRow.Children.Add(CreateTabBtn(AuroraIconKind.CheatMatrix, GbcaLoc.T("InspectorBtnCheats"), 1));
-        tabsRow.Children.Add(CreateTabBtn(AuroraIconKind.TrophyCrown, GbcaLoc.T("RomDetailsTabAchievements"), 2));
+        tabsRow.Children.Add(CreateTabBtn(AuroraIconKind.InfoCrystal, WiiULoc.T("InspectorBtnProps"), 0));
+        tabsRow.Children.Add(CreateTabBtn(AuroraIconKind.CheatMatrix, WiiULoc.T("InspectorBtnCheats"), 1));
+        tabsRow.Children.Add(CreateTabBtn(AuroraIconKind.TrophyCrown, WiiULoc.T("RomDetailsTabAchievements"), 2));
         stack.Children.Add(tabsRow);
 
         scroll.Content = stack;
@@ -221,11 +246,11 @@ public class RomInspectorPane : Border
         void OnLanguageChanged(string _) => ApplyLocalization();
         AttachedToVisualTree += (_, _) =>
         {
-            GbcaLoc.LanguageChanged -= OnLanguageChanged;
-            GbcaLoc.LanguageChanged += OnLanguageChanged;
+            WiiULoc.LanguageChanged -= OnLanguageChanged;
+            WiiULoc.LanguageChanged += OnLanguageChanged;
             ApplyLocalization();
         };
-        DetachedFromVisualTree += (_, _) => GbcaLoc.LanguageChanged -= OnLanguageChanged;
+        DetachedFromVisualTree += (_, _) => WiiULoc.LanguageChanged -= OnLanguageChanged;
 
         StormWiiUUiState.Instance.RomSelected += UpdatePane;
         StormWiiUUiState.Instance.RomUpdatesChanged += () => Avalonia.Threading.Dispatcher.UIThread.Post(() => UpdatePane(_currentRom));
@@ -312,27 +337,28 @@ public class RomInspectorPane : Border
             Avalonia.Threading.Dispatcher.UIThread.Post(ApplyLocalization);
             return;
         }
-        _headerTitle.Text = GbcaLoc.T("InspectorTitle");
-        ToolTip.SetTip(_coverFrame, GbcaLoc.T("HeroViewFullCoverTip"));
-        _playBtnText.Text = GbcaLoc.T("HeroLaunchGame");
-        _slotsHeader.Text = GbcaLoc.T("InspectorQuickSlots");
-        _profileHeader.Text = GbcaLoc.T("InspectorSystemProfile");
+        _headerTitle.Text = WiiULoc.T("InspectorTitle");
+        ToolTip.SetTip(_coverFrame, WiiULoc.T("HeroViewFullCoverTip"));
+        _playBtnText.Text = WiiULoc.T("HeroLaunchGame");
+        _deleteBtnText.Text = WiiULoc.T("BtnDeleteGame");
+        _slotsHeader.Text = WiiULoc.T("InspectorQuickSlots");
+        _profileHeader.Text = WiiULoc.T("InspectorSystemProfile");
         if (_metaLabels.Count >= 3)
         {
-            _metaLabels[0].Text = GbcaLoc.T("InspectorActiveCore");
-            _metaLabels[1].Text = GbcaLoc.T("InspectorSkin");
-            _metaLabels[2].Text = GbcaLoc.T("InspectorOverlay");
+            _metaLabels[0].Text = WiiULoc.T("InspectorActiveCore");
+            _metaLabels[1].Text = WiiULoc.T("InspectorSkin");
+            _metaLabels[2].Text = WiiULoc.T("InspectorOverlay");
         }
         if (_tabButtons.Count >= 3)
         {
-            _tabButtons[0].Label.Text = GbcaLoc.T("InspectorBtnProps");
-            _tabButtons[1].Label.Text = GbcaLoc.T("InspectorBtnCheats");
-            _tabButtons[2].Label.Text = GbcaLoc.T("RomDetailsTabAchievements");
+            _tabButtons[0].Label.Text = WiiULoc.T("InspectorBtnProps");
+            _tabButtons[1].Label.Text = WiiULoc.T("InspectorBtnCheats");
+            _tabButtons[2].Label.Text = WiiULoc.T("RomDetailsTabAchievements");
         }
         UpdatePane(_currentRom);
     }
 
-    private void UpdatePane(GbcaRomRecord? rom)
+    private void UpdatePane(WiiURomRecord? rom)
     {
         if (!Avalonia.Threading.Dispatcher.UIThread.CheckAccess())
         {
@@ -350,11 +376,11 @@ public class RomInspectorPane : Border
         _coreVal.Text = "STORM WII U";
         string skinRaw = s.GetActiveSkinName(plat);
         _skinVal.Text = string.Equals(skinRaw, "None", StringComparison.OrdinalIgnoreCase)
-            ? GbcaLoc.T("SkinNoneLabel")
+            ? WiiULoc.T("SkinNoneLabel")
             : skinRaw;
         string overlayRaw = s.GetOverlayProfileForPlatform(plat).ButtonStyle.ToString();
         _overlayVal.Text = string.Equals(overlayRaw, "None", StringComparison.OrdinalIgnoreCase)
-            ? GbcaLoc.T("SkinNoneLabel")
+            ? WiiULoc.T("SkinNoneLabel")
             : overlayRaw;
 
         for (int i = 0; i < 4; i++)
@@ -364,14 +390,16 @@ public class RomInspectorPane : Border
 
         if (rom == null)
         {
-            _titleText.Text = $"STORM WII U {GbcaLoc.AppVersion}";
-            _metaText.Text = GbcaLoc.T("InspectorSelectInList");
+            _titleText.Text = $"STORM WII U {WiiULoc.AppVersion}";
+            _metaText.Text = WiiULoc.T("InspectorSelectInList");
             _coverImage.Source = null;
             _coverFrame.IsVisible = false;
+            _deleteBtn.IsVisible = false;
             _sgwUpdateBtn.IsVisible = false;
             _sgwUpdateHint.IsVisible = false;
             return;
         }
+        _deleteBtn.IsVisible = !rom.IsCloudSgw;
 
         var upd = StormWiiUUiState.Instance.GetUpdateForRom(rom);
         if (upd != null)
@@ -379,11 +407,11 @@ public class RomInspectorPane : Border
             _sgwUpdateBtn.IsVisible = true;
             _sgwUpdateBtn.IsEnabled = true;
             _sgwUpdateBtn.BorderBrush = new SolidColorBrush(Color.Parse("#10B981"));
-            _sgwUpdateBtnText.Text = GbcaLoc.T("BtnUpdateFromSgw");
+            _sgwUpdateBtnText.Text = WiiULoc.T("BtnUpdateFromSgw");
             _sgwUpdateBtnText.Foreground = StormThemeBrushes.PrimaryText;
             _sgwUpdateHint.IsVisible = true;
-            _sgwUpdateHint.Text = $"{upd.LocalVersion} -> {upd.RemoteVersion} | {GbcaLoc.T("SgwSaveMigrationNote")}";
-            ToolTip.SetTip(_sgwUpdateBtn, GbcaLoc.T("CatalogUpdateTooltip"));
+            _sgwUpdateHint.Text = $"{upd.LocalVersion} -> {upd.RemoteVersion} | {WiiULoc.T("SgwSaveMigrationNote")}";
+            ToolTip.SetTip(_sgwUpdateBtn, WiiULoc.T("CatalogUpdateTooltip"));
         }
         else
         {
@@ -418,7 +446,7 @@ public class RomInspectorPane : Border
 
     private Control CreateSlotTile(int slotIdx)
     {
-        string timeText = GbcaLoc.T("SlotEmptyWord");
+        string timeText = WiiULoc.T("SlotEmptyWord");
         bool hasFile = false;
         if (_currentRom != null)
         {
@@ -443,7 +471,7 @@ public class RomInspectorPane : Border
         };
         var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
         var sp = new StackPanel { Spacing = 2 };
-        sp.Children.Add(new TextBlock { Text = GbcaLoc.Format("SlotNumberFmt", slotIdx + 1), FontSize = 10.5, FontWeight = FontWeight.Bold, Foreground = StormThemeBrushes.PrimaryText });
+        sp.Children.Add(new TextBlock { Text = WiiULoc.Format("SlotNumberFmt", slotIdx + 1), FontSize = 10.5, FontWeight = FontWeight.Bold, Foreground = StormThemeBrushes.PrimaryText });
         sp.Children.Add(new TextBlock { Text = timeText, FontSize = 9.5, Foreground = StormThemeBrushes.SecondaryText });
         row.Children.Add(sp);
         Grid.SetColumn(sp, 0);

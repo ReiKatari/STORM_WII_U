@@ -6,6 +6,7 @@
 #include "storm_postprocess.hpp"
 #include "storm_adpf.hpp"
 #include "storm_cpu_policy.hpp"
+#include "storm_slang_previewer.hpp"
 #include <algorithm>
 #include <atomic>
 #include <cstdio>
@@ -144,6 +145,12 @@ JNIEXPORT jint JNICALL Java_ru_stormgames_wiiu_NativeCore_nativeSetSystemPaths(J
                                         jstring_to_std(env, fonts).c_str());
 }
 
+JNIEXPORT jint JNICALL Java_ru_stormgames_wiiu_NativeCore_nativePreinitSystemPaths(JNIEnv* env, jclass, jstring mlc, jstring keys, jstring fonts) {
+    return storm_wii_u_preinit_system_paths(jstring_to_std(env, mlc).c_str(),
+                                            jstring_to_std(env, keys).c_str(),
+                                            jstring_to_std(env, fonts).c_str());
+}
+
 JNIEXPORT jint JNICALL Java_ru_stormgames_wiiu_NativeCore_nativeSetConfig(
     JNIEnv*, jclass, jlong handle,
     jint compilerMode, jint regionMode, jint tvResMode, jint displayMode, jint fsr31Tier, jboolean asyncCompile,
@@ -177,6 +184,10 @@ JNIEXPORT void JNICALL Java_ru_stormgames_wiiu_NativeCore_nativeSetKeys(JNIEnv*,
 
 JNIEXPORT void JNICALL Java_ru_stormgames_wiiu_NativeCore_nativeSetPlayerKeys(JNIEnv*, jclass, jlong handle, jint player, jint mask) {
     storm_wii_u_set_player_keys(reinterpret_cast<StormWiiUContext*>(handle), player, static_cast<uint32_t>(mask));
+}
+
+JNIEXPORT void JNICALL Java_ru_stormgames_wiiu_NativeCore_nativeSetPlayerInput(JNIEnv*, jclass, jlong handle, jint player, jint mask, jfloat lx, jfloat ly, jfloat rx, jfloat ry) {
+    storm_wii_u_set_player_input(reinterpret_cast<StormWiiUContext*>(handle), player, static_cast<uint32_t>(mask), lx, ly, rx, ry);
 }
 
 JNIEXPORT void JNICALL Java_ru_stormgames_wiiu_NativeCore_nativeSetVpadInput(
@@ -243,6 +254,12 @@ JNIEXPORT void JNICALL Java_ru_stormgames_wiiu_NativeCore_nativeFlushRewindAudio
 
 JNIEXPORT jint JNICALL Java_ru_stormgames_wiiu_NativeCore_nativeRewindStep(JNIEnv*, jclass, jlong handle) {
     int rc = storm_wii_u_rewind_step(reinterpret_cast<StormWiiUContext*>(handle));
+    if (rc == 0) storm::pp_bump_frame_seq();
+    return rc;
+}
+
+JNIEXPORT jint JNICALL Java_ru_stormgames_wiiu_NativeCore_nativeRewindStepSpeed(JNIEnv*, jclass, jlong handle, jfloat speedMult) {
+    int rc = storm_wii_u_rewind_step_speed(reinterpret_cast<StormWiiUContext*>(handle), speedMult);
     if (rc == 0) storm::pp_bump_frame_seq();
     return rc;
 }
@@ -495,6 +512,35 @@ JNIEXPORT jstring JNICALL Java_ru_stormgames_wiiu_NativeCore_nativeGetLibrashade
 
 JNIEXPORT void JNICALL Java_ru_stormgames_wiiu_NativeCore_nativeSetRetroArchShader(JNIEnv* env, jclass, jstring presetPath) {
     storm::librashader_set_preset(jstring_to_std(env, presetPath));
+}
+
+JNIEXPORT jboolean JNICALL Java_ru_stormgames_wiiu_NativeCore_nativeRenderSlangPresetPreview(
+    JNIEnv* env, jclass,
+    jintArray srcArgb, jint srcW, jint srcH,
+    jstring presetPath,
+    jintArray dstArgb, jint dstW, jint dstH,
+    jint colorCorrectionMode) {
+    if (!srcArgb || !dstArgb || srcW <= 0 || srcH <= 0 || dstW <= 0 || dstH <= 0) return JNI_FALSE;
+    const jsize srcLen = env->GetArrayLength(srcArgb);
+    const jsize dstLen = env->GetArrayLength(dstArgb);
+    if (srcLen < srcW * srcH || dstLen < dstW * dstH) return JNI_FALSE;
+    jint* srcPtr = env->GetIntArrayElements(srcArgb, nullptr);
+    jint* dstPtr = env->GetIntArrayElements(dstArgb, nullptr);
+    bool ok = false;
+    if (srcPtr && dstPtr) {
+        ok = storm::StormOffscreenSlangPreviewer::instance().render(
+            srcPtr, srcW, srcH,
+            jstring_to_std(env, presetPath),
+            dstPtr, dstW, dstH,
+            colorCorrectionMode);
+    }
+    if (srcPtr) env->ReleaseIntArrayElements(srcArgb, srcPtr, JNI_ABORT);
+    if (dstPtr) env->ReleaseIntArrayElements(dstArgb, dstPtr, ok ? 0 : JNI_ABORT);
+    return ok ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT void JNICALL Java_ru_stormgames_wiiu_NativeCore_nativeReleaseSlangPreviewer(JNIEnv*, jclass) {
+    storm::StormOffscreenSlangPreviewer::instance().release();
 }
 
 JNIEXPORT void JNICALL Java_ru_stormgames_wiiu_NativeCore_nativeSetEmulationThreadTuning(JNIEnv*, jclass, jboolean pinBigCores, jboolean adpfEnabled) {

@@ -38,7 +38,7 @@ public class BentoHardwareCard : AuroraGlassCard
         headerRow.Children.Add(new AuroraVectorIcon { Kind = AuroraIconKind.ShaderPrism, Size = 18, VerticalAlignment = VerticalAlignment.Center });
         _headerTitle = new TextBlock
         {
-            Text = GbcaLoc.T("BentoHardwareHeader"),
+            Text = WiiULoc.T("BentoHardwareHeader"),
             FontSize = 10.5,
             FontWeight = FontWeight.Bold,
             Foreground = StormThemeBrushes.Accent,
@@ -51,7 +51,7 @@ public class BentoHardwareCard : AuroraGlassCard
         {
             Text = NativeCoreBindings.IsAvailable
                 ? $"STORM CORE {NativeCoreBindings.GetVersionString()}"
-                : GbcaLoc.T("BentoCoreNotLoaded"),
+                : WiiULoc.T("BentoCoreNotLoaded"),
             FontSize = 12.5,
             FontWeight = FontWeight.SemiBold,
             Foreground = StormThemeBrushes.PrimaryText,
@@ -60,7 +60,7 @@ public class BentoHardwareCard : AuroraGlassCard
         stack.Children.Add(_verLine);
 
         var grid = new UniformGrid { Columns = 2, Rows = 2 };
-        grid.Children.Add(CreateStat(GbcaLoc.T("BentoCompilerPrefix"), out _coreVal, "#10B981"));
+        grid.Children.Add(CreateStat(WiiULoc.T("BentoCompilerPrefix"), out _coreVal, "#10B981"));
         grid.Children.Add(CreateStat("Wii U:", out _gbSkinVal, "#009AC7"));
         grid.Children.Add(CreateStat("eShop:", out _gbcSkinVal, "#2563EB"));
         grid.Children.Add(CreateStat("Homebrew:", out _gbaSkinVal, "#059669"));
@@ -69,7 +69,7 @@ public class BentoHardwareCard : AuroraGlassCard
         var skinsBtn = new AuroraVolumetricButton { Height = 32, HorizontalAlignment = HorizontalAlignment.Stretch, Padding = new Thickness(8, 2) };
         var bStack = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         bStack.Children.Add(new AuroraVectorIcon { Kind = AuroraIconKind.ThemePalette, Size = 14, VerticalAlignment = VerticalAlignment.Center });
-        _skinsBtnText = new TextBlock { Text = GbcaLoc.T("BentoConfigureSkinsBtn"), FontSize = 11.5, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.PrimaryText, VerticalAlignment = VerticalAlignment.Center };
+        _skinsBtnText = new TextBlock { Text = WiiULoc.T("BentoConfigureSkinsBtn"), FontSize = 11.5, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.PrimaryText, VerticalAlignment = VerticalAlignment.Center };
         bStack.Children.Add(_skinsBtnText);
         skinsBtn.Content = bStack;
         skinsBtn.Click += (_, _) => StormWiiUUiState.Instance.SetNavSection(NavSectionKind.SkinsAndOverlays);
@@ -80,11 +80,11 @@ public class BentoHardwareCard : AuroraGlassCard
         void OnLanguageChanged(string _) => ApplyLocalization();
         AttachedToVisualTree += (_, _) =>
         {
-            GbcaLoc.LanguageChanged -= OnLanguageChanged;
-            GbcaLoc.LanguageChanged += OnLanguageChanged;
+            WiiULoc.LanguageChanged -= OnLanguageChanged;
+            WiiULoc.LanguageChanged += OnLanguageChanged;
             ApplyLocalization();
         };
-        DetachedFromVisualTree += (_, _) => GbcaLoc.LanguageChanged -= OnLanguageChanged;
+        DetachedFromVisualTree += (_, _) => WiiULoc.LanguageChanged -= OnLanguageChanged;
 
         StormWiiUUiState.Instance.SkinOrOverlayChanged += RefreshStats;
         StormWiiUUiState.Instance.SettingsSaved += RefreshStats;
@@ -106,15 +106,15 @@ public class BentoHardwareCard : AuroraGlassCard
             Dispatcher.UIThread.Post(ApplyLocalization);
             return;
         }
-        _headerTitle.Text = GbcaLoc.T("BentoHardwareHeader");
+        _headerTitle.Text = WiiULoc.T("BentoHardwareHeader");
         _verLine.Text = NativeCoreBindings.IsAvailable
             ? $"STORM CORE {NativeCoreBindings.GetVersionString()}"
-            : GbcaLoc.T("BentoCoreNotLoaded");
+            : WiiULoc.T("BentoCoreNotLoaded");
         if (_statLabels.Count > 0)
         {
-            _statLabels[0].Text = GbcaLoc.T("BentoCompilerPrefix");
+            _statLabels[0].Text = WiiULoc.T("BentoCompilerPrefix");
         }
-        _skinsBtnText.Text = GbcaLoc.T("BentoConfigureSkinsBtn");
+        _skinsBtnText.Text = WiiULoc.T("BentoConfigureSkinsBtn");
         RefreshStats();
     }
 
@@ -122,14 +122,14 @@ public class BentoHardwareCard : AuroraGlassCard
     {
         var s = StormWiiUUiState.Instance.Settings;
         _coreVal.Text = !s.EnableStormCompiler
-            ? GbcaLoc.T("StormCompilerModeCompatibility")
+            ? WiiULoc.T("StormCompilerModeCompatibility")
             : Math.Clamp(s.StormCompilerMode, 0, 5) switch
             {
-                0 or 4 => GbcaLoc.T("StormCompilerModeAuto"),
-                1 => GbcaLoc.T("StormCompilerModeCompatibility"),
-                2 => GbcaLoc.T("StormCompilerModeBalanced"),
-                3 => GbcaLoc.T("StormCompilerModePerformance"),
-                _ => GbcaLoc.T("StormCompilerModeUltra"),
+                0 or 4 => WiiULoc.T("StormCompilerModeAuto"),
+                1 => WiiULoc.T("StormCompilerModeCompatibility"),
+                2 => WiiULoc.T("StormCompilerModeBalanced"),
+                3 => WiiULoc.T("StormCompilerModePerformance"),
+                _ => WiiULoc.T("StormCompilerModeUltra"),
             };
         _gbSkinVal.Text = FormatSkinShortName(s.WiiUConsoleSkin.ToString());
         _gbcSkinVal.Text = FormatSkinShortName(s.WiiUeShopConsoleSkin.ToString());
@@ -140,30 +140,25 @@ public class BentoHardwareCard : AuroraGlassCard
     {
         if (string.IsNullOrWhiteSpace(raw) || string.Equals(raw, "None", StringComparison.OrdinalIgnoreCase))
         {
-            return GbcaLoc.T("SkinNoneLabel");
+            return WiiULoc.T("SkinNoneLabel");
         }
         return raw switch
         {
-            "NesFrontLoader" => "NES Front",
-            "NesTopLoader" => "NES Top",
-            "NesActionSet" => "Action Set",
-            "NesDeluxeRob" => "Deluxe R.O.B.",
-            "NesGoldEdition" => "NES Gold",
-            "NesCrystalClear" => "NES Crystal",
-            "FamicomHvc001" => "Famicom HVC",
-            "FamicomAv" => "AV Famicom",
-            "TwinFamicomRed" => "Twin Red",
-            "TwinFamicomBlack" => "Twin Black",
-            "FdsRedTwin" => "FDS Red",
-            "FdsYellowDisk" => "FDS Yellow",
-            "DendyClassic" => "Dendy Classic",
-            "DendyJunior" => "Dendy Junior",
-            "VsRedTent" => "Vs. Red Tent",
-            "PlayChoiceCabinet" => "PC-10 Cab",
-            "NesmakerDevKit" => "NM Dev Kit",
+            "BasicWhite" => "Basic White",
+            "DeluxeBlack" => "Deluxe Black",
+            "ZeldaWindWaker" => "Zelda Wind Waker",
+            "XenobladeX" => "Xenoblade X",
+            "MarioMakerYellow" => "Mario Maker",
+            "SplatoonNeon" => "Splatoon Neon",
+            "GoldEdition" => "Gold Edition",
+            "TransparentCrystal" => "Crystal",
+            "ClassicBlue" => "Classic Blue",
+            "AromaCyan" => "Aroma Cyan",
+            "TiramisuAmber" => "Tiramisu Amber",
             "StormAurora" => "STORM Aurora",
             "StormCyberNeon" => "STORM Cyber Neon",
             "StormObsidianGold" => "STORM Obsidian",
+            "StormStyle" => "STORM Style",
             _ => raw
         };
     }

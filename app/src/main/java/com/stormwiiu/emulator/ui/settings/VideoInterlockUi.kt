@@ -34,9 +34,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.stormwiiu.emulator.R
-import com.stormwiiu.emulator.data.GbcaPrefs
+import com.stormwiiu.emulator.data.WiiUPrefs
 import com.stormwiiu.emulator.model.ConsoleSystem
-import com.stormwiiu.emulator.model.GbcaCoreConfig
+import com.stormwiiu.emulator.model.WiiUCoreConfig
 import com.stormwiiu.emulator.ui.theme.SpaceGrotesk
 import com.stormwiiu.emulator.ui.theme.WatermelonMono
 import com.stormwiiu.emulator.ui.theme.watermelon
@@ -76,7 +76,7 @@ data class VideoInterlockState(
 }
 
 fun computeVideoInterlockState(
-    cfg: GbcaCoreConfig,
+    cfg: WiiUCoreConfig,
     activeSlangpPath: String,
     effectiveFilter: Int,
     isVulkan: Boolean,
@@ -93,7 +93,7 @@ fun computeVideoInterlockState(
 ): VideoInterlockState {
     val hasSlangp = activeSlangpPath.isNotBlank()
     val slangpName = activeSlangpPath.substringAfterLast('/').substringAfterLast('\\').trim()
-    val isMaxPerf = GbcaPrefs.getEffectiveOptimizationProfile() == NativeCore.OPT_PERFORMANCE ||
+    val isMaxPerf = WiiUPrefs.getEffectiveOptimizationProfile() == NativeCore.OPT_PERFORMANCE ||
         cfg.optimizationProfile == NativeCore.OPT_PERFORMANCE
     val isFsr = effectiveFilter == NativeCore.FILTER_FSR1 || effectiveFilter == NativeCore.FILTER_FSR3
     return VideoInterlockState(
@@ -144,7 +144,7 @@ fun readDisplayRefreshHz(context: Context): Float = runCatching {
  * falls back AMD FSR 3 to Bilinear across core config and per-system overlay profiles.
  */
 fun applyMaxPerformanceProfile() {
-    GbcaPrefs.updateCoreConfig { c ->
+    WiiUPrefs.updateCoreConfig { c ->
         c.copy(
             optimizationProfile = NativeCore.OPT_PERFORMANCE,
             rewindBufferMb = 16,
@@ -156,15 +156,15 @@ fun applyMaxPerformanceProfile() {
         )
     }
     ConsoleSystem.entries.forEach { sys ->
-        val prof = GbcaPrefs.getOverlayProfile(sys)
+        val prof = WiiUPrefs.getOverlayProfile(sys)
         if (prof.shaderOverlay == NativeCore.FILTER_FSR3) {
-            GbcaPrefs.updateOverlayProfile(sys) { it.copy(shaderOverlay = NativeCore.FILTER_NEAREST) }
+            WiiUPrefs.updateOverlayProfile(sys) { it.copy(shaderOverlay = NativeCore.FILTER_NEAREST) }
         }
     }
 }
 
 fun applyBalancedProfile() {
-    GbcaPrefs.updateCoreConfig { c ->
+    WiiUPrefs.updateCoreConfig { c ->
         c.copy(
             optimizationProfile = NativeCore.OPT_BALANCED,
             rewindBufferMb = 16,

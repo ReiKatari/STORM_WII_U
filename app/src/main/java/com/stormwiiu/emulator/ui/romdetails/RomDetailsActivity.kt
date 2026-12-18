@@ -36,7 +36,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.lifecycleScope
 import com.stormwiiu.emulator.R
 import com.stormwiiu.emulator.data.BoxArtRepository
-import com.stormwiiu.emulator.data.GbcaPrefs
+import com.stormwiiu.emulator.data.WiiUPrefs
 import com.stormwiiu.emulator.data.RaGameSession
 import com.stormwiiu.emulator.data.RetroAchievementsClient
 import com.stormwiiu.emulator.data.RomRepository
@@ -133,7 +133,7 @@ class RomDetailsActivity : AppCompatActivity() {
         }
 
         // Pull latest cached copy in case it was updated elsewhere
-        val latest = GbcaPrefs.getCachedRoms().firstOrNull { it.uriString == parsed.uriString } ?: parsed
+        val latest = WiiUPrefs.getCachedRoms().firstOrNull { it.uriString == parsed.uriString } ?: parsed
         romState.value = latest
 
         val initialTab = intent.getStringExtra(EXTRA_INITIAL_TAB)?.let { name ->
@@ -147,9 +147,9 @@ class RomDetailsActivity : AppCompatActivity() {
             StormWatermelonTheme {
                 val rom = romState.value ?: return@StormWatermelonTheme
                 val installedMeta = remember(rom.uriString) {
-                    GbcaPrefs.getSgwInstalledMeta()[rom.uriString]
+                    WiiUPrefs.getSgwInstalledMeta()[rom.uriString]
                 }
-                val isRaLoggedIn = GbcaPrefs.getRaUsername().isNotBlank() && GbcaPrefs.getRaToken().isNotBlank()
+                val isRaLoggedIn = WiiUPrefs.getRaUsername().isNotBlank() && WiiUPrefs.getRaToken().isNotBlank()
 
                 RomDetailsScreen(
                     rom = rom,
@@ -203,7 +203,7 @@ class RomDetailsActivity : AppCompatActivity() {
 
                 pendingImportSaveUriState.value?.let { importUri ->
                     val colors = watermelon
-                    val title = rom.formattedTitle(GbcaPrefs.coreConfigState.value.romDisplayNameMode == 1)
+                    val title = rom.formattedTitle(WiiUPrefs.coreConfigState.value.romDisplayNameMode == 1)
                     StormDsCompactConfirmDialog(
                         onDismiss = { pendingImportSaveUriState.value = null },
                         onConfirm = {
@@ -240,7 +240,7 @@ class RomDetailsActivity : AppCompatActivity() {
         supportActionBar?.hide()
         AppThemeManager.applyImmersiveFullscreen(this)
         romState.value?.let { cur ->
-            val refreshed = GbcaPrefs.getCachedRoms().firstOrNull { it.uriString == cur.uriString } ?: cur
+            val refreshed = WiiUPrefs.getCachedRoms().firstOrNull { it.uriString == cur.uriString } ?: cur
             romState.value = refreshed
             refreshArtAndSaveState(refreshed)
         }
@@ -261,7 +261,7 @@ class RomDetailsActivity : AppCompatActivity() {
     }
 
     private fun refreshArtAndSaveState(rom: RomEntry) {
-        val cfg = GbcaPrefs.coreConfigState.value
+        val cfg = WiiUPrefs.coreConfigState.value
         lifecycleScope.launch(Dispatchers.IO) {
             val custom = BoxArtRepository.hasCustomCover(this@RomDetailsActivity, rom)
             val saveExists = RomSaveFileManager.hasSaveFile(this@RomDetailsActivity, rom)
@@ -285,7 +285,7 @@ class RomDetailsActivity : AppCompatActivity() {
                 this@RomDetailsActivity,
                 rom,
                 useLibretro = true,
-                useRa = GbcaPrefs.coreConfigState.value.showRaCovers,
+                useRa = WiiUPrefs.coreConfigState.value.showRaCovers,
                 forceRefresh = true,
             )
             if (path != null) {
@@ -300,7 +300,7 @@ class RomDetailsActivity : AppCompatActivity() {
     private fun resetCustomCover(rom: RomEntry) {
         lifecycleScope.launch(Dispatchers.IO) {
             val removed = BoxArtRepository.clearCustomCover(this@RomDetailsActivity, rom)
-            val cfg = GbcaPrefs.coreConfigState.value
+            val cfg = WiiUPrefs.coreConfigState.value
             val fallback = BoxArtRepository.getCachedBoxArtPath(
                 this@RomDetailsActivity,
                 rom,
@@ -318,7 +318,7 @@ class RomDetailsActivity : AppCompatActivity() {
     }
 
     private fun loadRaSession(rom: RomEntry) {
-        if (GbcaPrefs.getRaUsername().isBlank() || GbcaPrefs.getRaToken().isBlank()) {
+        if (WiiUPrefs.getRaUsername().isBlank() || WiiUPrefs.getRaToken().isBlank()) {
             raSessionState.value = null
             raLoadingState.value = false
             return

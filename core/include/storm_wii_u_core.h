@@ -20,7 +20,7 @@ extern "C" {
   #define STORM_WII_U_API __attribute__((visibility("default")))
 #endif
 
-#define STORM_WII_U_VERSION_STRING "1.2.0"
+#define STORM_WII_U_VERSION_STRING "1.3.2"
 #define STORM_CORE_BRAND_NAME      "STORM CORE"
 #define STORM_COMPILER_BRAND_NAME  "STORM COMPILER"
 
@@ -279,6 +279,7 @@ STORM_WII_U_API void storm_wii_u_get_default_config(StormWiiUConfig* out_cfg);
 STORM_WII_U_API int storm_wii_u_set_config(StormWiiUContext* ctx, const StormWiiUConfig* cfg);
 STORM_WII_U_API int storm_wii_u_set_audio_config(StormWiiUContext* ctx, const StormWiiUAudioConfig* cfg);
 STORM_WII_U_API int storm_wii_u_set_system_paths(StormWiiUContext* ctx, const char* mlc_path, const char* keys_path, const char* fonts_dir);
+STORM_WII_U_API int storm_wii_u_preinit_system_paths(const char* mlc_path, const char* keys_path, const char* fonts_dir);
 
 /* Title loading & inspection (.wud, .wux, .wua, .wuhb, .rpx, .elf) */
 STORM_WII_U_API int storm_wii_u_load_rom_file(StormWiiUContext* ctx, const char* rom_path);
@@ -291,6 +292,8 @@ STORM_WII_U_API int storm_wii_u_get_rom_info(const StormWiiUContext* ctx, StormW
 /* Execution & VPAD / GamePad Input */
 STORM_WII_U_API void storm_wii_u_set_keys(StormWiiUContext* ctx, uint32_t mask);
 STORM_WII_U_API void storm_wii_u_set_player_keys(StormWiiUContext* ctx, int player_0_to_3, uint32_t mask);
+STORM_WII_U_API void storm_wii_u_set_player_input(StormWiiUContext* ctx, int player_0_to_3, uint32_t mask,
+                                                   float lx, float ly, float rx, float ry);
 STORM_WII_U_API void storm_wii_u_set_vpad_input(StormWiiUContext* ctx,
                                                 uint32_t buttons_mask,
                                                 float lx, float ly,
@@ -330,6 +333,7 @@ STORM_WII_U_API int storm_wii_u_is_sram_dirty(const StormWiiUContext* ctx);
 
 /* Rewind */
 STORM_WII_U_API int storm_wii_u_rewind_step(StormWiiUContext* ctx);
+STORM_WII_U_API int storm_wii_u_rewind_step_speed(StormWiiUContext* ctx, float speed_mult);
 STORM_WII_U_API int storm_wii_u_rewind_available_frames(const StormWiiUContext* ctx);
 
 /* Cheats */

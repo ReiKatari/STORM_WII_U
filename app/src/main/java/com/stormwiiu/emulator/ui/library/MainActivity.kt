@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -38,9 +39,11 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.lifecycleScope
 import com.stormwiiu.emulator.R
 import com.stormwiiu.emulator.data.BoxArtRepository
-import com.stormwiiu.emulator.data.GbcaPrefs
+import com.stormwiiu.emulator.data.WiiUPrefs
 import com.stormwiiu.emulator.data.RaGameSession
 import com.stormwiiu.emulator.data.RetroAchievementsClient
+import com.stormwiiu.emulator.data.RomDeleteStatus
+import com.stormwiiu.emulator.data.RomDeletionHelper
 import com.stormwiiu.emulator.data.RomRepository
 import com.stormwiiu.emulator.data.RomSaveFileManager
 import com.stormwiiu.emulator.data.ShaderRepository
@@ -51,6 +54,7 @@ import com.stormwiiu.emulator.model.RomModTagExtractor
 import com.stormwiiu.emulator.model.RomSortMode
 import com.stormwiiu.emulator.model.RomViewMode
 import com.stormwiiu.emulator.sgw.SgwCatalogRepository
+import com.stormwiiu.emulator.sgw.SgwDirectPlayManager
 import com.stormwiiu.emulator.sgw.SgwInstalledMeta
 import com.stormwiiu.emulator.sgw.SgwVersionMatcher
 import com.stormwiiu.emulator.ui.common.StormDsCompactConfirmDialog
@@ -118,6 +122,7 @@ class MainActivity : AppCompatActivity() {
     private var pendingCoverRom: RomEntry? = null
     private var pendingImportSaveTargetRom: RomEntry? = null
     private val pendingImportSaveConfirmState = mutableStateOf<Pair<RomEntry, Uri>?>(null)
+    private val pendingDeleteRomState = mutableStateOf<RomEntry?>(null)
     private val quickResumeHasSaveState = mutableStateOf(false)
     private val quickResumeTimestampState = mutableStateOf<Long?>(null)
 
@@ -129,7 +134,7 @@ class MainActivity : AppCompatActivity() {
                 contentResolver,
                 uri,
             )
-            GbcaPrefs.addRomFolder(uri.toString())
+            WiiUPrefs.addRomFolder(uri.toString())
             rescanLibrary()
         }
     }
@@ -144,12 +149,19 @@ class MainActivity : AppCompatActivity() {
         val rom = pendingPatchRom ?: return@registerForActivityResult
         pendingPatchRom = null
         if (uri != null) {
-            runCatching { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+            runCatching {
+                contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+                )
+            }.onFailure {
+                runCatching { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+            }
             val updated = romsState.value.map {
                 if (it.uriString == rom.uriString) it.copy(softPatchUri = uri.toString()) else it
             }
             romsState.value = updated
-            GbcaPrefs.saveCachedRoms(updated)
+            WiiUPrefs.saveCachedRoms(updated)
             Toast.makeText(this, getString(R.string.toast_patch_linked), Toast.LENGTH_SHORT).show()
         }
     }
@@ -188,17 +200,17 @@ class MainActivity : AppCompatActivity() {
             ShaderRepository.ensureExtracted(this@MainActivity)
         }
 
-        filterState.value = GbcaPrefs.getRomFilter()
-        val initialSort = GbcaPrefs.getRomSortMode()
+        filterState.value = WiiUPrefs.getRomFilter()
+        val initialSort = WiiUPrefs.getRomSortMode()
         sortModeState.value = initialSort
         sortAscendingState.value = initialSort == RomSortMode.TITLE || initialSort == RomSortMode.PLATFORM
-        viewModeState.value = GbcaPrefs.getRomViewMode()
-        romsState.value = GbcaPrefs.getCachedRoms()
-        installedMetaByUriState.value = GbcaPrefs.getSgwInstalledMeta()
+        viewModeState.value = WiiUPrefs.getRomViewMode()
+        romsState.value = WiiUPrefs.getCachedRoms()
+        installedMetaByUriState.value = WiiUPrefs.getSgwInstalledMeta()
 
         setContent {
             StormWatermelonTheme {
-                val coreCfg = GbcaPrefs.coreConfigState.value
+                val coreCfg = WiiUPrefs.coreConfigState.value
                 var showMultiplayerHub by remember { mutableStateOf(false) }
                 val hasNearbyRooms = false
                 val sgwSnapshot by SgwCatalogRepository.snapshot.collectAsState()
@@ -209,17 +221,35 @@ class MainActivity : AppCompatActivity() {
                         emptyMap()
                     }
                 }
-                val continuePlayingRoms = remember(romsState.value) {
-                    romsState.value
+                val mergedRoms = remember(
+                    romsState.value,
+                    sgwSnapshot.allMainGames,
+                    installedMetaByUriState.value,
+                    coreCfg.sgwDirectPlayEnabled,
+                ) {
+                    SgwDirectPlayManager.mergeCatalogWithLocalRoms(
+                        localRoms = romsState.value,
+                        catalogEntries = sgwSnapshot.allMainGames,
+                        installedMetaByUri = installedMetaByUriState.value,
+                        directPlayEnabled = coreCfg.sgwDirectPlayEnabled,
+                    )
+                }
+                LaunchedEffect(coreCfg.sgwDirectPlayEnabled, sgwSnapshot.fetchedAtEpochMs) {
+                    if (coreCfg.sgwDirectPlayEnabled && sgwSnapshot.allMainGames.isEmpty() && sgwSnapshot.fetchedAtEpochMs == 0L) {
+                        SgwCatalogRepository.refreshCatalog(romsState.value, forceRefresh = false)
+                    }
+                }
+                val continuePlayingRoms = remember(mergedRoms) {
+                    mergedRoms
                         .filter { it.lastPlayedEpochMs > 0L }
                         .sortedByDescending { it.lastPlayedEpochMs }
                         .take(10)
                 }
-                val (availableModOptions, totalModRomsCount) = remember(romsState.value) {
-                    RomModTagExtractor.collectAvailableModOptions(romsState.value)
+                val (availableModOptions, totalModRomsCount) = remember(mergedRoms) {
+                    RomModTagExtractor.collectAvailableModOptions(mergedRoms)
                 }
                 val filteredRoms = remember(
-                    romsState.value,
+                    mergedRoms,
                     filterState.value,
                     modFilterState.value,
                     sortModeState.value,
@@ -232,7 +262,7 @@ class MainActivity : AppCompatActivity() {
                 ) {
                     val q = searchQueryState.value.trim().lowercase()
                     val useHeader = coreCfg.romDisplayNameMode == 1
-                    romsState.value
+                    mergedRoms
                         .filter { rom ->
                             val matchesFilter = when (val activeFilter = filterState.value) {
                                 RomFilter.ALL -> true
@@ -264,7 +294,7 @@ class MainActivity : AppCompatActivity() {
                 }
 
                 // Re-evaluate covers whenever ROM list, cover toggles, or cache clear generation changes!
-                val coverCacheGen = GbcaPrefs.coverCacheGenState.value
+                val coverCacheGen = WiiUPrefs.coverCacheGenState.value
                 LaunchedEffect(romsState.value, coreCfg.showLibretroCovers, coreCfg.showRaCovers, coverCacheGen) {
                     if (coverCacheGen > 0) boxArtMap.clear()
                     preloadCovers(romsState.value, coreCfg.showLibretroCovers, coreCfg.showRaCovers)
@@ -282,7 +312,7 @@ class MainActivity : AppCompatActivity() {
                         var hasQuickSave = false
                         var quickTs: Long? = null
                         if (topRom != null) {
-                            val activeSlot = GbcaPrefs.getActiveQuickSlot()
+                            val activeSlot = WiiUPrefs.getActiveQuickSlot()
                             val candidateFiles = listOf(
                                 RomRepository.getStateFile(this@MainActivity, topRom, 0),
                                 RomRepository.getStateFile(this@MainActivity, topRom, activeSlot),
@@ -335,7 +365,7 @@ class MainActivity : AppCompatActivity() {
                     onSearchQueryChange = { searchQueryState.value = it },
                     onFilterChange = { f ->
                         filterState.value = f
-                        GbcaPrefs.setRomFilter(f)
+                        WiiUPrefs.setRomFilter(f)
                         if (f == RomFilter.ALL) {
                             modFilterState.value = RomModFilter.NONE
                         }
@@ -349,13 +379,13 @@ class MainActivity : AppCompatActivity() {
                         } else {
                             sortModeState.value = m
                             sortAscendingState.value = (m == RomSortMode.TITLE || m == RomSortMode.PLATFORM)
-                            GbcaPrefs.setRomSortMode(m)
+                            WiiUPrefs.setRomSortMode(m)
                         }
                     },
                     onToggleViewMode = {
                         val next = if (viewModeState.value == RomViewMode.GRID) RomViewMode.LIST else RomViewMode.GRID
                         viewModeState.value = next
-                        GbcaPrefs.setRomViewMode(next)
+                        WiiUPrefs.setRomViewMode(next)
                     },
                     onOpenCatalog = { openUpdates ->
                         openStormGamesWorld(openUpdates = openUpdates)
@@ -390,7 +420,7 @@ class MainActivity : AppCompatActivity() {
                             if (it.uriString == rom.uriString) it.copy(isFavorite = !it.isFavorite) else it
                         }
                         romsState.value = updated
-                        GbcaPrefs.saveCachedRoms(updated)
+                        WiiUPrefs.saveCachedRoms(updated)
                     },
                     onSendSaveFile = { rom ->
                         RomSaveFileManager.shareSaveFile(this@MainActivity, rom)
@@ -408,7 +438,7 @@ class MainActivity : AppCompatActivity() {
                             val removed = withContext(Dispatchers.IO) {
                                 BoxArtRepository.clearCustomCover(this@MainActivity, rom)
                             }
-                            val cfg = GbcaPrefs.coreConfigState.value
+                            val cfg = WiiUPrefs.coreConfigState.value
                             val fallback = withContext(Dispatchers.IO) {
                                 BoxArtRepository.getCachedBoxArtPath(
                                     this@MainActivity,
@@ -425,6 +455,11 @@ class MainActivity : AppCompatActivity() {
                             if (removed) {
                                 Toast.makeText(this@MainActivity, getString(R.string.custom_cover_removed), Toast.LENGTH_SHORT).show()
                             }
+                        }
+                    },
+                    onDeleteRom = { rom ->
+                        if (!rom.isCloudSgw && !rom.uriString.startsWith("sgw://")) {
+                            pendingDeleteRomState.value = rom
                         }
                     },
                     hasCustomCover = { rom -> BoxArtRepository.hasCustomCover(this@MainActivity, rom) },
@@ -463,6 +498,57 @@ class MainActivity : AppCompatActivity() {
                         iconTint = colors.red,
                         cancelLabel = stringResource(R.string.cancel),
                         confirmLabel = stringResource(R.string.ok),
+                        confirmColor = colors.red,
+                    )
+                }
+
+                pendingDeleteRomState.value?.let { targetRom ->
+                    val colors = watermelon
+                    val title = targetRom.formattedTitle(coreCfg.romDisplayNameMode == 1)
+                    StormDsCompactConfirmDialog(
+                        onDismiss = { pendingDeleteRomState.value = null },
+                        onConfirm = {
+                            pendingDeleteRomState.value = null
+                            lifecycleScope.launch {
+                                val delRes = withContext(Dispatchers.IO) {
+                                    RomDeletionHelper.deleteLocalRom(this@MainActivity, targetRom)
+                                }
+                                when (delRes.status) {
+                                    RomDeleteStatus.DELETED -> {
+                                        val remaining = romsState.value.filterNot { it.uriString == targetRom.uriString }
+                                        romsState.value = remaining
+                                        installedMetaByUriState.value = WiiUPrefs.getSgwInstalledMeta()
+                                        Toast.makeText(
+                                            this@MainActivity,
+                                            getString(R.string.rom_delete_success_fmt, title),
+                                            Toast.LENGTH_SHORT,
+                                        ).show()
+                                        SgwCatalogRepository.recomputeUpdates(remaining)
+                                    }
+                                    RomDeleteStatus.NO_WRITE_PERMISSION -> {
+                                        Toast.makeText(
+                                            this@MainActivity,
+                                            getString(R.string.rom_delete_no_permission),
+                                            Toast.LENGTH_LONG,
+                                        ).show()
+                                    }
+                                    else -> {
+                                        Toast.makeText(
+                                            this@MainActivity,
+                                            getString(R.string.rom_delete_failed),
+                                            Toast.LENGTH_SHORT,
+                                        ).show()
+                                    }
+                                }
+                            }
+                        },
+                        title = stringResource(R.string.rom_delete_confirm_title),
+                        subtitle = title,
+                        message = stringResource(R.string.rom_delete_confirm_message, title),
+                        icon = Icons.Filled.Delete,
+                        iconTint = colors.red,
+                        cancelLabel = stringResource(R.string.cancel),
+                        confirmLabel = stringResource(R.string.rom_action_delete_game),
                         confirmColor = colors.red,
                     )
                 }
@@ -511,7 +597,7 @@ class MainActivity : AppCompatActivity() {
                         release = updateRes.primary,
                         stormRelease = updateRes.stormRelease,
                         githubRelease = updateRes.githubRelease,
-                        preferredSource = GbcaPrefs.coreConfigState.value.updateSourcePref,
+                        preferredSource = WiiUPrefs.coreConfigState.value.updateSourcePref,
                         downloadState = sessionDownloadState,
                         onStartDownload = { selectedRel ->
                             activeProgressVersionState.value = selectedRel.version
@@ -522,7 +608,7 @@ class MainActivity : AppCompatActivity() {
                             StormUpdateMirrorClient.installApkWithPermissionCheck(this@MainActivity, apk)
                         },
                         onSkipVersion = {
-                            GbcaPrefs.setSkippedUpdateVersion(updateRes.primary.version)
+                            WiiUPrefs.setSkippedUpdateVersion(updateRes.primary.version)
                             showUpdateDialogState.value = false
                         },
                         onDismiss = { showUpdateDialogState.value = false },
@@ -555,11 +641,11 @@ class MainActivity : AppCompatActivity() {
         supportActionBar?.hide()
         AppThemeManager.applyImmersiveFullscreen(this)
         StormUpdateSession.retryPendingInstallIfPermitted(this)
-        installedMetaByUriState.value = GbcaPrefs.getSgwInstalledMeta()
-        if (GbcaPrefs.consumeRomFoldersDirty()) {
+        installedMetaByUriState.value = WiiUPrefs.getSgwInstalledMeta()
+        if (WiiUPrefs.consumeRomFoldersDirty()) {
             if (!RomRepository.hasAnyScanSource(this)) {
-                GbcaPrefs.saveCachedRoms(emptyList())
-                GbcaPrefs.saveSgwInstalledMetaMap(emptyMap())
+                WiiUPrefs.saveCachedRoms(emptyList())
+                WiiUPrefs.saveSgwInstalledMetaMap(emptyMap())
                 installedMetaByUriState.value = emptyMap()
                 romsState.value = emptyList()
                 sgwUpdateCheckJob?.cancel()
@@ -568,16 +654,16 @@ class MainActivity : AppCompatActivity() {
                 rescanLibrary()
             }
         } else {
-            val cachedInitial = GbcaPrefs.getCachedRoms()
+            val cachedInitial = WiiUPrefs.getCachedRoms()
             romsState.value = cachedInitial
             sgwUpdateCheckJob?.cancel()
             sgwUpdateCheckJob = lifecycleScope.launch {
                 val cached = withContext(Dispatchers.IO) {
-                    GbcaPrefs.pruneMissingCachedRoms(this@MainActivity)
+                    WiiUPrefs.pruneMissingCachedRoms(this@MainActivity)
                 }
                 romsState.value = cached
-                installedMetaByUriState.value = GbcaPrefs.getSgwInstalledMeta()
-                val cfg = GbcaPrefs.coreConfigState.value
+                installedMetaByUriState.value = WiiUPrefs.getSgwInstalledMeta()
+                val cfg = WiiUPrefs.coreConfigState.value
                 preloadCovers(cached, cfg.showLibretroCovers, cfg.showRaCovers)
                 if (cfg.autoCheckGameUpdates && cached.isNotEmpty()) {
                     if (SgwCatalogRepository.snapshot.value.fetchedAtEpochMs == 0L) {
@@ -621,7 +707,7 @@ class MainActivity : AppCompatActivity() {
     private fun openRomAchievements(rom: RomEntry) {
         raGameDialogRomState.value = rom
         raGameSessionState.value = null
-        if (GbcaPrefs.getRaUsername().isBlank() || GbcaPrefs.getRaToken().isBlank()) {
+        if (WiiUPrefs.getRaUsername().isBlank() || WiiUPrefs.getRaToken().isBlank()) {
             raGameLoadingState.value = false
             return
         }
@@ -641,8 +727,8 @@ class MainActivity : AppCompatActivity() {
 
     private fun rescanLibrary(forceRescan: Boolean = false) {
         if (!RomRepository.hasAnyScanSource(this)) {
-            GbcaPrefs.saveCachedRoms(emptyList())
-            GbcaPrefs.saveSgwInstalledMetaMap(emptyMap())
+            WiiUPrefs.saveCachedRoms(emptyList())
+            WiiUPrefs.saveSgwInstalledMetaMap(emptyMap())
             installedMetaByUriState.value = emptyMap()
             romsState.value = emptyList()
             sgwUpdateCheckJob?.cancel()
@@ -654,9 +740,9 @@ class MainActivity : AppCompatActivity() {
             isScanningState.value = true
             val scanned = RomRepository.scanFolders(this@MainActivity, forceRescan = forceRescan)
             withContext(Dispatchers.IO) {
-                GbcaPrefs.pruneMissingCachedRoms(this@MainActivity)
+                WiiUPrefs.pruneMissingCachedRoms(this@MainActivity)
             }
-            installedMetaByUriState.value = GbcaPrefs.getSgwInstalledMeta()
+            installedMetaByUriState.value = WiiUPrefs.getSgwInstalledMeta()
             romsState.value = scanned
             isScanningState.value = false
             checkSgwGameUpdates(scanned)
@@ -664,7 +750,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun checkSgwGameUpdates(roms: List<RomEntry>) {
-        if (!GbcaPrefs.coreConfigState.value.autoCheckGameUpdates) {
+        if (!WiiUPrefs.coreConfigState.value.autoCheckGameUpdates) {
             return
         }
         sgwUpdateCheckJob?.cancel()
@@ -695,7 +781,7 @@ class MainActivity : AppCompatActivity() {
         raBadgeJob?.cancel()
         raBadgeJob = lifecycleScope.launch {
             val (initialConfirmed, toCheck) = withContext(Dispatchers.IO) {
-                val cached = GbcaPrefs.getCachedRaGameIds()
+                val cached = WiiUPrefs.getCachedRaGameIds()
                 val confirmed = HashSet<String>()
                 for ((hash, id) in cached) {
                     if (id > 0) confirmed.add(hash)
@@ -786,7 +872,14 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun openRomFromUri(uri: Uri) {
-        runCatching { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+        runCatching {
+            contentResolver.takePersistableUriPermission(
+                uri,
+                Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+            )
+        }.onFailure {
+            runCatching { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+        }
         lifecycleScope.launch {
             val entry = withContext(Dispatchers.IO) { RomRepository.inspectUri(this@MainActivity, uri) }
             if (entry != null) {
@@ -806,7 +899,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun runManualUpdateCheck() {
         lifecycleScope.launch {
-            val cfg = GbcaPrefs.coreConfigState.value
+            val cfg = WiiUPrefs.coreConfigState.value
             when (
                 val res = StormUpdateMirrorClient.checkLatestUpdateDetailed(
                     preferredSource = cfg.updateSourcePref,
@@ -828,14 +921,14 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun checkUpdatesOnLaunch() {
-        val cfg = GbcaPrefs.coreConfigState.value
+        val cfg = WiiUPrefs.coreConfigState.value
         if (!cfg.autoCheckUpdates) return
         lifecycleScope.launch {
             val res = StormUpdateMirrorClient.checkLatestUpdate(
                 preferredSource = cfg.updateSourcePref,
                 updateChannel = cfg.updateChannel,
             )
-            if (res != null && res.primary.version != GbcaPrefs.getSkippedUpdateVersion()) {
+            if (res != null && res.primary.version != WiiUPrefs.getSkippedUpdateVersion()) {
                 latestUpdateState.value = res
                 // Automatically pop up the update dialog on launch when a newer release exists!
                 showUpdateDialogState.value = true

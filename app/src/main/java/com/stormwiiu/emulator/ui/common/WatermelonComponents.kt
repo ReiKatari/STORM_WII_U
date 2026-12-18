@@ -6,10 +6,17 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.material.DropdownMenu
+import androidx.compose.material.DropdownMenuItem
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import com.stormwiiu.emulator.model.ConsoleSystem
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -294,15 +301,17 @@ fun Modifier.stormAllSystemBarsPadding(): Modifier = composed {
     this.windowInsetsPadding(stormAllSystemBarsInsets())
 }
 
-val StormBackButtonSize: Dp = 44.dp
-val StormBackButtonIconSize: Dp = 20.dp
-val StormBackButtonTopPadding: Dp = 12.dp
-val StormBackButtonBottomPadding: Dp = 16.dp
-val StormModalBackBarReservedHeight: Dp = StormBackButtonSize + StormBackButtonBottomPadding + 16.dp
+val StormBackButtonSize: Dp = 42.dp
+val StormBackButtonLandscapeSize: Dp = 38.dp
+val StormBackButtonIconSize: Dp = 19.dp
+val StormBackButtonTopPadding: Dp = 6.dp
+val StormBackButtonBottomPadding: Dp = 6.dp
+val StormModalBackBarReservedHeight: Dp = StormBackButtonSize + StormBackButtonBottomPadding + 8.dp
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun StormDialogImmersiveEffect() {
+fun StormDialogImmersiveEffect(onBack: (() -> Unit)? = null) {
+    StormDialogGamepadInputEffect(onBack = onBack)
     val view = LocalView.current
     val context = LocalContext.current
     val dialogWindow = (view.parent as? DialogWindowProvider)?.window
@@ -382,13 +391,16 @@ fun StormPopupImmersiveEffect() {
 fun UnifiedBackButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    size: Dp = StormBackButtonSize,
+    size: Dp? = null,
     iconSize: Dp = StormBackButtonIconSize,
 ) {
     val colors = watermelon
+    val cfg = LocalConfiguration.current
+    val resolvedSize = size ?: if (cfg.screenWidthDp > cfg.screenHeightDp) StormBackButtonLandscapeSize else StormBackButtonSize
+    val resolvedIconSize = if (cfg.screenWidthDp > cfg.screenHeightDp) 18.dp else iconSize
     Box(
         modifier = modifier
-            .size(size)
+            .size(resolvedSize)
             .clip(CircleShape)
             .background(colors.surface2)
             .border(1.5.dp, colors.green, CircleShape)
@@ -399,7 +411,7 @@ fun UnifiedBackButton(
             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
             contentDescription = stringResource(R.string.back),
             tint = colors.text,
-            modifier = Modifier.size(iconSize),
+            modifier = Modifier.size(resolvedIconSize),
         )
     }
 }
@@ -411,7 +423,7 @@ fun StormBottomBackBar(
     backgroundColor: Color = watermelon.bg,
     showDivider: Boolean = false,
     applyNavigationBarPadding: Boolean = true,
-    size: Dp = StormBackButtonSize,
+    size: Dp? = null,
     iconSize: Dp = StormBackButtonIconSize,
 ) {
     Column(modifier = modifier.fillMaxWidth().background(backgroundColor)) {
@@ -1148,7 +1160,11 @@ fun StormDsDialogScaffold(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = watermelon
-    val screenHeightDp = LocalConfiguration.current.screenHeightDp
+    val cfg = LocalConfiguration.current
+    val screenHeightDp = cfg.screenHeightDp
+    val isLandscape = cfg.screenWidthDp > cfg.screenHeightDp
+    val effectiveFillHeight = fillHeight || isLandscape
+    val effectiveMaxHeightFrac = if (isLandscape) 1.0f else maxHeightFraction
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(
@@ -1166,34 +1182,40 @@ fun StormDsDialogScaffold(
                     indication = null,
                     onClick = onDismiss,
                 ),
-            contentAlignment = if (fillHeight) Alignment.BottomCenter else Alignment.Center,
+            contentAlignment = if (effectiveFillHeight) Alignment.BottomCenter else Alignment.Center,
         ) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier
-                    .widthIn(max = maxWidth)
+                    .widthIn(max = if (isLandscape) 980.dp else maxWidth)
                     .fillMaxWidth()
+                    .let { if (isLandscape) it.fillMaxHeight() else it }
                     .navigationBarsPadding()
                     .stormTopSystemBarPadding()
                     .stormHorizontalSafePadding()
-                    .padding(bottom = 16.dp)
+                    .padding(bottom = 6.dp)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
                         onClick = {},
                     ),
             ) {
-                val cardHeightModifier = if (fillHeight) {
-                    Modifier.fillMaxHeight(maxHeightFraction)
+                val cardHeightModifier = if (effectiveFillHeight) {
+                    Modifier.fillMaxHeight(effectiveMaxHeightFrac)
                 } else {
-                    Modifier.heightIn(max = (screenHeightDp * maxHeightFraction).dp)
+                    Modifier.heightIn(max = (screenHeightDp * effectiveMaxHeightFrac).dp)
                 }
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .weight(1f, fill = false)
+                        .weight(1f, fill = effectiveFillHeight)
                         .then(cardHeightModifier)
-                        .padding(start = 14.dp, end = 14.dp, top = 20.dp, bottom = 12.dp)
+                        .padding(
+                            start = if (isLandscape) 8.dp else 14.dp,
+                            end = if (isLandscape) 8.dp else 14.dp,
+                            top = if (isLandscape) 4.dp else 14.dp,
+                            bottom = 6.dp,
+                        )
                         .clip(RoundedCornerShape(20.dp))
                         .background(colors.surface)
                         .border(1.2.dp, colors.line, RoundedCornerShape(20.dp)),
@@ -1410,4 +1432,203 @@ fun StormDsCompactConfirmDialog(
             }
         }
     }
+}
+
+fun platformIconRes(system: ConsoleSystem?): Int = when (system) {
+    null -> R.drawable.ic_plat_all
+    ConsoleSystem.WII_U -> R.drawable.ic_plat_wiiu
+    ConsoleSystem.WII_U_ESHOP -> R.drawable.ic_plat_wiiu_shop
+    ConsoleSystem.WII_U_HOMEBREW -> R.drawable.ic_plat_wiiu_homebrew
+}
+
+data class StormDropdownItem<T>(
+    val value: T,
+    val label: String,
+    val iconRes: Int = 0,
+    val badge: String? = null,
+    val iconVector: ImageVector? = null,
+)
+
+@Composable
+fun <T> StormIconDropdown(
+    items: List<StormDropdownItem<T>>,
+    selectedValue: T,
+    onSelect: (T) -> Unit,
+    modifier: Modifier = Modifier,
+    compact: Boolean = false,
+) {
+    val colors = watermelon
+    var expanded by remember { mutableStateOf(false) }
+    val selectedItem = items.firstOrNull { it.value == selectedValue } ?: items.firstOrNull() ?: return
+
+    Box(modifier = modifier) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(if (compact) 36.dp else 42.dp)
+                .clip(RoundedCornerShape(if (compact) 10.dp else 12.dp))
+                .background(colors.surface2)
+                .border(1.dp, if (expanded) colors.green else colors.line, RoundedCornerShape(if (compact) 10.dp else 12.dp))
+                .clickable { expanded = true }
+                .padding(horizontal = 10.dp),
+        ) {
+            if (selectedItem.iconVector != null) {
+                Icon(
+                    imageVector = selectedItem.iconVector,
+                    contentDescription = null,
+                    tint = colors.green,
+                    modifier = Modifier.size(if (compact) 18.dp else 22.dp),
+                )
+            } else {
+                Image(
+                    painter = painterResource(id = selectedItem.iconRes),
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.size(if (compact) 20.dp else 24.dp),
+                )
+            }
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = selectedItem.label,
+                color = colors.text,
+                fontFamily = SpaceGrotesk,
+                fontSize = if (compact) 11.5.sp else 12.5.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            if (!selectedItem.badge.isNullOrBlank()) {
+                Spacer(Modifier.width(6.dp))
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(colors.greenDim)
+                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                ) {
+                    Text(
+                        text = selectedItem.badge,
+                        color = colors.green,
+                        fontFamily = WatermelonMono,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+            }
+            Spacer(Modifier.width(4.dp))
+            Icon(
+                imageVector = Icons.Filled.ArrowDropDown,
+                contentDescription = null,
+                tint = colors.green,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            modifier = Modifier
+                .background(colors.surface)
+                .widthIn(min = 220.dp, max = 360.dp),
+        ) {
+            StormPopupImmersiveEffect()
+            items.forEach { item ->
+                val isSel = item.value == selectedValue
+                DropdownMenuItem(
+                    onClick = {
+                        expanded = false
+                        onSelect(item.value)
+                    },
+                    modifier = Modifier.background(if (isSel) colors.greenDim else colors.surface),
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        if (item.iconVector != null) {
+                            Icon(
+                                imageVector = item.iconVector,
+                                contentDescription = null,
+                                tint = if (isSel) colors.green else colors.text2,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        } else {
+                            Image(
+                                painter = painterResource(id = item.iconRes),
+                                contentDescription = null,
+                                contentScale = ContentScale.Fit,
+                                modifier = Modifier.size(22.dp),
+                            )
+                        }
+                        Spacer(Modifier.width(10.dp))
+                        Text(
+                            text = item.label,
+                            color = if (isSel) colors.green else colors.text,
+                            fontFamily = SpaceGrotesk,
+                            fontSize = 12.5.sp,
+                            fontWeight = if (isSel) FontWeight.Bold else FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (!item.badge.isNullOrBlank()) {
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = item.badge,
+                                color = colors.text2,
+                                fontFamily = WatermelonMono,
+                                fontSize = 10.5.sp,
+                            )
+                        }
+                        if (isSel) {
+                            Spacer(Modifier.width(8.dp))
+                            Icon(
+                                imageVector = Icons.Filled.Check,
+                                contentDescription = null,
+                                tint = colors.green,
+                                modifier = Modifier.size(16.dp),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun StormPlatformDropdown(
+    selectedSystem: ConsoleSystem,
+    onSelectSystem: (ConsoleSystem) -> Unit,
+    modifier: Modifier = Modifier,
+    systems: List<ConsoleSystem> = ConsoleSystem.entries,
+    compact: Boolean = false,
+) {
+    val items = remember(systems) {
+        systems.map { sys ->
+            StormDropdownItem(
+                value = sys,
+                label = sys.label,
+                iconRes = platformIconRes(sys),
+            )
+        }
+    }
+    StormIconDropdown(
+        items = items,
+        selectedValue = selectedSystem,
+        onSelect = onSelectSystem,
+        modifier = modifier,
+        compact = compact,
+    )
+}
+
+val STORM_REWIND_SPEED_OPTIONS = listOf(0.5f, 1.0f, 2.0f, 3.0f, 4.0f)
+
+fun formatRewindSpeedLabel(speed: Float): String = when {
+    speed <= 0.75f -> "0.5x"
+    speed <= 1.5f -> "1x"
+    speed <= 2.5f -> "2x"
+    speed <= 3.5f -> "3x"
+    else -> "4x"
 }

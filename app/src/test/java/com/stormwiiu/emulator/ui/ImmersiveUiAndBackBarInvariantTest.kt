@@ -3,6 +3,7 @@ package com.stormwiiu.emulator.ui
 import androidx.compose.ui.unit.dp
 import com.stormwiiu.emulator.ui.common.StormBackButtonBottomPadding
 import com.stormwiiu.emulator.ui.common.StormBackButtonIconSize
+import com.stormwiiu.emulator.ui.common.StormBackButtonLandscapeSize
 import com.stormwiiu.emulator.ui.common.StormBackButtonSize
 import com.stormwiiu.emulator.ui.common.StormBackButtonTopPadding
 import com.stormwiiu.emulator.ui.common.StormModalBackBarReservedHeight
@@ -13,8 +14,8 @@ import org.junit.Test
 import java.io.File
 
 /**
- * Automated guardrails verifying 100% STORM DS parity for immersive fullscreen windows,
- * popup/dialog system bar suppression, fixed bottom-center Back button alignment,
+ * Automated guardrails verifying 100% STORM DS / Rule 21 parity for immersive fullscreen windows,
+ * popup/dialog system bar suppression, compact bottom-center Back button alignment,
  * and zero forbidden typography dashes across UI sources.
  */
 class ImmersiveUiAndBackBarInvariantTest {
@@ -38,11 +39,12 @@ class ImmersiveUiAndBackBarInvariantTest {
 
     @Test
     fun canonicalBackButtonMetricsMatchStormDs() {
-        assertEquals(44.dp, StormBackButtonSize)
-        assertEquals(20.dp, StormBackButtonIconSize)
-        assertEquals(12.dp, StormBackButtonTopPadding)
-        assertEquals(16.dp, StormBackButtonBottomPadding)
-        assertEquals(76.dp, StormModalBackBarReservedHeight)
+        assertEquals(42.dp, StormBackButtonSize)
+        assertEquals(38.dp, StormBackButtonLandscapeSize)
+        assertEquals(19.dp, StormBackButtonIconSize)
+        assertEquals(6.dp, StormBackButtonTopPadding)
+        assertEquals(6.dp, StormBackButtonBottomPadding)
+        assertEquals(56.dp, StormModalBackBarReservedHeight)
     }
 
     @Test
@@ -74,8 +76,8 @@ class ImmersiveUiAndBackBarInvariantTest {
             val content = file.readText(Charsets.UTF_8)
             if (rawDialogCall.containsMatchIn(content)) {
                 assertTrue(
-                    "Raw Dialog in ${file.name} must invoke StormDialogImmersiveEffect()",
-                    content.contains("StormDialogImmersiveEffect()"),
+                    "Raw Dialog in ${file.name} must invoke StormDialogImmersiveEffect(",
+                    content.contains("StormDialogImmersiveEffect("),
                 )
             }
             if (dropdownMenuCall.containsMatchIn(content)) {

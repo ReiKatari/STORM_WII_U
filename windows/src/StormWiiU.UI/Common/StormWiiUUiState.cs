@@ -24,7 +24,7 @@ public enum NavSectionKind
     Stats = 8,
 }
 
-public enum GbcaViewMode
+public enum WiiUViewMode
 {
     BentoCards = 0,
     CollectorTable = 1,
@@ -35,10 +35,10 @@ public sealed class StormWiiUUiState
     private static readonly Lazy<StormWiiUUiState> s_instance = new(() => new StormWiiUUiState());
     public static StormWiiUUiState Instance => s_instance.Value;
 
-    public GbcaAppSettings Settings { get; }
-    public GbcaRomLibrary Library { get; }
-    public GbcaEmulatorSession Emulator { get; }
-    public GbcaCheatService Cheats { get; }
+    public WiiUAppSettings Settings { get; }
+    public WiiURomLibrary Library { get; }
+    public WiiUEmulatorSession Emulator { get; }
+    public WiiUCheatService Cheats { get; }
     public RetroAchievementsService RetroAchievements { get; }
     public SgwCatalogService CatalogService { get; }
 
@@ -47,29 +47,29 @@ public sealed class StormWiiUUiState
         new Dictionary<string, SgwGameUpdateInfo>(StringComparer.OrdinalIgnoreCase);
 
     public NavSectionKind ActiveNavSection { get; private set; } = NavSectionKind.Library;
-    public GbcaPlatformFilter ActiveFilter { get; private set; } = GbcaPlatformFilter.All;
+    public WiiUPlatformFilter ActiveFilter { get; private set; } = WiiUPlatformFilter.All;
     public string? ActiveModFilter { get; private set; }
-    public GbcaSortMode ActiveSort { get; private set; } = GbcaSortMode.Title;
-    public GbcaViewMode ActiveViewMode { get; private set; } = GbcaViewMode.BentoCards;
+    public WiiUSortMode ActiveSort { get; private set; } = WiiUSortMode.Title;
+    public WiiUViewMode ActiveViewMode { get; private set; } = WiiUViewMode.BentoCards;
     public string SearchQuery { get; private set; } = string.Empty;
 
     private readonly object _metricsLock = new();
-    private GbcaFrameMetrics _lastMetrics;
+    private WiiUFrameMetrics _lastMetrics;
 
-    public GbcaRomRecord? SelectedRom { get; private set; }
+    public WiiURomRecord? SelectedRom { get; private set; }
     public bool IsEmulationActive { get; private set; }
     public bool IsPaused { get; private set; }
     public bool IsHiddenToTray { get; private set; }
     public bool IsFullscreen { get; private set; }
-    public GbcaFrameMetrics LastMetrics
+    public WiiUFrameMetrics LastMetrics
     {
         get { lock (_metricsLock) return _lastMetrics; }
         set { lock (_metricsLock) _lastMetrics = value; }
     }
 
     public event Action? StateChanged;
-    public event Action<GbcaRomRecord?>? RomSelected;
-    public event Action<GbcaRomRecord>? EmulationStarted;
+    public event Action<WiiURomRecord?>? RomSelected;
+    public event Action<WiiURomRecord>? EmulationStarted;
     public event Action? EmulationStopped;
     public event Action<NavSectionKind>? NavSectionChanged;
     public event Action? FilterChanged;
@@ -78,8 +78,9 @@ public sealed class StormWiiUUiState
     public event Action? FullscreenToggled;
     public event Action<bool>? FullscreenChanged;
     public event Action<bool>? UpdateCheckRequested;
-    public event Action<GbcaRomRecord, int>? RomModalRequested;
-    public event Action<GbcaRomRecord>? CoverViewerRequested;
+    public event Action<WiiURomRecord, int>? RomModalRequested;
+    public event Action<WiiURomRecord>? CoverViewerRequested;
+    public event Action<WiiURomRecord>? DeleteRomRequested;
     public event Action<bool>? HiddenToTrayChanged;
     public event Action? SettingsSaved;
     public event Action<string>? StatusNotification;
@@ -89,10 +90,10 @@ public sealed class StormWiiUUiState
 
     private StormWiiUUiState()
     {
-        Settings = GbcaSettingsStore.Load();
-        Library = new GbcaRomLibrary();
-        Emulator = new GbcaEmulatorSession();
-        Cheats = new GbcaCheatService();
+        Settings = WiiUSettingsStore.Load();
+        Library = new WiiURomLibrary();
+        Emulator = new WiiUEmulatorSession();
+        Cheats = new WiiUCheatService();
         RetroAchievements = new RetroAchievementsService();
         CatalogService = new SgwCatalogService();
 
@@ -156,7 +157,7 @@ public sealed class StormWiiUUiState
             Settings.RetroAchievementsUnofficial = false;
         }
         SyncServicesFromSettings();
-        GbcaSettingsStore.Save(Settings);
+        WiiUSettingsStore.Save(Settings);
         if (IsEmulationActive)
         {
             Emulator.SetHardcoreMode(enabled, Settings, Cheats, RetroAchievements);
@@ -167,7 +168,7 @@ public sealed class StormWiiUUiState
 
     public void SaveSettings(bool notify = false)
     {
-        GbcaSettingsStore.Save(Settings);
+        WiiUSettingsStore.Save(Settings);
         SyncServicesFromSettings();
         if (IsEmulationActive)
         {
@@ -175,12 +176,12 @@ public sealed class StormWiiUUiState
         }
         SettingsSaved?.Invoke();
         SkinOrOverlayChanged?.Invoke();
-        if (notify) NotifyStatus(GbcaLoc.T("UiConfigSaved"));
+        if (notify) NotifyStatus(WiiULoc.T("UiConfigSaved"));
     }
 
     public void NotifyStatus(string message) => StatusNotification?.Invoke(message ?? string.Empty);
 
-    public void SelectRom(GbcaRomRecord? rom)
+    public void SelectRom(WiiURomRecord? rom)
     {
         SelectedRom = rom;
         if (Avalonia.Threading.Dispatcher.UIThread.CheckAccess())
@@ -214,22 +215,22 @@ public sealed class StormWiiUUiState
         ActiveNavSection = section;
         if (section == NavSectionKind.Favorites)
         {
-            ActiveFilter = GbcaPlatformFilter.Favorites;
+            ActiveFilter = WiiUPlatformFilter.Favorites;
             FilterChanged?.Invoke();
         }
-        else if (section is NavSectionKind.Library or NavSectionKind.Recent && ActiveFilter == GbcaPlatformFilter.Favorites)
+        else if (section is NavSectionKind.Library or NavSectionKind.Recent && ActiveFilter == WiiUPlatformFilter.Favorites)
         {
-            ActiveFilter = GbcaPlatformFilter.All;
+            ActiveFilter = WiiUPlatformFilter.All;
             FilterChanged?.Invoke();
         }
         NavSectionChanged?.Invoke(section);
         StateChanged?.Invoke();
     }
 
-    public void SetFilter(GbcaPlatformFilter filter)
+    public void SetFilter(WiiUPlatformFilter filter)
     {
         ActiveFilter = filter;
-        if (filter == GbcaPlatformFilter.All)
+        if (filter == WiiUPlatformFilter.All)
         {
             ActiveModFilter = null;
         }
@@ -246,14 +247,14 @@ public sealed class StormWiiUUiState
         StateChanged?.Invoke();
     }
 
-    public void SetSort(GbcaSortMode sort)
+    public void SetSort(WiiUSortMode sort)
     {
         ActiveSort = sort;
         FilterChanged?.Invoke();
         StateChanged?.Invoke();
     }
 
-    public void SetViewMode(GbcaViewMode mode)
+    public void SetViewMode(WiiUViewMode mode)
     {
         ActiveViewMode = mode;
         StateChanged?.Invoke();
@@ -266,27 +267,32 @@ public sealed class StormWiiUUiState
         StateChanged?.Invoke();
     }
 
-    public void ToggleFavorite(GbcaRomRecord rom)
+    public void ToggleFavorite(WiiURomRecord rom)
     {
         Library.ToggleFavorite(rom, Settings);
-        GbcaSettingsStore.Save(Settings);
+        WiiUSettingsStore.Save(Settings);
         StateChanged?.Invoke();
     }
 
-    public bool StartEmulation(GbcaRomRecord? rom = null)
+    public bool StartEmulation(WiiURomRecord? rom = null)
     {
         var target = rom ?? SelectedRom;
         if (target == null)
         {
-            NotifyStatus(GbcaLoc.T("UiSelectOrDropRom"));
+            NotifyStatus(WiiULoc.T("UiSelectOrDropRom"));
             return false;
+        }
+        if (target.IsCloudSgw)
+        {
+            _ = StartCloudRomAsync(target);
+            return true;
         }
 
         SelectRom(target);
         bool ok = Emulator.LoadAndStartRom(target, Settings, Cheats, RetroAchievements);
         if (!ok)
         {
-            NotifyStatus(GbcaLoc.Format("UiLaunchFailedFmt", target.FileName));
+            NotifyStatus(WiiULoc.Format("UiLaunchFailedFmt", target.FileName));
             return false;
         }
 
@@ -310,12 +316,12 @@ public sealed class StormWiiUUiState
                 if (session != null && IsEmulationActive)
                 {
                     await Emulator.ActivateRaSessionAsync(session, raHash).ConfigureAwait(false);
-                    NotifyStatus(GbcaLoc.Format("UiRaSummaryFmt", session.GameTitle, session.UnlockedCount, session.TotalCount, session.EarnedPoints));
+                    NotifyStatus(WiiULoc.Format("UiRaSummaryFmt", session.GameTitle, session.UnlockedCount, session.TotalCount, session.EarnedPoints));
                 }
             });
         }
 
-        GbcaSettingsStore.Save(Settings);
+        WiiUSettingsStore.Save(Settings);
         IsEmulationActive = true;
         IsPaused = false;
         EmulationStarted?.Invoke(target);
@@ -332,7 +338,7 @@ public sealed class StormWiiUUiState
         }
         else
         {
-            NotifyStatus(GbcaLoc.Format("UiUnsupportedFileFmt", Path.GetFileName(romPath)));
+            NotifyStatus(WiiULoc.Format("UiUnsupportedFileFmt", Path.GetFileName(romPath)));
         }
     }
 
@@ -382,7 +388,7 @@ public sealed class StormWiiUUiState
 
     public void NotifySkinOrOverlayChanged()
     {
-        GbcaSettingsStore.Save(Settings);
+        WiiUSettingsStore.Save(Settings);
         if (IsEmulationActive)
         {
             Emulator.ApplySettings(Settings, RetroAchievements.IsHardcoreMode);
@@ -406,10 +412,114 @@ public sealed class StormWiiUUiState
         SetNavSection(NavSectionKind.Catalog);
         CatalogUpdatesRequested?.Invoke();
     }
-    public void RequestRomModal(GbcaRomRecord rom, int tabIndex = 0) => RomModalRequested?.Invoke(rom, tabIndex);
-    public void RequestCoverViewer(GbcaRomRecord rom) => CoverViewerRequested?.Invoke(rom);
+    public void RequestRomModal(WiiURomRecord rom, int tabIndex = 0) => RomModalRequested?.Invoke(rom, tabIndex);
+    public void RequestCoverViewer(WiiURomRecord rom) => CoverViewerRequested?.Invoke(rom);
+    public void RequestDeleteRom(WiiURomRecord rom)
+    {
+        if (rom.IsCloudSgw) return;
+        DeleteRomRequested?.Invoke(rom);
+    }
 
-    public SgwGameUpdateInfo? GetUpdateForRom(GbcaRomRecord? rom)
+    public bool DeleteLocalRom(WiiURomRecord rom)
+    {
+        if (rom.IsCloudSgw) return false;
+        if (IsEmulationActive && string.Equals(SelectedRom?.FilePath, rom.FilePath, StringComparison.OrdinalIgnoreCase))
+        {
+            StopEmulation();
+        }
+        bool ok = Library.DeleteLocalRom(rom, Settings);
+        if (ok)
+        {
+            if (string.Equals(SelectedRom?.FilePath, rom.FilePath, StringComparison.OrdinalIgnoreCase))
+            {
+                SelectRom(Library.AllRoms.FirstOrDefault());
+            }
+            WiiUSettingsStore.Save(Settings);
+            RecomputeLibraryUpdates();
+            NotifyStatus(WiiULoc.Format("GameDeletedMsgFmt", rom.GetDisplayTitle()));
+            StateChanged?.Invoke();
+        }
+        return ok;
+    }
+
+    public async Task StartCatalogDirectPlayAsync(SgwCatalogGame game)
+    {
+        var temp = new WiiURomRecord
+        {
+            FilePath = $"sgw://game/{game.GameId}",
+            FileName = game.Title,
+            Platform = game.Platform,
+            Title = game.Title,
+            GameCode = !string.IsNullOrWhiteSpace(game.SerialId) ? game.SerialId : game.CodeName,
+            Region = game.Regions.FirstOrDefault() ?? "WW",
+            Md5 = game.Md5,
+            RomSize = (uint)Math.Clamp(game.FileSizeBytes, 0, uint.MaxValue),
+            IsCloudSgw = true,
+            SgwGameId = game.GameId,
+            SgwCoverUrl = game.CoverUrl,
+            SgwDownloadUrl = game.DownloadUrl,
+        };
+        await StartCloudRomAsync(temp);
+    }
+
+    private async Task StartCloudRomAsync(WiiURomRecord cloudRom)
+    {
+        var game = CatalogGames.FirstOrDefault(g => g.GameId == cloudRom.SgwGameId && cloudRom.SgwGameId > 0)
+                   ?? CatalogGames.FirstOrDefault(g => string.Equals(g.Title, cloudRom.Title, StringComparison.OrdinalIgnoreCase));
+        if (game == null)
+        {
+            NotifyStatus(WiiULoc.T("CatalogEmptyMsg"));
+            return;
+        }
+        try
+        {
+            NotifyStatus(string.Format(System.Globalization.CultureInfo.InvariantCulture, WiiULoc.T("CatalogDownloadingFmt"), game.Title));
+            Directory.CreateDirectory(StormWiiU.Core.Paths.StormWiiUPaths.SgwStreamCacheDirectory);
+            TrimSgwStreamCache(4L * 1024 * 1024 * 1024);
+
+            var tempSettings = new WiiUAppSettings();
+            tempSettings.RomDirectories.Clear();
+            tempSettings.RomDirectories.Add(StormWiiU.Core.Paths.StormWiiUPaths.SgwStreamCacheDirectory);
+
+            var res = await CatalogService.DownloadOrUpdateRomAsync(game, tempSettings, Library, null).ConfigureAwait(false);
+            await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() =>
+            {
+                if (res.Success && res.NewRecord != null)
+                {
+                    StartEmulation(res.NewRecord);
+                }
+                else
+                {
+                    NotifyStatus(res.ErrorMessage ?? WiiULoc.T("CatalogHttp404Error"));
+                }
+            });
+        }
+        catch (Exception ex)
+        {
+            await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() => NotifyStatus(ex.Message));
+        }
+    }
+
+    private static void TrimSgwStreamCache(long maxBytes)
+    {
+        try
+        {
+            string dir = StormWiiU.Core.Paths.StormWiiUPaths.SgwStreamCacheDirectory;
+            if (!Directory.Exists(dir)) return;
+            var files = new DirectoryInfo(dir).GetFiles("*", SearchOption.AllDirectories)
+                .OrderBy(f => f.LastAccessTimeUtc)
+                .ToList();
+            long total = files.Sum(f => f.Length);
+            foreach (var f in files)
+            {
+                if (total <= maxBytes) break;
+                try { long len = f.Length; f.Delete(); total -= len; } catch { }
+            }
+        }
+        catch { }
+    }
+
+    public SgwGameUpdateInfo? GetUpdateForRom(WiiURomRecord? rom)
     {
         if (rom == null || string.IsNullOrWhiteSpace(rom.FilePath)) return null;
         return AvailableRomUpdates.TryGetValue(rom.FilePath, out var info) ? info : null;
@@ -442,7 +552,7 @@ public sealed class StormWiiUUiState
 
     public async Task<SgwDownloadResult> DownloadCatalogGameAsync(
         SgwCatalogGame game,
-        GbcaRomRecord? replacingRom = null,
+        WiiURomRecord? replacingRom = null,
         IProgress<SgwDownloadProgress>? progress = null,
         CancellationToken ct = default)
     {
@@ -472,7 +582,7 @@ public sealed class StormWiiUUiState
                 RomUpdatesChanged?.Invoke();
                 StateChanged?.Invoke();
                 NotifyStatus(string.Format(System.Globalization.CultureInfo.InvariantCulture,
-                    StormWiiU.Core.Localization.GbcaLoc.T("CatalogDoneMsgFmt"),
+                    StormWiiU.Core.Localization.WiiULoc.T("CatalogDoneMsgFmt"),
                     res.NewRecord?.GetDisplayTitle() ?? game.Title));
             });
         }
@@ -482,9 +592,44 @@ public sealed class StormWiiUUiState
     public (int TotalModCount, List<(string Tag, int Count)> Options) GetAvailableModOptions()
         => RomModTagExtractor.CollectAvailableModOptions(Library.AllRoms);
 
-    public IReadOnlyList<GbcaRomRecord> GetFilteredRoms()
+    public IReadOnlyList<WiiURomRecord> GetFilteredRoms()
     {
-        var list = Library.Query(SearchQuery, ActiveFilter, ActiveSort);
+        var list = Library.Query(SearchQuery, ActiveFilter, ActiveSort).ToList();
+        if (Settings.SgwDirectPlayEnabled && CatalogGames.Count > 0 &&
+            ActiveNavSection == NavSectionKind.Library &&
+            ActiveFilter != WiiUPlatformFilter.Favorites)
+        {
+            var localNames = new HashSet<string>(
+                Library.AllRoms.Select(r => r.GetCleanTitleBeforeYear().ToLowerInvariant()),
+                StringComparer.OrdinalIgnoreCase);
+            foreach (var g in CatalogGames)
+            {
+                if (ActiveFilter == WiiUPlatformFilter.WiiU && g.Platform != StormPlatform.WiiU) continue;
+                if (ActiveFilter == WiiUPlatformFilter.WiiUeShop && g.Platform != StormPlatform.WiiUeShop) continue;
+                if (ActiveFilter == WiiUPlatformFilter.WiiUHomebrew && g.Platform != StormPlatform.WiiUHomebrew) continue;
+                if (!string.IsNullOrWhiteSpace(SearchQuery) &&
+                    !g.Title.Contains(SearchQuery.Trim(), StringComparison.OrdinalIgnoreCase) &&
+                    !g.CodeName.Contains(SearchQuery.Trim(), StringComparison.OrdinalIgnoreCase)) continue;
+                string key = g.Title.Trim().ToLowerInvariant();
+                if (localNames.Contains(key)) continue;
+                localNames.Add(key);
+                list.Add(new WiiURomRecord
+                {
+                    FilePath = $"sgw://game/{g.GameId}",
+                    FileName = g.Title,
+                    Platform = g.Platform,
+                    Title = g.Title,
+                    GameCode = !string.IsNullOrWhiteSpace(g.SerialId) ? g.SerialId : g.CodeName,
+                    Region = g.Regions.FirstOrDefault() ?? "WW",
+                    Md5 = g.Md5,
+                    RomSize = (uint)Math.Clamp(g.FileSizeBytes, 0, uint.MaxValue),
+                    IsCloudSgw = true,
+                    SgwGameId = g.GameId,
+                    SgwCoverUrl = g.CoverUrl,
+                    SgwDownloadUrl = g.DownloadUrl,
+                });
+            }
+        }
         if (!string.IsNullOrWhiteSpace(ActiveModFilter))
         {
             list = list.Where(r => RomModTagExtractor.MatchesFilter(r.FileName, r.Title, ActiveModFilter)).ToList();

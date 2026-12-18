@@ -31,7 +31,7 @@ public sealed class GamePadDrcWindow : Window
 
     public GamePadDrcWindow()
     {
-        Title = GbcaLoc.T("DrcWindowTitle");
+        Title = WiiULoc.T("DrcWindowTitle");
         Width = 880;
         Height = 540;
         MinWidth = 427;

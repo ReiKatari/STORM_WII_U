@@ -47,12 +47,12 @@ public class NetplayView : ScrollViewer
 
         var titleRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
         titleRow.Children.Add(new AuroraVectorIcon { Kind = AuroraIconKind.GamepadController, Size = 22, VerticalAlignment = VerticalAlignment.Center });
-        _titleBlock = new TextBlock { Text = GbcaLoc.T("DrcBridgeTitle"), FontSize = 15, FontWeight = FontWeight.Bold, TextWrapping = TextWrapping.Wrap };
+        _titleBlock = new TextBlock { Text = WiiULoc.T("DrcBridgeTitle"), FontSize = 15, FontWeight = FontWeight.Bold, TextWrapping = TextWrapping.Wrap };
         titleRow.Children.Add(_titleBlock);
         stack.Children.Add(titleRow);
 
         _linkStatusText = new TextBlock { FontSize = 12.5, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap };
-        _modeSummaryText = new TextBlock { Text = GbcaLoc.T("MpUiBannerDesc"), FontSize = 11.5, TextWrapping = TextWrapping.Wrap };
+        _modeSummaryText = new TextBlock { Text = WiiULoc.T("MpUiBannerDesc"), FontSize = 11.5, TextWrapping = TextWrapping.Wrap };
         _actionNoteText = new TextBlock { FontSize = 11.5, TextWrapping = TextWrapping.Wrap };
         stack.Children.Add(_linkStatusText);
         stack.Children.Add(_modeSummaryText);
@@ -62,7 +62,7 @@ public class NetplayView : ScrollViewer
 
         _drcStreamToggle = new AuroraNeonCheckBox
         {
-            Label = GbcaLoc.T("DrcBridgeToggle"),
+            Label = WiiULoc.T("DrcBridgeToggle"),
             IsChecked = emu.DrcCompanion.IsActive
         };
         _drcStreamToggle.IsCheckedChanged += async (_, enabled) =>
@@ -77,7 +77,7 @@ public class NetplayView : ScrollViewer
             else
             {
                 emu.DrcCompanion.Stop();
-                _actionNoteText.Text = GbcaLoc.T("DrcBridgeStatusIdle");
+                _actionNoteText.Text = WiiULoc.T("DrcBridgeStatusIdle");
             }
             RefreshData();
         };
@@ -87,8 +87,8 @@ public class NetplayView : ScrollViewer
         _roomCodeValueText = new TextBlock { FontSize = 14, FontWeight = FontWeight.Bold, Foreground = StormThemeBrushes.AccentSecondary, VerticalAlignment = VerticalAlignment.Center };
         _statsValueText = new TextBlock { FontSize = 11.5, Foreground = StormThemeBrushes.SecondaryText, VerticalAlignment = VerticalAlignment.Center };
 
-        stack.Children.Add(CreateInputRow(GbcaLoc.T("DrcBridgeEndpointLabel"), _endpointValueText));
-        stack.Children.Add(CreateInputRow(GbcaLoc.T("DrcBridgeRoomLabel"), _roomCodeValueText));
+        stack.Children.Add(CreateInputRow(WiiULoc.T("DrcBridgeEndpointLabel"), _endpointValueText));
+        stack.Children.Add(CreateInputRow(WiiULoc.T("DrcBridgeRoomLabel"), _roomCodeValueText));
         stack.Children.Add(_statsValueText);
 
         _displayModeCombo = new ComboBox
@@ -99,11 +99,11 @@ public class NetplayView : ScrollViewer
             Width = 320,
             ItemsSource = new[]
             {
-                GbcaLoc.T("DisplayModeToggle"),
+                WiiULoc.T("DisplayModeToggle"),
                 "GamePad (DRC) Only",
-                GbcaLoc.T("DisplayModePip"),
-                GbcaLoc.T("DisplayModeSplit"),
-                GbcaLoc.T("DisplayModeTwoWindow")
+                WiiULoc.T("DisplayModePip"),
+                WiiULoc.T("DisplayModeSplit"),
+                WiiULoc.T("DisplayModeTwoWindow")
             },
             SelectedIndex = Math.Clamp((int)s.DisplayMode, 0, 4)
         };
@@ -115,16 +115,16 @@ public class NetplayView : ScrollViewer
             StormWiiUUiState.Instance.SaveSettings();
             RefreshData();
         };
-        stack.Children.Add(CreateInputRow(GbcaLoc.T("DisplayModeLabel"), _displayModeCombo));
+        stack.Children.Add(CreateInputRow(WiiULoc.T("DisplayModeLabel"), _displayModeCombo));
 
         var btnRow = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 0) };
-        btnRow.Children.Add(CreateBtn(AuroraIconKind.SpeedGauge, GbcaLoc.T("SwapTvDrcBtn"), () =>
+        btnRow.Children.Add(CreateBtn(AuroraIconKind.SpeedGauge, WiiULoc.T("SwapTvDrcBtn"), () =>
         {
             emu.SetDrcSwap(!emu.IsDrcSwappedOnTv);
-            _actionNoteText.Text = GbcaLoc.T("SwapTvDrcBtn");
+            _actionNoteText.Text = WiiULoc.T("SwapTvDrcBtn");
         }, isHero: true));
 
-        btnRow.Children.Add(CreateBtn(AuroraIconKind.SettingsCore, GbcaLoc.T("NavSettings"), () =>
+        btnRow.Children.Add(CreateBtn(AuroraIconKind.SettingsCore, WiiULoc.T("NavSettings"), () =>
             StormWiiUUiState.Instance.SetNavSection(NavSectionKind.Settings)));
         stack.Children.Add(btnRow);
         stack.Children.Add(_actionNoteText);
@@ -138,7 +138,7 @@ public class NetplayView : ScrollViewer
         _pollTimer.Start();
 
         StormThemeBrushes.BindTheme(this, RefreshData);
-        GbcaLoc.LanguageChanged += _ => Dispatcher.UIThread.Post(RefreshData);
+        WiiULoc.LanguageChanged += _ => Dispatcher.UIThread.Post(RefreshData);
         RefreshData();
     }
 
@@ -151,11 +151,11 @@ public class NetplayView : ScrollViewer
         }
         var drc = StormWiiUUiState.Instance.Emulator.DrcCompanion;
         drc.RefreshStatus();
-        _titleBlock.Text = GbcaLoc.T("DrcBridgeTitle");
-        _modeSummaryText.Text = GbcaLoc.T("MpUiBannerDesc");
+        _titleBlock.Text = WiiULoc.T("DrcBridgeTitle");
+        _modeSummaryText.Text = WiiULoc.T("MpUiBannerDesc");
         _linkStatusText.Text = !drc.IsActive
-            ? GbcaLoc.T("DrcBridgeStatusIdle")
-            : (drc.ClientConnected ? GbcaLoc.T("DrcBridgeStatusActive") : GbcaLoc.T("DrcBridgeStatusWait"));
+            ? WiiULoc.T("DrcBridgeStatusIdle")
+            : (drc.ClientConnected ? WiiULoc.T("DrcBridgeStatusActive") : WiiULoc.T("DrcBridgeStatusWait"));
         _linkStatusText.Foreground = drc.ClientConnected ? Brushes.LimeGreen : StormThemeBrushes.Accent;
         _endpointValueText.Text = drc.LocalEndpointText;
         _roomCodeValueText.Text = string.IsNullOrWhiteSpace(drc.RoomCode) ? "-" : drc.RoomCode;

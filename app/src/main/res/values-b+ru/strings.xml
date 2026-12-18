@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <resources>
     <string name="app_name">STORM WII U</string>
     <string name="back">Назад</string>
@@ -31,7 +31,7 @@
     <string name="refresh_library">Обновить список игр</string>
     <string name="scanning_library">Сканирование библиотеки...</string>
     <string name="empty_library_title">Библиотека игр пуста</string>
-    <string name="empty_library_desc">Выберите папку с играми NES, Famicom, FDS или Dendy (поддерживаются ZIP и 7Z) или откройте отдельный ROM-файл.</string>
+    <string name="empty_library_desc">Выберите папку с играми Nintendo Wii U (.wud, .wux, .wua, .wuhb, .rpx, .elf) или откройте файл игры.</string>
     <string name="ctx_launch">Запустить игру</string>
     <string name="ctx_fav_add">В избранное</string>
     <string name="ctx_fav_remove">Убрать из избранного</string>
@@ -67,7 +67,7 @@
     <string name="set_controls_summary">Размер экранов, 3D-скины, оверлеи отдельно для 6 консолей и геймпад</string>
     <string name="set_multiplayer_title">Мультиплеер и Link Cable</string>
     <string name="set_multiplayer_summary">4 игрока Four Score, световой пистолет Zapper и дисковод FDS</string>
-    <string name="set_ra_title">RetroAchievements</string>
+    <string name="set_ra_title">С достижениями</string>
     <string name="set_library_title">Папки и список игр</string>
     <string name="set_library_summary">Раздельное включение обложек Libretro/RA и бейджей (выключено по умолчанию)</string>
     <string name="set_general_title">Основные</string>
@@ -77,13 +77,13 @@
     <string name="sec_covers">Источники обложек</string>
     <string name="sec_badges">Бейджи на карточках</string>
     <string name="toggle_libretro_covers">Обложки Libretro (BoxArt)</string>
-    <string name="toggle_libretro_covers_sub">Официальные обложки NES и FDS (GitHub + jsDelivr)</string>
-    <string name="toggle_ra_covers">Обложки RetroAchievements</string>
-    <string name="toggle_ra_covers_sub">Загружать обложки с RetroAchievements по хешу ROM</string>
+    <string name="toggle_libretro_covers_sub">Официальный индекс обложек Nintendo Wii U (GitHub + jsDelivr)</string>
+    <string name="toggle_ra_covers">Бейджи RetroAchievements</string>
+    <string name="toggle_ra_covers_sub">Загружать официальные бейджи с RetroAchievements по хешу ROM</string>
     <string name="toggle_platform_badge">Значок платформы (Wii U / eShop / Homebrew)</string>
     <string name="toggle_region_badge">Бейдж региона (USA / EUR / JPN / RUS)</string>
     <string name="toggle_hw_badges">Аппаратные бейджи (RTC / SOLAR / RUMBLE / GYRO)</string>
-    <string name="toggle_ra_badge">Бейдж RetroAchievements (кубок)</string>
+    <string name="toggle_ra_badge">Бейджи RetroAchievements</string>
     <string name="clear_cover_cache">Очистить кэш обложек</string>
     <string name="card_style_title">Стиль карточек игр</string>
     <string name="card_style_3d">3D Boxart (Объемные боксы)</string>
@@ -270,7 +270,7 @@
     <string name="toast_rewind_empty">Нет кадров для перемотки</string>
     <string name="toast_solar_fmt">Солнце: %d/10</string>
     <string name="overlay_title">Экран, оверлей и шейдеры</string>
-    <string name="overlay_subtitle">Независимые профили для Nintendo Wii U, eShop и Homebrew / Famicom / FDS / Dendy</string>
+    <string name="overlay_subtitle">Независимые профили для Nintendo Wii U, Shop и Homebrew</string>
     <string name="overlay_editor_btn_fmt">Редактор экрана и кнопок (%s)</string>
     <string name="overlay_ra_shader_fmt">Шейдер RetroArch .slangp (%s)</string>
     <string name="overlay_librashader_active">librashader активен (GLES3 + Vulkan)</string>
@@ -291,9 +291,9 @@
     <string name="preset_floating_glass">Парящее стекло</string>
     <string name="preset_custom">Своя раскладка</string>
     <string name="filter_rgb_subpixel">LCD-субпиксели</string>
-    <string name="filter_lcd_grid">LCD</string>
+    <string name="filter_lcd_grid">ЖК-сетка (LCD)</string>
     <string name="filter_sharp_bilinear">Чёткий билинейный</string>
-    <string name="filter_crt_scanlines">Scanlines</string>
+    <string name="filter_crt_scanlines">ЭЛТ-строки развертки</string>
     <string name="filter_xbrz_lite">Сглаживание xBRZ-Lite</string>
     <string name="filter_nearest">Нет (Nearest)</string>
     <string name="filter_bilinear">Линейная</string>
@@ -541,7 +541,7 @@
     <string name="sgw_meta_region">Регион</string>
     <string name="sgw_meta_version">Версия</string>
     <string name="sgw_meta_codename">Кодовое имя</string>
-    <string name="sgw_meta_title_id">Title ID</string>
+    <string name="sgw_meta_title_id">ID игры</string>
     <string name="sgw_meta_translator">Переводчик</string>
     <string name="sgw_meta_translation_version">Версия перевода</string>
     <string name="sgw_meta_size">Размер файла</string>
@@ -569,7 +569,7 @@
     <string name="library_filter_recent">Недавно играли</string>
     <string name="library_filter_unplayed">Не запускались</string>
     <string name="library_filter_has_saves">С сохранениями</string>
-    <string name="library_filter_ra">RetroAchievements</string>
+    <string name="library_filter_ra">С достижениями</string>
     <string name="library_continue_playing">Продолжить игру</string>
     <string name="library_all_games">Все игры</string>
     <string name="library_games_count">Всего игр: %1$d</string>
@@ -580,8 +580,6 @@
     <string name="app_orientation_auto">Авто (Системная)</string>
     <string name="app_orientation_portrait">Портретная</string>
     <string name="app_orientation_landscape">Альбомная</string>
-
-    <!-- STORM DS / 3DS UI Parity Strings -->
     <string name="sgw_trans_type_text">Текст</string>
     <string name="sgw_catalog_count_summary">%1$d игр (Wii U: %2$d, Nintendo Wii U (Shop): %3$d, Nintendo Wii U (Homebrew): %4$d)</string>
     <string name="sgw_filter_all">Все</string>
@@ -632,8 +630,6 @@
     <string name="rom_info_play_time_label">Время игры</string>
     <string name="rom_info_last_played_label">Последний запуск</string>
     <string name="rom_info_never_played">Никогда</string>
-
-    <!-- 1:1 STORM DS Parity UI Strings -->
     <string name="custom_cover_error">Не удалось загрузить изображение</string>
     <string name="custom_cover_pick">Выбрать свою обложку</string>
     <string name="custom_cover_removed">Кастомная обложка удалена</string>
@@ -644,7 +640,7 @@
     <string name="feature_quick_resume_from_save_ready">Продолжить с быстрого сохранения</string>
     <string name="feature_quick_resume_last_played">Последний запуск · %1$s</string>
     <string name="feature_quick_resume_no_save_hint">Обычный запуск - быстрого сохранения пока нет</string>
-    <string name="ok">OK</string>
+    <string name="ok">ОК</string>
     <string name="ra_not_logged_in">Войдите в RetroAchievements, чтобы просматривать достижения этой игры</string>
     <string name="ra_offline_softcore">Очередь офлайн-достижений (Softcore)</string>
     <string name="rom_action_details">Информация об игре</string>
@@ -833,7 +829,7 @@
     <string name="shader_name_vibrant">Насыщенный HD</string>
     <string name="shader_name_pocket">Серебристый CRT</string>
     <string name="upscaler_nearest">Ближайший (Чётко)</string>
-    <string name="upscaler_xbrz">xBRZ HD</string>
+    <string name="upscaler_xbrz">Сглаживание xBRZ HD</string>
     <string name="upscaler_scale2x">Масштабирование Scale2x / EPX</string>
     <string name="upscaler_mmpx">MMPX Чёткий</string>
     <string name="upscaler_lcd_hd">LCD Субпиксели HD</string>
@@ -846,7 +842,7 @@
     <string name="region_usa">USA</string>
     <string name="region_europe">EUR</string>
     <string name="region_japan">JPN</string>
-    <string name="region_russia">RUS</string>
+    <string name="region_russia">РУС</string>
     <string name="region_world">WW</string>
     <string name="hw_rtc">Часы RTC</string>
     <string name="hw_rumble">Вибрация</string>
@@ -921,15 +917,15 @@
     <string name="ram_region_sram">SRAM</string>
     <string name="ram_addr_fmt">ОЗУ %s</string>
     <string name="rom_tech_info_title">Технические данные ROM</string>
-    <string name="layout_center_x">X=50%</string>
-    <string name="vk_api_fmt">Vulkan API: %s</string>
+    <string name="layout_center_x">По центру X</string>
+    <string name="vk_api_fmt">API Vulkan: %s</string>
     <string name="vk_req_arm64">Требуется Android 9+ (64-бит arm64-v8a)</string>
     <string name="vk_device_api_fmt">API устройства %s</string>
     <string name="vk_instance_api_fmt">API экземпляра %s</string>
     <string name="vk_storm_driver_desc">Единый пакет драйверов Qualcomm Adreno 6xx/7xx/8xx (зеркала STORM GAMES WORLD + GitHub).</string>
     <string name="vk_custom_driver_fallback">Кастомный драйвер Vulkan</string>
     <string name="err_generic">Ошибка</string>
-    <string name="ra_label_ok">OK</string>
+    <string name="ra_label_ok">ОК</string>
     <string name="bios_ok_fmt">%s Готов</string>
     <string name="err_network_unavailable">Сеть недоступна</string>
     <string name="err_http_fmt">Ошибка HTTP %d</string>
@@ -963,8 +959,7 @@
     <string name="err_ra_reachable_not_signed_fmt">Сервер доступен (%d мс) - Вход не выполнен</string>
     <string name="err_ra_conn_failed">Не удалось подключиться</string>
     <string name="err_dns_resolve_fmt">Не удалось определить адрес узла: %s</string>
-    <string name="sgw_http_status_fmt">HTTP %d</string>
-    <!-- 2.0.0 Localization & Multi-System Parity -->
+    <string name="sgw_http_status_fmt">Ошибка HTTP %d</string>
     <string name="about_copy_diagnostics">Скопировать сводку об устройстве и рендерере</string>
     <string name="about_copy_diagnostics_sub">Скопировать сведения о версии, устройстве, GPU и рендерере в буфер обмена</string>
     <string name="about_credits_title">Авторы и лицензии открытого ПО</string>
@@ -993,7 +988,7 @@
     <string name="fps_pos_top_right">Сверху справа</string>
     <string name="fps_position_title">Позиция счетчика FPS</string>
     <string name="general_extended_pause_sub">Показывать все быстрые действия и расширенные инструменты в меню паузы</string>
-    <string name="key_c">C</string>
+    <string name="key_c">Кнопка C</string>
     <string name="key_power">Питание</string>
     <string name="key_shake">Встряска</string>
     <string name="layout_discard_exit">Отменить и выйти</string>
@@ -1063,9 +1058,8 @@
     <string name="stats_systems">По платформам</string>
     <string name="stats_total_games">Всего игр</string>
     <string name="stats_total_playtime">Общее время игры</string>
-    <string name="update_source_github">GitHub Releases</string>
+    <string name="update_source_github">Релизы GitHub</string>
     <string name="use_global_setting">Как в общих настройках</string>
-    <!-- 2.1.0 STORM DS 1:1 Parity -->
     <string name="about_app_desc">Флагманский эмулятор Nintendo Wii U (.wud, .wux, .wua, .wuhb, .rpx, .elf) с экранами TV и GamePad DRC</string>
     <string name="about_cat_credits">Благодарности авторам</string>
     <string name="about_device_info_title">Устройство и оборудование</string>
@@ -1088,7 +1082,7 @@
     <string name="ra_mode_softcore">Обычный (Softcore)</string>
     <string name="ra_refresh_profile">Обновить профиль</string>
     <string name="ra_unofficial_short">Неофициально</string>
-    <string name="ra_welcome_eyebrow">RetroAchievements</string>
+    <string name="ra_welcome_eyebrow">С достижениями</string>
     <string name="rom_cheats_search_hint">Поиск читов...</string>
     <string name="rom_config_cat_all">Все</string>
     <string name="rom_config_cat_audio">Звук и управление</string>
@@ -1107,7 +1101,6 @@
     <string name="stats_tab_analytics">Аналитика</string>
     <string name="stats_tab_by_game">По играм</string>
     <string name="use_global_with_value_fmt">Общие (%s)</string>
-    <!-- 2.2.0 STORM DS Unified Canonical Keys -->
     <string name="aud_cat_output">Вывод звука и качество</string>
     <string name="aud_enable">Включить звук</string>
     <string name="gen_cat_appearance">Внешний вид и темы</string>
@@ -1137,8 +1130,6 @@
     <string name="cc_low_contrast">Низкий контраст (Low Contrast)</string>
     <string name="cc_modern_accurate">Современный точный (Modern Accurate)</string>
     <string name="ctrl_select_console">Выбор системы для настройки</string>
-
-    <!-- 2.3.0 STORM DS Home Screen Canonical Keys -->
     <string name="rom_filter_all">Все игры</string>
     <string name="rom_filter_favorites">Избранные</string>
     <string name="rom_no_favorites">У вас пока нет избранных игр</string>
@@ -1146,11 +1137,11 @@
     <string name="v870_favorites_star_label">★ Избранное</string>
     <string name="pref_cat_core_compiler">STORM CORE и STORM COMPILER</string>
     <string name="enable_storm_compiler">Включить STORM COMPILER</string>
-    <string name="enable_storm_compiler_summary">Векторный SIMD-пайплайн графики/перемотки, кэш FastMem и оптимизация простоев ARM7TDMI</string>
+    <string name="enable_storm_compiler_summary">Векторный SIMD-пайплайн графики/перемотки, кэш FastMem и оптимизация простоев PowerPC Espresso</string>
     <string name="storm_compiler_mode_title">Режим STORM COMPILER</string>
-        <string name="storm_compiler_mode_balanced">Сбалансированный</string>
-        <string name="storm_compiler_mode_performance">Производительность (Турбо)</string>
-    <string name="storm_compiler_mode_maximum">Максимум - рекомендуется</string>
+    <string name="storm_compiler_mode_balanced">Сбалансированный</string>
+    <string name="storm_compiler_mode_performance">Производительность (Турбо)</string>
+    <string name="storm_compiler_mode_maximum">Ультра (Максимум)</string>
     <string name="storm_core_status_fmt">Единый движок: %1$s | ОЗУ: %2$d МБ</string>
     <string name="vid_cat_color_effects">Цвет, палитры и эффекты ЖК</string>
     <string name="mp_join">Войти</string>
@@ -1168,12 +1159,12 @@
     <string name="renderer_opengl_desc">Максимальная совместимость со старыми видеочипами и драйверами (минимум OpenGL 3.0)</string>
     <string name="renderer_vulkan_desc">Основной быстрый графический конвейер с безопасным откатом на OpenGL (минимум Vulkan 1.0)</string>
     <string name="opt_lite_desc">Минимальная нагрузка: отключает тяжёлые шейдеры, FSR 3 и генерацию кадров на слабых устройствах</string>
-    <string name="opt_balanced_desc">Оптимальный баланс скорости 60 FPS, перемотки (16 МБ) и чёткой графики LCD</string>
+    <string name="opt_balanced_desc">Оптимальный баланс скорости 60 FPS, перемотки (16 МБ) и чёткой графики</string>
     <string name="opt_performance_desc">Максимальная отзывчивость (Run-Ahead 1 кадр) и полный GPU-апскейлинг для мощных устройств</string>
     <string name="opt_accuracy_desc">Аудиоинтерполяция Hermite и расширенный буфер перемотки 24 МБ для максимальной точности</string>
-        <string name="storm_compiler_mode_balanced_desc">SIMD-пайплайн графики (NEON/SSE2) и безопасное обнаружение простоев</string>
-        <string name="storm_compiler_mode_performance_desc">Кэш FastMem (64 байта) и агрессивный пропуск циклов ожидания ARM7TDMI</string>
-    <string name="storm_compiler_mode_maximum_desc">Полный конвейер STORM COMPILER: FastMem + SIMD NEON/SSE2 + дельта-строки и оптимизация простоев</string>
+    <string name="storm_compiler_mode_balanced_desc">SIMD-пайплайн графики (NEON/SSE2) и безопасное обнаружение циклов простоя</string>
+    <string name="storm_compiler_mode_performance_desc">Кэш сегментов FastMem, агрессивный пропуск простоев и быстрый диспетчер</string>
+    <string name="storm_compiler_mode_maximum_desc">Максимальный конвейер STORM COMPILER: FastMem + SIMD NEON/SSE2 + дельта-строки и оптимизация простоев</string>
     <string name="vid_aspect_orig_desc">Сохраняет оригинальные пропорции экрана консоли без искажений</string>
     <string name="vid_aspect_int_desc">Строго целочисленное масштабирование (1x, 2x, 3x...) для идеальной геометрии пикселей</string>
     <string name="vid_aspect_full_desc">Растягивает изображение на всю доступную область экрана</string>
@@ -1191,7 +1182,7 @@
     <string name="filter_rgb_subpixel_desc">Реалистичная RGB-структура субпикселей цветного LCD-экрана</string>
     <string name="filter_crt_scanlines_desc">Эффект горизонтальных строк ЭЛТ-монитора (CRT)</string>
     <string name="filter_xbrz_lite_desc">Лёгкое сглаживание диагональных контуров пиксель-арта</string>
-    <string name="filter_sharp_bilinear_desc">Чёткое билинейное масштабирование без мыла (AGS-101)</string>
+    <string name="filter_sharp_bilinear_desc">Чёткое билинейное масштабирование без мыла</string>
     <string name="filter_fsr1_desc">AMD FidelityFX Super Resolution 1 (пространственный апскейлинг EASU + RCAS)</string>
     <string name="filter_fsr3_desc">AMD FSR 3.1 с реактивной маской, 16-фазным Halton, YCoCg и резким RCAS</string>
     <string name="ctrl_skin_enabled">3D-корпус консоли</string>
@@ -1255,7 +1246,7 @@
     <string name="layout_elements_title">Элементы и видимость</string>
     <string name="layout_elem_dpad_stick">Левая крестовина / Аналоговый стик</string>
     <string name="layout_elem_ab">Кнопки A / B</string>
-    <string name="layout_elem_start_select">START / SELECT</string>
+    <string name="layout_elem_start_select">СТАРТ / ВЫБОР</string>
     <string name="layout_elem_shoulders">Кнопки L / R</string>
     <string name="layout_elem_power_shake">Питание / Встряхивание</string>
     <string name="layout_elem_quick_master">Панель горячих клавиш</string>
@@ -1275,7 +1266,7 @@
     <string name="aud_interp_hermite_desc">Максимальная чистота звука с подавлением искажений высоких частот</string>
     <string name="cc_off_desc">Исходные цвета эмулятора без калибровки под ЖК-дисплей</string>
     <string name="cc_curves_desc">Классическая коррекция гамма-кривой</string>
-    <string name="cc_modern_balanced_desc">Естественный цветовой баланс для современных OLED и LCD экранов</string>
+    <string name="cc_modern_balanced_desc">Естественный цветовой баланс для современных OLED и экранов</string>
     <string name="cc_modern_boost_desc">Повышенная насыщенность с сохранением естественного контраста</string>
     <string name="cc_reduce_contrast_desc">Смягченный контраст для игры при ярком комнатном освещении</string>
     <string name="cc_low_contrast_desc">Аутентичная пониженная контрастность оригинального рефлективного экрана</string>
@@ -1289,13 +1280,11 @@
     <string name="bezel_chip_pm">S1C88 4 МГц</string>
     <string name="storm_compiler_mode_auto">Авто (Адаптивный)</string>
     <string name="storm_compiler_mode_auto_desc">Автоматически выбирает оптимальный профиль STORM COMPILER под устройство и игру</string>
-    <string name="storm_compiler_mode_compatibility">Совместимость (Надёжный)</string>
-    <string name="storm_compiler_mode_compatibility_desc">Безопасное скалярное выполнение без агрессивных пропусков простоев</string>
-    <string name="storm_compiler_mode_ultra">Ультра (STORM COMPILER Макс)</string>
+    <string name="storm_compiler_mode_compatibility">Совместимость (Точный)</string>
+    <string name="storm_compiler_mode_compatibility_desc">Безопасное скалярное выполнение со строгой точностью без агрессивных пропусков простоев</string>
+    <string name="storm_compiler_mode_ultra">Ультра (Максимум)</string>
     <string name="storm_compiler_mode_ultra_desc">Максимальный конвейер STORM COMPILER: FastMem + SIMD NEON/SSE2 + дельта-строки и оптимизация простоев</string>
     <string name="qbtn_screenshot">Скриншот</string>
-
-    <!-- STORM WII U Localized Resources -->
     <string name="action_coin">Бросить жетон</string>
     <string name="action_fds_eject">FDS Извлечь/Вставить диск</string>
     <string name="action_fds_flip">FDS Перевернуть диск (A/B)</string>
@@ -1308,7 +1297,7 @@
     <string name="hw_battery">Батарейка SRAM</string>
     <string name="hw_fds">Диск FDS</string>
     <string name="hw_zapper">Пистолет Zapper</string>
-    <string name="hw_four_score">Four Score 4P</string>
+    <string name="hw_four_score">Адаптер Four Score (4 игрока)</string>
     <string name="hw_exp_audio">Звуковой чип</string>
     <string name="nes_fds_auto_insert">Автовставка диска FDS</string>
     <string name="nes_fds_auto_insert_sub">Автоматически вставлять сторону A первого диска при запуске FDS</string>
@@ -1324,12 +1313,12 @@
     <string name="nes_remove_sprite_limit_sub">Убирает мерцание спрайтов в нагруженных сценах</string>
     <string name="nes_palette_title">Цветовая палитра NES</string>
     <string name="nes_palette_default">Стандартная PPU</string>
-    <string name="nes_palette_sony_cxa">Sony CXA2025AS US</string>
+    <string name="nes_palette_sony_cxa">Палитра Sony CXA2025AS (США)</string>
     <string name="nes_palette_canonical">Каноничная NTSC</string>
-    <string name="nes_palette_rgb_ppu">PlayChoice RGB PPU</string>
+    <string name="nes_palette_rgb_ppu">Палитра PlayChoice RGB PPU</string>
     <string name="nes_palette_unsaturated">Ненасыщенная V6</string>
-    <string name="nes_palette_wavebeam">Wavebeam</string>
-    <string name="nes_palette_smooth_fbx">Smooth FBX</string>
+    <string name="nes_palette_wavebeam">Палитра Wavebeam</string>
+    <string name="nes_palette_smooth_fbx">Палитра Smooth FBX</string>
     <string name="nes_palette_composite">Композитная Direct</string>
     <string name="nes_region_title">Регион и частота консоли</string>
     <string name="nes_region_ntsc">NTSC (60 Гц)</string>
@@ -1337,8 +1326,8 @@
     <string name="nes_region_dendy">Dendy (PAL-D 50 Гц)</string>
     <string name="storm_compiler_mode_low_latency">Низкая задержка (Run-Ahead)</string>
     <string name="storm_compiler_mode_low_latency_desc">Быстрый движок с 1 кадром Run-Ahead и минимальной задержкой</string>
-    <string name="storm_compiler_mode_accuracy">Потактовая точность</string>
-    <string name="storm_compiler_mode_accuracy_desc">Эталонная точность PPU/APU и строгая эмуляция мапперов</string>
+    <string name="storm_compiler_mode_accuracy">Совместимость (Точный)</string>
+    <string name="storm_compiler_mode_accuracy_desc">Безопасное скалярное выполнение со строгой точностью без агрессивных пропусков простоев</string>
     <string name="sgw_tab_nes">Nintendo Entertainment System</string>
     <string name="sgw_tab_famicom">Nintendo Family Computer (Famicom)</string>
     <string name="sgw_tab_fds">Nintendo Famicom Disk System (FDS)</string>
@@ -1347,24 +1336,24 @@
     <string name="sgw_tab_pc10">Nintendo PlayChoice-10</string>
     <string name="sgw_tab_nesmaker">NESmaker</string>
     <string name="ctrl_section_nes">Nintendo Entertainment System</string>
-    <string name="ctrl_section_famicom">Nintendo Family Computer</string>
+    <string name="ctrl_section_famicom">Nintendo Family Computer (Sega VMU)</string>
     <string name="ctrl_section_fds">Nintendo Famicom Disk System</string>
     <string name="ctrl_section_dendy">Steepler Dendy</string>
     <string name="ctrl_section_vs">Nintendo Vs. System</string>
     <string name="ctrl_section_pc10">Nintendo PlayChoice-10</string>
     <string name="ctrl_section_nesmaker">NESmaker</string>
     <string name="bezel_chip_nes">8-БИТ NES</string>
-    <string name="bezel_chip_famicom">FAMICOM</string>
+    <string name="bezel_chip_famicom">ФАМИКОМ</string>
     <string name="bezel_chip_fds">ДИСК FDS</string>
     <string name="bezel_chip_dendy">DENDY 50ГЦ</string>
     <string name="bezel_chip_vs">VS. АРКАДА</string>
-    <string name="bezel_chip_pc10">PLAYCHOICE-10</string>
-    <string name="bezel_chip_nesmaker">NESMAKER DEV</string>
-    <string name="bezel_sub_nes">NTSC 2C02 PPU</string>
-    <string name="bezel_sub_famicom">HVC-001</string>
-    <string name="bezel_sub_fds">HVC-022</string>
-    <string name="bezel_sub_dendy">PAL-D 6527P</string>
-    <string name="bezel_sub_vs">RP2C04 RGB</string>
+    <string name="bezel_chip_pc10">PLAYCHOICE-10 АРКАДА</string>
+    <string name="bezel_chip_nesmaker">РАЗРАБОТКА NESMAKER</string>
+    <string name="bezel_sub_nes">NTSC 2C02 (ППУ)</string>
+    <string name="bezel_sub_famicom">HVC-001 (Япония)</string>
+    <string name="bezel_sub_fds">HVC-022 (Диск)</string>
+    <string name="bezel_sub_dendy">PAL-D 6527P (Денди)</string>
+    <string name="bezel_sub_vs">RP2C04 RGB (Аркада)</string>
     <string name="bezel_sub_pc10">ДВА ЭКРАНА</string>
     <string name="bezel_sub_nesmaker">СТУДИЯ ИГР</string>
     <string name="skin_nes_front_loader">NES-001 (Классика)</string>
@@ -1377,8 +1366,8 @@
     <string name="skin_nes_transparent_crystal">NES Прозрачный кристалл</string>
     <string name="skin_nes_storm_aurora">STORM AURORA NES</string>
     <string name="skin_nes_storm_style">STORM STYLE NES</string>
-    <string name="skin_fc_hvc001">Famicom HVC-001</string>
-    <string name="skin_fc_av_hvc101">AV Famicom HVC-101</string>
+    <string name="skin_fc_hvc001">Famicom HVC-001 (Оригинал)</string>
+    <string name="skin_fc_av_hvc101">AV Famicom HVC-101 (Ревизия)</string>
     <string name="skin_fc_twin_red">Twin Famicom Красный</string>
     <string name="skin_fc_twin_black">Twin Famicom Черный</string>
     <string name="skin_fc_sharp_c1">Sharp C1 Famicom ТВ</string>
@@ -1389,18 +1378,18 @@
     <string name="skin_fc_storm_style">STORM STYLE Famicom</string>
     <string name="skin_fds_red_twin">FDS HVC-022 Красный</string>
     <string name="skin_fds_yellow_disk">FDS Желтая дискета</string>
-    <string name="skin_fds_twin_an500r">Twin FDS AN-500R</string>
-    <string name="skin_fds_twin_an500b">Twin FDS AN-500B</string>
-    <string name="skin_fds_twin_an505bk">Twin FDS AN-505BK</string>
+    <string name="skin_fds_twin_an500r">Twin Famicom AN-500R (Красный)</string>
+    <string name="skin_fds_twin_an500b">Twin Famicom AN-500B (Чёрный)</string>
+    <string name="skin_fds_twin_an505bk">Twin Famicom AN-505BK (Чёрный)</string>
     <string name="skin_fds_disk_writer">Киоск Disk Writer</string>
     <string name="skin_fds_gold_edition">FDS Золотая дискета</string>
     <string name="skin_fds_transparent_crystal">FDS Прозрачный кристалл</string>
     <string name="skin_fds_storm_aurora">STORM AURORA FDS</string>
     <string name="skin_fds_storm_style">STORM STYLE FDS</string>
-    <string name="skin_dendy_classic">Dendy Classic (Steepler)</string>
-    <string name="skin_dendy_junior">Dendy Junior</string>
-    <string name="skin_dendy_junior_ii">Dendy Junior II</string>
-    <string name="skin_dendy_junior_ivp">Dendy Junior IVP</string>
+    <string name="skin_dendy_classic">Dendy Классика (Стиплер)</string>
+    <string name="skin_dendy_junior">Dendy Юниор</string>
+    <string name="skin_dendy_junior_ii">Dendy Юниор II</string>
+    <string name="skin_dendy_junior_ivp">Dendy Юниор IVP</string>
     <string name="skin_dendy_subor_pro">Сюбор Клавиатурный</string>
     <string name="skin_dendy_elephant">Dendy Слоненок</string>
     <string name="skin_dendy_gold_edition">Dendy Золотая коллекция</string>
@@ -1427,7 +1416,7 @@
     <string name="skin_pc10_transparent_crystal">PlayChoice Прозрачный</string>
     <string name="skin_pc10_storm_aurora">STORM AURORA PC10</string>
     <string name="skin_pc10_storm_style">STORM STYLE PC10</string>
-    <string name="skin_nesmaker_devkit">NESmaker Dev Kit</string>
+    <string name="skin_nesmaker_devkit">Набор разработчика NESmaker</string>
     <string name="skin_nesmaker_kazzo_blue">NESmaker Kazzo Синий</string>
     <string name="skin_nesmaker_indie_orange">NESmaker Оранжевый</string>
     <string name="skin_nesmaker_pixel_green">NESmaker Зеленый пиксель</string>
@@ -1452,8 +1441,6 @@
     <string name="video_interlock_locked_by_depth3d">Заблокировано при активном 3D-режиме глубины</string>
     <string name="video_interlock_disable_skin">Откл. 3D-скин</string>
     <string name="video_interlock_disable_bezel">Откл. безель</string>
-
-    <!-- Step 1.3 Part B: 4-Mode Unified Multiplayer -->
     <string name="np4_hub_title">Мультиплеер (4 режима)</string>
     <string name="np4_mode_local">Локальная</string>
     <string name="np4_mode_lan">Сеть LAN</string>
@@ -1487,4 +1474,3 @@
     <string name="np4_packets_fmt">Отпр. %1$d / Получ. %2$d</string>
     <string name="np4_local_started">Локальный мультиплеер активен</string>
 </resources>
-

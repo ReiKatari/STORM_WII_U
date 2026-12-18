@@ -39,7 +39,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.stormwiiu.emulator.R
-import com.stormwiiu.emulator.data.GbcaPrefs
+import com.stormwiiu.emulator.data.WiiUPrefs
 import com.stormwiiu.emulator.ui.common.StormBottomBackBar
 import com.stormwiiu.emulator.ui.common.StormDialogImmersiveEffect
 import com.stormwiiu.emulator.ui.common.StormDsDialogScaffold

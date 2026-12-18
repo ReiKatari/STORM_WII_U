@@ -27,13 +27,23 @@ object VulkanDriverRepository {
     private const val CACHE_TTL_MS = 30L * 60L * 1000L
     private const val RELEASES_PER_PAGE = 12
     private const val MAX_CONCURRENT_REQUESTS = 4
-    const val USER_AGENT = "STORM-WIIU/1.0.1 (Android)"
+    const val USER_AGENT = "STORM-WIIU/1.3.0 (Android)"
+    const val LATEST_STORM_DRIVER_VERSION = "13.0.0"
 
-    val STORM_DRIVER_MIRRORS: List<String> = listOf(
-        "https://stormgamesworld.ru/uploads/programs/STORM_DRIVER/STORM_DRIVER_12.0.0.zip",
-        "https://github.com/ReiKatari/STORM_DRIVER/releases/download/12.0.0/STORM_DRIVER_12.0.0.zip",
-        "https://media.githubusercontent.com/media/ReiKatari/STORM_GAMES_WORLD/main/Files/STORM_DRIVER_12.0.0.zip",
-        "https://github.com/ReiKatari/STORM_GAMES_WORLD/raw/main/Files/STORM_DRIVER_12.0.0.zip",
+    fun stormDriverMirrorsFor(tagName: String, assetName: String): List<String> {
+        val cleanTag = tagName.trim().removePrefix("v").removePrefix("V").ifBlank { LATEST_STORM_DRIVER_VERSION }
+        val cleanAsset = assetName.trim().ifBlank { "STORM_DRIVER_${cleanTag}.zip" }
+        return listOf(
+            "https://stormgamesworld.ru/uploads/programs/STORM_DRIVER/$cleanAsset",
+            "https://github.com/ReiKatari/STORM_DRIVER/releases/download/$cleanTag/$cleanAsset",
+            "https://media.githubusercontent.com/media/ReiKatari/STORM_GAMES_WORLD/main/Files/$cleanAsset",
+            "https://github.com/ReiKatari/STORM_GAMES_WORLD/raw/main/Files/$cleanAsset",
+        ).distinct()
+    }
+
+    val STORM_DRIVER_MIRRORS: List<String> = stormDriverMirrorsFor(
+        LATEST_STORM_DRIVER_VERSION,
+        "STORM_DRIVER_${LATEST_STORM_DRIVER_VERSION}.zip",
     )
 
     val ALL_REPOSITORIES: List<VulkanDriverRepoSpec> = listOf(
@@ -174,7 +184,7 @@ object VulkanDriverRepository {
     private val ADRENO_8XX_TOKEN_REGEX = Regex("(^|[^a-z0-9])(825|829|830|840|845|850|a830|a840|a8xx|gen8|8elite|sm8750|sm8850)([^a-z0-9]|$)")
 
     fun readGraphicsTelemetry(context: Context): GraphicsTelemetry {
-        val drvPath = runCatching { com.stormwiiu.emulator.data.GbcaPrefs.coreConfigState.value.customVulkanDriverPath }.getOrDefault("")
+        val drvPath = runCatching { com.stormwiiu.emulator.data.WiiUPrefs.coreConfigState.value.customVulkanDriverPath }.getOrDefault("")
         val natDir = context.applicationInfo?.nativeLibraryDir.orEmpty()
         val tmpDir = context.cacheDir?.absolutePath.orEmpty()
         val rawVk = runCatching { NativeCore.nativeGetVulkanInfoWithDriver(drvPath, natDir, tmpDir) }
@@ -492,12 +502,12 @@ object VulkanDriverRepository {
             return "malisx2 (Arm Mali PanVK)"
         }
         return when (subFamily) {
-            AdrenoSubFamily.ADRENO_840_PLUS -> "STORM DRIVER 12.0.0 / GameHub 8xx"
-            AdrenoSubFamily.ADRENO_8XX_ELITE -> "STORM DRIVER 12.0.0 / GameHub 8xx"
-            AdrenoSubFamily.ADRENO_710_720 -> "STORM DRIVER 12.0.0 / Vauzi-17 Turnip"
+            AdrenoSubFamily.ADRENO_840_PLUS -> "STORM DRIVER 13.0.0 / GameHub 8xx"
+            AdrenoSubFamily.ADRENO_8XX_ELITE -> "STORM DRIVER 13.0.0 / GameHub 8xx"
+            AdrenoSubFamily.ADRENO_710_720 -> "STORM DRIVER 13.0.0 / Vauzi-17 Turnip"
             AdrenoSubFamily.ADRENO_7XX_MODERN,
             AdrenoSubFamily.ADRENO_6XX,
-            -> "STORM DRIVER 12.0.0 / KIMCHI Turnip"
+            -> "STORM DRIVER 13.0.0 / KIMCHI Turnip"
             AdrenoSubFamily.ADRENO_LEGACY_OR_UNKNOWN,
             AdrenoSubFamily.NON_ADRENO,
             -> null
@@ -852,8 +862,11 @@ object VulkanDriverRepository {
                 if (assetName.isEmpty() || downloadUrl.isEmpty()) continue
                 if (!isSupportedDriverArchiveName(assetName, spec.id)) continue
 
-                val extraMirrors = if (spec.id == "storm_driver" && assetName.equals("STORM_DRIVER_12.0.0.zip", ignoreCase = true)) {
-                    STORM_DRIVER_MIRRORS
+                val extraMirrors = if (spec.id == "storm_driver" &&
+                    assetName.startsWith("STORM_DRIVER_", ignoreCase = true) &&
+                    assetName.endsWith(".zip", ignoreCase = true)
+                ) {
+                    stormDriverMirrorsFor(tagName, assetName)
                 } else {
                     emptyList()
                 }
@@ -917,16 +930,16 @@ object VulkanDriverRepository {
         return when (spec.id) {
             "storm_driver" -> listOf(
                 VulkanDriverRelease(
-                    id = "offline:storm_driver:12.0.0",
+                    id = "offline:storm_driver:13.0.0",
                     repoId = spec.id,
                     repoDisplayName = spec.displayName,
-                    title = "STORM DRIVER 12.0.0",
-                    tagName = "12.0.0",
-                    publishedAt = "2026",
+                    title = "STORM DRIVER 13.0.0",
+                    tagName = "13.0.0",
+                    publishedAt = "2026-12-01",
                     releaseNotes = StormWiiUApplication.appString(R.string.vk_storm_driver_desc),
                     assets = listOf(
                         VulkanDriverAsset(
-                            name = "STORM_DRIVER_12.0.0.zip",
+                            name = "STORM_DRIVER_13.0.0.zip",
                             downloadUrl = STORM_DRIVER_MIRRORS.first(),
                             sizeBytes = 0L,
                             mirrorUrls = STORM_DRIVER_MIRRORS.drop(1),

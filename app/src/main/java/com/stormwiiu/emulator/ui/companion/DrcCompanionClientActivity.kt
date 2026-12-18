@@ -77,8 +77,9 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.stormwiiu.emulator.R
-import com.stormwiiu.emulator.data.GbcaPrefs
+import com.stormwiiu.emulator.data.WiiUPrefs
 import com.stormwiiu.emulator.netplay.StormInternetRelayClient
+import com.stormwiiu.emulator.ui.common.StormBottomBackBar
 import com.stormwiiu.emulator.ui.common.stormAllSystemBarsPadding
 import com.stormwiiu.emulator.ui.theme.AppThemeManager
 import com.stormwiiu.emulator.ui.theme.Manrope
@@ -136,7 +137,7 @@ class DrcCompanionClientActivity : AppCompatActivity(), SensorEventListener {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        GbcaPrefs.init(applicationContext)
+        WiiUPrefs.init(applicationContext)
         AppThemeManager.applyImmersiveFullscreen(this)
 
         sensorManager = getSystemService(Context.SENSOR_SERVICE) as? SensorManager
@@ -228,6 +229,25 @@ class DrcCompanionClientActivity : AppCompatActivity(), SensorEventListener {
             val rx = event.getAxisValue(MotionEvent.AXIS_Z)
             val ry = event.getAxisValue(MotionEvent.AXIS_RZ)
             stickAxes.set(floatArrayOf(lx, ly, rx, ry))
+            val lTrig = maxOf(
+                event.getAxisValue(MotionEvent.AXIS_LTRIGGER),
+                event.getAxisValue(MotionEvent.AXIS_BRAKE),
+            ) > 0.35f
+            val rTrig = maxOf(
+                event.getAxisValue(MotionEvent.AXIS_RTRIGGER),
+                event.getAxisValue(MotionEvent.AXIS_GAS),
+            ) > 0.35f
+            val hx = event.getAxisValue(MotionEvent.AXIS_HAT_X)
+            val hy = event.getAxisValue(MotionEvent.AXIS_HAT_Y)
+            val triggerBits = (if (lTrig) NativeCore.KEY_ZL else 0) or
+                (if (rTrig) NativeCore.KEY_ZR else 0) or
+                (if (hx < -0.5f) NativeCore.KEY_LEFT else 0) or
+                (if (hx > 0.5f) NativeCore.KEY_RIGHT else 0) or
+                (if (hy < -0.5f) NativeCore.KEY_UP else 0) or
+                (if (hy > 0.5f) NativeCore.KEY_DOWN else 0)
+            val dynamicMask = NativeCore.KEY_ZL or NativeCore.KEY_ZR or
+                NativeCore.KEY_LEFT or NativeCore.KEY_RIGHT or NativeCore.KEY_UP or NativeCore.KEY_DOWN
+            hardwareButtonMask.updateAndGet { cur -> (cur and dynamicMask.inv()) or triggerBits }
             return true
         }
         return super.onGenericMotionEvent(event)
@@ -401,13 +421,9 @@ class DrcCompanionClientActivity : AppCompatActivity(), SensorEventListener {
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(colors.surface)
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.close), tint = colors.text)
-                    }
-                    Spacer(Modifier.width(6.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = stringResource(R.string.drc_companion_title),
@@ -631,6 +647,7 @@ class DrcCompanionClientActivity : AppCompatActivity(), SensorEventListener {
                         }
                     }
                 }
+                StormBottomBackBar(onBack = onBack, showDivider = true, applyNavigationBarPadding = false)
             } else {
                 // Active Fullscreen Wii U GamePad 2nd Screen + Controls
                 Box(modifier = Modifier.fillMaxSize()) {

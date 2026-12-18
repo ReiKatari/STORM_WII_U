@@ -81,9 +81,10 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.stormwiiu.emulator.R
-import com.stormwiiu.emulator.data.GbcaPrefs
+import com.stormwiiu.emulator.data.WiiUPrefs
 import com.stormwiiu.emulator.model.ConsoleSystem
 import com.stormwiiu.emulator.model.CustomControlPos
+import com.stormwiiu.emulator.model.LeftControlMode
 import com.stormwiiu.emulator.model.OrientationControlsLayout
 import com.stormwiiu.emulator.model.OverlayLayoutPreset
 import com.stormwiiu.emulator.model.RightStickMapping
@@ -91,13 +92,14 @@ import com.stormwiiu.emulator.model.ScreenRectConfig
 import com.stormwiiu.emulator.ui.common.StormBackButtonBottomPadding
 import com.stormwiiu.emulator.ui.common.StormBottomBackBar
 import com.stormwiiu.emulator.ui.common.StormDsDialogScaffold
+import com.stormwiiu.emulator.ui.common.StormPlatformDropdown
 import com.stormwiiu.emulator.ui.common.UnifiedBackButton
 import com.stormwiiu.emulator.ui.common.WatermelonSwitch
 import com.stormwiiu.emulator.ui.common.stormBottomSystemBarPadding
 import com.stormwiiu.emulator.ui.common.stormHorizontalSafePadding
 import com.stormwiiu.emulator.ui.common.stormTopSystemBarPadding
 import com.stormwiiu.emulator.ui.emulator.skin.ConsoleSkinOverlayView
-import com.stormwiiu.emulator.ui.emulator.skin.GbcaSkinId
+import com.stormwiiu.emulator.ui.emulator.skin.WiiUSkinId
 import com.stormwiiu.emulator.ui.emulator.skin.computeGameViewportRect
 import com.stormwiiu.emulator.ui.theme.AppOrientationManager
 import com.stormwiiu.emulator.ui.theme.AppThemeManager
@@ -151,16 +153,25 @@ private fun snapFraction(v: Float, enabled: Boolean, min: Float, max: Float): Fl
 
 private enum class EditorElement {
     DPAD,
+    LEFT_STICK,
     RIGHT_STICK,
     AB_CLUSTER,
     BTN_A,
     BTN_B,
+    BTN_X,
+    BTN_Y,
     TURBO_A,
     TURBO_B,
     SELECT,
     START,
     SHOULDER_L,
     SHOULDER_R,
+    SHOULDER_ZL,
+    SHOULDER_ZR,
+    L3,
+    R3,
+    HOME,
+    TV_SWAP,
     REWIND,
     FAST_FORWARD,
     QUICK_SAVE,
@@ -177,7 +188,7 @@ private fun LayoutEditorScreen(
     val colors = watermelon
     var activeSystem by remember { mutableStateOf(initialSystem) }
     val initialSnapshots = remember {
-        ConsoleSystem.entries.associateWith { GbcaPrefs.getOverlayProfile(it) }
+        ConsoleSystem.entries.associateWith { WiiUPrefs.getOverlayProfile(it) }
     }
     var draftProfiles by remember { mutableStateOf(initialSnapshots) }
     val undoStack = remember { mutableStateListOf<Pair<ConsoleSystem, com.stormwiiu.emulator.model.SystemOverlayProfile>>() }
@@ -189,7 +200,7 @@ private fun LayoutEditorScreen(
     var livePressedLabel by remember { mutableStateOf<String?>(null) }
     var showExitConfirm by remember { mutableStateOf(false) }
 
-    val profile = draftProfiles[activeSystem] ?: GbcaPrefs.getOverlayProfile(activeSystem)
+    val profile = draftProfiles[activeSystem] ?: WiiUPrefs.getOverlayProfile(activeSystem)
     val hasUnsavedChanges = remember(draftProfiles, initialSnapshots) {
         ConsoleSystem.entries.any { draftProfiles[it] != initialSnapshots[it] }
     }
@@ -209,7 +220,7 @@ private fun LayoutEditorScreen(
         ConsoleSystem.entries.forEach { sys ->
             val draft = draftProfiles[sys]
             if (draft != null && draft != initialSnapshots[sys]) {
-                GbcaPrefs.saveOverlayProfile(sys, draft)
+                WiiUPrefs.saveOverlayProfile(sys, draft)
             }
         }
         onDone()
@@ -228,7 +239,7 @@ private fun LayoutEditorScreen(
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE ||
         configuration.screenWidthDp > configuration.screenHeightDp
-    val coreCfg = GbcaPrefs.coreConfigState.value
+    val coreCfg = WiiUPrefs.coreConfigState.value
     val currentScreenCfg = if (isLandscape) profile.landscapeScreen else profile.portraitScreen
     val currentControls = if (isLandscape) profile.landscapeControls else profile.portraitControls
 
@@ -275,9 +286,14 @@ private fun LayoutEditorScreen(
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        UnifiedBackButton(onClick = ::requestExit)
+                        StormPlatformDropdown(
+                            selectedSystem = activeSystem,
+                            onSelectSystem = { activeSystem = it },
+                            compact = true,
+                            modifier = Modifier.width(210.dp),
+                        )
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(5.dp),
                             verticalAlignment = Alignment.CenterVertically,
@@ -285,19 +301,6 @@ private fun LayoutEditorScreen(
                                 .weight(1f)
                                 .horizontalScroll(rememberScrollState()),
                         ) {
-                            ConsoleSystem.entries.forEach { sys ->
-                                val sel = sys == activeSystem
-                                Box(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .background(if (sel) colors.green else colors.surface2)
-                                        .clickable { activeSystem = sys }
-                                        .padding(horizontal = 8.dp, vertical = 5.dp),
-                                ) {
-                                    Text(sys.label, color = if (sel) Color(0xFF05060A) else colors.text, fontWeight = FontWeight.Bold, fontSize = 11.sp, maxLines = 1)
-                                }
-                            }
-                            Spacer(Modifier.width(4.dp))
                             LayoutEditorActionChips(
                                 panelExpanded = panelExpanded,
                                 onTogglePanel = { panelExpanded = !panelExpanded },
@@ -317,7 +320,7 @@ private fun LayoutEditorScreen(
                                     livePressedLabel = null
                                 },
                                 onReset = {
-                                    val def = GbcaPrefs.defaultOverlayFor(activeSystem)
+                                    val def = WiiUPrefs.defaultOverlayFor(activeSystem)
                                     setDraftProfile(def, recordUndo = true)
                                 },
                                 onDone = { saveAllAndExit() },
@@ -325,26 +328,12 @@ private fun LayoutEditorScreen(
                         }
                     }
                 } else {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(5.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                    ) {
-                        ConsoleSystem.entries.forEach { sys ->
-                            val sel = sys == activeSystem
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(if (sel) colors.green else colors.surface2)
-                                    .clickable { activeSystem = sys }
-                                    .padding(horizontal = 8.dp, vertical = 5.dp),
-                            ) {
-                                Text(sys.label, color = if (sel) Color(0xFF05060A) else colors.text, fontWeight = FontWeight.Bold, fontSize = 11.sp, maxLines = 1)
-                            }
-                        }
-                    }
+                    StormPlatformDropdown(
+                        selectedSystem = activeSystem,
+                        onSelectSystem = { activeSystem = it },
+                        compact = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(5.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -371,7 +360,7 @@ private fun LayoutEditorScreen(
                                 livePressedLabel = null
                             },
                             onReset = {
-                                val def = GbcaPrefs.defaultOverlayFor(activeSystem)
+                                val def = WiiUPrefs.defaultOverlayFor(activeSystem)
                                 setDraftProfile(def, recordUndo = true)
                             },
                             onDone = { saveAllAndExit() },
@@ -402,16 +391,25 @@ private fun LayoutEditorScreen(
             val selEl = selectedElement!!
             val selPos: CustomControlPos? = when (selEl) {
                 EditorElement.DPAD -> currentControls.dpadPos
+                EditorElement.LEFT_STICK -> currentControls.leftStickPos
                 EditorElement.RIGHT_STICK -> currentControls.rightStickPos
                 EditorElement.AB_CLUSTER -> currentControls.abPos
                 EditorElement.BTN_A -> currentControls.btnAPos
                 EditorElement.BTN_B -> currentControls.btnBPos
+                EditorElement.BTN_X -> currentControls.btnXPos
+                EditorElement.BTN_Y -> currentControls.btnYPos
                 EditorElement.TURBO_A -> currentControls.turboAPos
                 EditorElement.TURBO_B -> currentControls.turboBPos
                 EditorElement.SELECT -> currentControls.selectPos
                 EditorElement.START -> currentControls.startPos
                 EditorElement.SHOULDER_L -> currentControls.lPos
                 EditorElement.SHOULDER_R -> currentControls.rPos
+                EditorElement.SHOULDER_ZL -> currentControls.zlPos
+                EditorElement.SHOULDER_ZR -> currentControls.zrPos
+                EditorElement.L3 -> currentControls.l3Pos
+                EditorElement.R3 -> currentControls.r3Pos
+                EditorElement.HOME -> currentControls.homeBtnPos
+                EditorElement.TV_SWAP -> currentControls.tvBtnPos
                 EditorElement.REWIND -> currentControls.rewindBtnPos
                 EditorElement.FAST_FORWARD -> currentControls.fastForwardBtnPos
                 EditorElement.QUICK_SAVE -> currentControls.quickSaveBtnPos
@@ -420,17 +418,26 @@ private fun LayoutEditorScreen(
                 EditorElement.MENU -> currentControls.menuBtnPos
             }
             val selLabel = when (selEl) {
-                EditorElement.DPAD -> stringResource(if (profile.useAnalogStick) R.string.layout_stick else R.string.layout_dpad)
+                EditorElement.DPAD -> stringResource(R.string.layout_dpad)
+                EditorElement.LEFT_STICK -> stringResource(R.string.layout_stick)
                 EditorElement.RIGHT_STICK -> stringResource(R.string.layout_rstick)
-                EditorElement.AB_CLUSTER -> "B / A"
+                EditorElement.AB_CLUSTER -> "A / B / X / Y"
                 EditorElement.BTN_A -> "A"
                 EditorElement.BTN_B -> "B"
+                EditorElement.BTN_X -> "X"
+                EditorElement.BTN_Y -> "Y"
                 EditorElement.TURBO_A -> "TA"
                 EditorElement.TURBO_B -> "TB"
-                EditorElement.SELECT -> "SELECT"
-                EditorElement.START -> "START"
-                EditorElement.SHOULDER_L -> "ACT 1"
-                EditorElement.SHOULDER_R -> "ACT 2"
+                EditorElement.SELECT -> "-"
+                EditorElement.START -> "+"
+                EditorElement.SHOULDER_L -> "L"
+                EditorElement.SHOULDER_R -> "R"
+                EditorElement.SHOULDER_ZL -> "ZL"
+                EditorElement.SHOULDER_ZR -> "ZR"
+                EditorElement.L3 -> "L3"
+                EditorElement.R3 -> "R3"
+                EditorElement.HOME -> "HOME"
+                EditorElement.TV_SWAP -> "TV"
                 EditorElement.REWIND -> stringResource(R.string.qbtn_rewind)
                 EditorElement.FAST_FORWARD -> stringResource(R.string.qbtn_ff)
                 EditorElement.QUICK_SAVE -> stringResource(R.string.qbtn_qsave)
@@ -470,16 +477,25 @@ private fun LayoutEditorScreen(
                             updateControls(recordUndo = false) { ctrl ->
                                 when (selEl) {
                                     EditorElement.DPAD -> ctrl.copy(dpadPos = ctrl.dpadPos.copy(scale = clamped))
+                                    EditorElement.LEFT_STICK -> ctrl.copy(leftStickPos = ctrl.leftStickPos.copy(scale = clamped))
                                     EditorElement.RIGHT_STICK -> ctrl.copy(rightStickPos = ctrl.rightStickPos.copy(scale = clamped))
                                     EditorElement.AB_CLUSTER -> ctrl.copy(abPos = ctrl.abPos.copy(scale = clamped))
                                     EditorElement.BTN_A -> ctrl.copy(btnAPos = ctrl.btnAPos.copy(scale = clamped))
                                     EditorElement.BTN_B -> ctrl.copy(btnBPos = ctrl.btnBPos.copy(scale = clamped))
+                                    EditorElement.BTN_X -> ctrl.copy(btnXPos = ctrl.btnXPos.copy(scale = clamped))
+                                    EditorElement.BTN_Y -> ctrl.copy(btnYPos = ctrl.btnYPos.copy(scale = clamped))
                                     EditorElement.TURBO_A -> ctrl.copy(turboAPos = ctrl.turboAPos.copy(scale = clamped))
                                     EditorElement.TURBO_B -> ctrl.copy(turboBPos = ctrl.turboBPos.copy(scale = clamped))
                                     EditorElement.SELECT -> ctrl.copy(selectPos = ctrl.selectPos.copy(scale = clamped))
                                     EditorElement.START -> ctrl.copy(startPos = ctrl.startPos.copy(scale = clamped))
                                     EditorElement.SHOULDER_L -> ctrl.copy(lPos = ctrl.lPos.copy(scale = clamped))
                                     EditorElement.SHOULDER_R -> ctrl.copy(rPos = ctrl.rPos.copy(scale = clamped))
+                                    EditorElement.SHOULDER_ZL -> ctrl.copy(zlPos = ctrl.zlPos.copy(scale = clamped))
+                                    EditorElement.SHOULDER_ZR -> ctrl.copy(zrPos = ctrl.zrPos.copy(scale = clamped))
+                                    EditorElement.L3 -> ctrl.copy(l3Pos = ctrl.l3Pos.copy(scale = clamped))
+                                    EditorElement.R3 -> ctrl.copy(r3Pos = ctrl.r3Pos.copy(scale = clamped))
+                                    EditorElement.HOME -> ctrl.copy(homeBtnPos = ctrl.homeBtnPos.copy(scale = clamped))
+                                    EditorElement.TV_SWAP -> ctrl.copy(tvBtnPos = ctrl.tvBtnPos.copy(scale = clamped))
                                     EditorElement.REWIND -> ctrl.copy(rewindBtnPos = ctrl.rewindBtnPos.copy(scale = clamped))
                                     EditorElement.FAST_FORWARD -> ctrl.copy(fastForwardBtnPos = ctrl.fastForwardBtnPos.copy(scale = clamped))
                                     EditorElement.QUICK_SAVE -> ctrl.copy(quickSaveBtnPos = ctrl.quickSaveBtnPos.copy(scale = clamped))
@@ -501,11 +517,16 @@ private fun LayoutEditorScreen(
                             .clickable {
                                 val next = when (selEl) {
                                     EditorElement.DPAD -> profile.copy(showDpad = false)
+                                    EditorElement.LEFT_STICK -> profile.copy(showLeftStick = false)
                                     EditorElement.RIGHT_STICK -> profile.copy(showRightStick = false)
                                     EditorElement.AB_CLUSTER, EditorElement.BTN_A, EditorElement.BTN_B -> profile.copy(showABButtons = false)
+                                    EditorElement.BTN_X, EditorElement.BTN_Y -> profile.copy(showXYButtons = false)
                                     EditorElement.TURBO_A, EditorElement.TURBO_B -> profile.copy(showTurboButtons = false)
                                     EditorElement.SELECT, EditorElement.START -> profile.copy(showStartSelect = false)
                                     EditorElement.SHOULDER_L, EditorElement.SHOULDER_R -> profile.copy(showShoulders = false)
+                                    EditorElement.SHOULDER_ZL, EditorElement.SHOULDER_ZR -> profile.copy(showZTriggers = false)
+                                    EditorElement.L3, EditorElement.R3 -> profile.copy(showStickClicks = false)
+                                    EditorElement.HOME, EditorElement.TV_SWAP -> profile.copy(showHomeTvButtons = false)
                                     EditorElement.REWIND -> profile.copy(showRewindBtn = false)
                                     EditorElement.FAST_FORWARD -> profile.copy(showFastForwardBtn = false)
                                     EditorElement.QUICK_SAVE -> profile.copy(showQuickSaveBtn = false)
@@ -548,12 +569,12 @@ private fun LayoutEditorScreen(
             val h = constraints.maxHeight.toFloat().coerceAtLeast(1f)
             val density = LocalDensity.current
 
-            val nativeW = 256
-            val nativeH = 240
+            val nativeW = 1280
+            val nativeH = 720
             val activeSkin = if (coreCfg.consoleSkinEnabled) {
-                GbcaSkinId.fromKey(GbcaPrefs.getSkinKey(activeSystem), activeSystem)
+                WiiUSkinId.fromKey(WiiUPrefs.getSkinKey(activeSystem), activeSystem)
             } else {
-                GbcaSkinId.NONE
+                WiiUSkinId.NONE
             }
             val viewportRect = computeGameViewportRect(
                 containerW = w.roundToInt(),
@@ -570,11 +591,11 @@ private fun LayoutEditorScreen(
                     currentScreenCfg.screenPreset == 2 ||
                     (currentScreenCfg.useCustom && currentScreenCfg.widthFraction >= 0.96f && currentScreenCfg.heightFraction >= 0.88f)
                 )
-            if (!hideSkinNow && activeSkin != GbcaSkinId.NONE) {
+            if (!hideSkinNow && activeSkin != WiiUSkinId.NONE) {
                 ConsoleSkinOverlayView(
                     skinId = activeSkin,
                     screenRect = viewportRect,
-                    dimmingPercent = GbcaPrefs.getSkinDimming(activeSystem),
+                    dimmingPercent = WiiUPrefs.getSkinDimming(activeSystem),
                     modifier = Modifier.fillMaxSize(),
                 )
             } else if (!hideSkinNow &&
@@ -750,7 +771,7 @@ private fun LayoutEditorScreen(
 
         // Draggable & Resizable Main Virtual Controls (per-orientation!)
         if (profile.showDpad) {
-            val dpadLabel = stringResource(if (profile.useAnalogStick) R.string.layout_stick else R.string.layout_dpad)
+            val dpadLabel = stringResource(R.string.layout_dpad)
             DraggableNode(
                 label = dpadLabel,
                 pos = currentControls.dpadPos,
@@ -766,6 +787,26 @@ private fun LayoutEditorScreen(
                 onLivePressChange = { pressed -> livePressedLabel = if (pressed) dpadLabel else if (livePressedLabel == dpadLabel) null else livePressedLabel },
                 onDragStart = { selectedElement = EditorElement.DPAD; pushUndoSnapshot() },
                 onMove = { next -> updateControls(false) { it.copy(dpadPos = next) } },
+            )
+        }
+
+        if (profile.showLeftStick) {
+            val lStickLabel = stringResource(R.string.layout_stick)
+            DraggableNode(
+                label = lStickLabel,
+                pos = currentControls.leftStickPos,
+                containerW = w,
+                containerH = h,
+                sizeDp = 88,
+                accent = Color(0xFF009AC7),
+                snapToGrid = snapToGrid,
+                liveTestMode = liveTestMode,
+                isSelected = selectedElement == EditorElement.LEFT_STICK,
+                isLivePressed = livePressedLabel == lStickLabel,
+                onSelect = { selectedElement = EditorElement.LEFT_STICK },
+                onLivePressChange = { pressed -> livePressedLabel = if (pressed) lStickLabel else if (livePressedLabel == lStickLabel) null else livePressedLabel },
+                onDragStart = { selectedElement = EditorElement.LEFT_STICK; pushUndoSnapshot() },
+                onMove = { next -> updateControls(false) { it.copy(leftStickPos = next) } },
             )
         }
 
@@ -796,7 +837,7 @@ private fun LayoutEditorScreen(
                     pos = currentControls.btnAPos,
                     containerW = w,
                     containerH = h,
-                    sizeDp = 64,
+                    sizeDp = 56,
                     accent = colors.green,
                     snapToGrid = snapToGrid,
                     liveTestMode = liveTestMode,
@@ -812,7 +853,7 @@ private fun LayoutEditorScreen(
                     pos = currentControls.btnBPos,
                     containerW = w,
                     containerH = h,
-                    sizeDp = 64,
+                    sizeDp = 56,
                     accent = colors.red,
                     snapToGrid = snapToGrid,
                     liveTestMode = liveTestMode,
@@ -823,20 +864,54 @@ private fun LayoutEditorScreen(
                     onDragStart = { selectedElement = EditorElement.BTN_B; pushUndoSnapshot() },
                     onMove = { next -> updateControls(false) { it.copy(btnBPos = next) } },
                 )
+                if (profile.showXYButtons) {
+                    DraggableNode(
+                        label = "X",
+                        pos = currentControls.btnXPos,
+                        containerW = w,
+                        containerH = h,
+                        sizeDp = 56,
+                        accent = Color(0xFF38BDF8),
+                        snapToGrid = snapToGrid,
+                        liveTestMode = liveTestMode,
+                        isSelected = selectedElement == EditorElement.BTN_X,
+                        isLivePressed = livePressedLabel == "X",
+                        onSelect = { selectedElement = EditorElement.BTN_X },
+                        onLivePressChange = { pressed -> livePressedLabel = if (pressed) "X" else if (livePressedLabel == "X") null else livePressedLabel },
+                        onDragStart = { selectedElement = EditorElement.BTN_X; pushUndoSnapshot() },
+                        onMove = { next -> updateControls(false) { it.copy(btnXPos = next) } },
+                    )
+                    DraggableNode(
+                        label = "Y",
+                        pos = currentControls.btnYPos,
+                        containerW = w,
+                        containerH = h,
+                        sizeDp = 56,
+                        accent = Color(0xFFA855F7),
+                        snapToGrid = snapToGrid,
+                        liveTestMode = liveTestMode,
+                        isSelected = selectedElement == EditorElement.BTN_Y,
+                        isLivePressed = livePressedLabel == "Y",
+                        onSelect = { selectedElement = EditorElement.BTN_Y },
+                        onLivePressChange = { pressed -> livePressedLabel = if (pressed) "Y" else if (livePressedLabel == "Y") null else livePressedLabel },
+                        onDragStart = { selectedElement = EditorElement.BTN_Y; pushUndoSnapshot() },
+                        onMove = { next -> updateControls(false) { it.copy(btnYPos = next) } },
+                    )
+                }
             } else {
                 DraggableNode(
-                    label = "B / A",
+                    label = "ABXY",
                     pos = currentControls.abPos,
                     containerW = w,
                     containerH = h,
-                    sizeDp = 98,
+                    sizeDp = 104,
                     accent = colors.red,
                     snapToGrid = snapToGrid,
                     liveTestMode = liveTestMode,
                     isSelected = selectedElement == EditorElement.AB_CLUSTER,
-                    isLivePressed = livePressedLabel == "B / A",
+                    isLivePressed = livePressedLabel == "ABXY",
                     onSelect = { selectedElement = EditorElement.AB_CLUSTER },
-                    onLivePressChange = { pressed -> livePressedLabel = if (pressed) "B / A" else if (livePressedLabel == "B / A") null else livePressedLabel },
+                    onLivePressChange = { pressed -> livePressedLabel = if (pressed) "ABXY" else if (livePressedLabel == "ABXY") null else livePressedLabel },
                     onDragStart = { selectedElement = EditorElement.AB_CLUSTER; pushUndoSnapshot() },
                     onMove = { next -> updateControls(false) { it.copy(abPos = next) } },
                 )
@@ -946,6 +1021,108 @@ private fun LayoutEditorScreen(
                 onLivePressChange = { pressed -> livePressedLabel = if (pressed) "R" else if (livePressedLabel == "R") null else livePressedLabel },
                 onDragStart = { selectedElement = EditorElement.SHOULDER_R; pushUndoSnapshot() },
                 onMove = { next -> updateControls(false) { it.copy(rPos = next) } },
+            )
+            if (profile.showZTriggers) {
+                DraggableNode(
+                    label = "ZL",
+                    pos = currentControls.zlPos,
+                    containerW = w,
+                    containerH = h,
+                    sizeDp = 78,
+                    accent = Color(0xFF38BDF8),
+                    snapToGrid = snapToGrid,
+                    liveTestMode = liveTestMode,
+                    isSelected = selectedElement == EditorElement.SHOULDER_ZL,
+                    isLivePressed = livePressedLabel == "ZL",
+                    onSelect = { selectedElement = EditorElement.SHOULDER_ZL },
+                    onLivePressChange = { pressed -> livePressedLabel = if (pressed) "ZL" else if (livePressedLabel == "ZL") null else livePressedLabel },
+                    onDragStart = { selectedElement = EditorElement.SHOULDER_ZL; pushUndoSnapshot() },
+                    onMove = { next -> updateControls(false) { it.copy(zlPos = next) } },
+                )
+                DraggableNode(
+                    label = "ZR",
+                    pos = currentControls.zrPos,
+                    containerW = w,
+                    containerH = h,
+                    sizeDp = 78,
+                    accent = Color(0xFF38BDF8),
+                    snapToGrid = snapToGrid,
+                    liveTestMode = liveTestMode,
+                    isSelected = selectedElement == EditorElement.SHOULDER_ZR,
+                    isLivePressed = livePressedLabel == "ZR",
+                    onSelect = { selectedElement = EditorElement.SHOULDER_ZR },
+                    onLivePressChange = { pressed -> livePressedLabel = if (pressed) "ZR" else if (livePressedLabel == "ZR") null else livePressedLabel },
+                    onDragStart = { selectedElement = EditorElement.SHOULDER_ZR; pushUndoSnapshot() },
+                    onMove = { next -> updateControls(false) { it.copy(zrPos = next) } },
+                )
+            }
+        }
+        if (profile.showStickClicks) {
+            DraggableNode(
+                label = "L3",
+                pos = currentControls.l3Pos,
+                containerW = w,
+                containerH = h,
+                sizeDp = 46,
+                accent = Color(0xFF94A3B8),
+                snapToGrid = snapToGrid,
+                liveTestMode = liveTestMode,
+                isSelected = selectedElement == EditorElement.L3,
+                isLivePressed = livePressedLabel == "L3",
+                onSelect = { selectedElement = EditorElement.L3 },
+                onLivePressChange = { pressed -> livePressedLabel = if (pressed) "L3" else if (livePressedLabel == "L3") null else livePressedLabel },
+                onDragStart = { selectedElement = EditorElement.L3; pushUndoSnapshot() },
+                onMove = { next -> updateControls(false) { it.copy(l3Pos = next) } },
+            )
+            DraggableNode(
+                label = "R3",
+                pos = currentControls.r3Pos,
+                containerW = w,
+                containerH = h,
+                sizeDp = 46,
+                accent = Color(0xFF94A3B8),
+                snapToGrid = snapToGrid,
+                liveTestMode = liveTestMode,
+                isSelected = selectedElement == EditorElement.R3,
+                isLivePressed = livePressedLabel == "R3",
+                onSelect = { selectedElement = EditorElement.R3 },
+                onLivePressChange = { pressed -> livePressedLabel = if (pressed) "R3" else if (livePressedLabel == "R3") null else livePressedLabel },
+                onDragStart = { selectedElement = EditorElement.R3; pushUndoSnapshot() },
+                onMove = { next -> updateControls(false) { it.copy(r3Pos = next) } },
+            )
+        }
+        if (profile.showHomeTvButtons) {
+            DraggableNode(
+                label = "TV",
+                pos = currentControls.tvBtnPos,
+                containerW = w,
+                containerH = h,
+                sizeDp = 64,
+                accent = Color(0xFF009AC7),
+                snapToGrid = snapToGrid,
+                liveTestMode = liveTestMode,
+                isSelected = selectedElement == EditorElement.TV_SWAP,
+                isLivePressed = livePressedLabel == "TV",
+                onSelect = { selectedElement = EditorElement.TV_SWAP },
+                onLivePressChange = { pressed -> livePressedLabel = if (pressed) "TV" else if (livePressedLabel == "TV") null else livePressedLabel },
+                onDragStart = { selectedElement = EditorElement.TV_SWAP; pushUndoSnapshot() },
+                onMove = { next -> updateControls(false) { it.copy(tvBtnPos = next) } },
+            )
+            DraggableNode(
+                label = "HOME",
+                pos = currentControls.homeBtnPos,
+                containerW = w,
+                containerH = h,
+                sizeDp = 68,
+                accent = Color(0xFF009AC7),
+                snapToGrid = snapToGrid,
+                liveTestMode = liveTestMode,
+                isSelected = selectedElement == EditorElement.HOME,
+                isLivePressed = livePressedLabel == "HOME",
+                onSelect = { selectedElement = EditorElement.HOME },
+                onLivePressChange = { pressed -> livePressedLabel = if (pressed) "HOME" else if (livePressedLabel == "HOME") null else livePressedLabel },
+                onDragStart = { selectedElement = EditorElement.HOME; pushUndoSnapshot() },
+                onMove = { next -> updateControls(false) { it.copy(homeBtnPos = next) } },
             )
         }
 
@@ -1067,9 +1244,7 @@ private fun LayoutEditorScreen(
 
         } // End canvas BoxWithConstraints
 
-        if (!isLandscape) {
-            StormBottomBackBar(onBack = ::requestExit)
-        }
+        StormBottomBackBar(onBack = ::requestExit)
     } // End outer Column
 
     if (panelExpanded) {
@@ -1189,7 +1364,7 @@ private fun LayoutEditorScreen(
                     }
                     WatermelonSwitch(
                         checked = coreCfg.consoleSkinEnabled,
-                        onCheckedChange = { c -> GbcaPrefs.setConsoleSkinEnabled(c) },
+                        onCheckedChange = { c -> WiiUPrefs.setConsoleSkinEnabled(c) },
                     )
                 }
 
@@ -1353,12 +1528,45 @@ private fun LayoutEditorScreen(
                     WatermelonSwitch(checked = profile.showDpad, onCheckedChange = { c -> setDraftProfile(profile.copy(showDpad = c)) })
                 }
                 if (profile.showDpad) {
+                    Text(stringResource(R.string.overlay_left_control_mode_title), color = colors.text2, fontFamily = WatermelonMono, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
+                    val curLeftMode = profile.effectiveLeftControlMode
+                    val modeItems = listOf(
+                        LeftControlMode.DPAD to R.string.overlay_left_mode_dpad,
+                        LeftControlMode.STICK to R.string.overlay_left_mode_vstick,
+                        LeftControlMode.FLOATING_STICK to R.string.overlay_left_mode_fstick,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                        modeItems.forEach { (mMode, lblRes) ->
+                            val sel = curLeftMode == mMode
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(if (sel) colors.green else colors.surface2)
+                                    .border(1.dp, if (sel) colors.green else colors.line, RoundedCornerShape(8.dp))
+                                    .clickable {
+                                        setDraftProfile(profile.copy(leftControlMode = mMode.key, useAnalogStick = mMode != LeftControlMode.DPAD))
+                                    }
+                                    .padding(vertical = 7.dp, horizontal = 4.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    stringResource(lblRes),
+                                    color = if (sel) Color(0xFF05060A) else colors.text,
+                                    fontSize = 10.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                    }
                     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(stringResource(R.string.overlay_use_analog_stick), color = colors.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                            Text(stringResource(R.string.overlay_use_analog_stick_sub), color = colors.text2, fontSize = 10.sp)
+                            Text(stringResource(R.string.overlay_left_handed_mirror_title), color = colors.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            Text(stringResource(R.string.overlay_left_handed_mirror_sub), color = colors.text2, fontSize = 10.sp)
                         }
-                        WatermelonSwitch(checked = profile.useAnalogStick, onCheckedChange = { c -> setDraftProfile(profile.copy(useAnalogStick = c)) })
+                        WatermelonSwitch(checked = profile.leftHandedMirror, onCheckedChange = { c -> setDraftProfile(profile.copy(leftHandedMirror = c)) })
                     }
                     ScreenSliderRow(stringResource(R.string.layout_stick) + " / " + stringResource(R.string.layout_dpad), "${(currentControls.dpadPos.scale * 100f).roundToInt()}%", currentControls.dpadPos.scale, 0.60f..1.60f) { s ->
                         updateControls(recordUndo = false) { it.copy(dpadPos = it.dpadPos.copy(scale = s)) }
@@ -1449,6 +1657,26 @@ private fun LayoutEditorScreen(
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(stringResource(R.string.layout_elem_shoulders), color = colors.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                     WatermelonSwitch(checked = profile.showPlatformActions, onCheckedChange = { c -> setDraftProfile(profile.copy(showPlatformActions = c, showShoulders = c)) })
+                }
+
+                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(stringResource(R.string.overlay_z_triggers), color = colors.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                    WatermelonSwitch(checked = profile.showZTriggers, onCheckedChange = { c -> setDraftProfile(profile.copy(showZTriggers = c)) })
+                }
+
+                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(stringResource(R.string.overlay_xy_buttons), color = colors.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                    WatermelonSwitch(checked = profile.showXYButtons, onCheckedChange = { c -> setDraftProfile(profile.copy(showXYButtons = c)) })
+                }
+
+                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(stringResource(R.string.overlay_stick_clicks), color = colors.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                    WatermelonSwitch(checked = profile.showStickClicks, onCheckedChange = { c -> setDraftProfile(profile.copy(showStickClicks = c)) })
+                }
+
+                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(stringResource(R.string.overlay_home_tv), color = colors.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                    WatermelonSwitch(checked = profile.showHomeTvButtons, onCheckedChange = { c -> setDraftProfile(profile.copy(showHomeTvButtons = c)) })
                 }
 
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {

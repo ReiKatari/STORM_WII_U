@@ -47,26 +47,68 @@ object ShaderRepository {
     )
 
     private val BUILT_INS = listOf(
-        BuiltInDef("dot.slangp", R.string.shader_name_dot_glsl, R.string.shader_desc_dot_glsl),
-        BuiltInDef("lcd-grid-v2.slangp", R.string.shader_name_lcd_grid_v2, R.string.shader_desc_lcd_grid_v2),
         BuiltInDef("zfast-lcd.slangp", R.string.shader_name_zfast_lcd, R.string.shader_desc_zfast_lcd),
         BuiltInDef("lcd-gba-grid.slangp", R.string.shader_name_lcd_gba, R.string.shader_desc_lcd_gba),
         BuiltInDef("lcd-dmg-olive.slangp", R.string.shader_name_lcd_dmg, R.string.shader_desc_lcd_dmg),
-        BuiltInDef("lcd3x-sharp.slangp", R.string.shader_name_lcd3x, R.string.shader_desc_lcd3x),
         BuiltInDef("gba-color-ags101.slangp", R.string.shader_name_ags101, R.string.shader_desc_ags101),
         BuiltInDef("gbc-color-accurate.slangp", R.string.shader_name_gbc_color, R.string.shader_desc_gbc_color),
         BuiltInDef("pixellate.slangp", R.string.shader_name_pixellate, R.string.shader_desc_pixellate),
         BuiltInDef("sabr-v3.slangp", R.string.shader_name_sabr, R.string.shader_desc_sabr),
-        BuiltInDef("xbrz-smooth.slangp", R.string.shader_name_xbrz, R.string.shader_desc_xbrz),
-        BuiltInDef("sharp-bilinear.slangp", R.string.shader_name_sharp_bilinear, R.string.shader_desc_sharp_bilinear),
-        BuiltInDef("crt-geom.slangp", R.string.shader_name_crt_geom, R.string.shader_desc_crt_geom),
-        BuiltInDef("crt-lottes.slangp", R.string.shader_name_crt_lottes, R.string.shader_desc_crt_lottes),
-        BuiltInDef("crt-scanlines.slangp", R.string.shader_name_crt, R.string.shader_desc_crt),
         BuiltInDef("vibrant-hd.slangp", R.string.shader_name_vibrant, R.string.shader_desc_vibrant),
         BuiltInDef("grayscale-pocket.slangp", R.string.shader_name_pocket, R.string.shader_desc_pocket),
-        BuiltInDef("fsr1-easu-rcas.slangp", R.string.filter_fsr1, R.string.shader_desc_fsr1),
-        BuiltInDef("fsr3-temporal-rcas.slangp", R.string.filter_fsr3, R.string.shader_desc_fsr3),
     )
+
+    fun normalizeShaderPath(path: String?): String {
+        val raw = path?.trim().orEmpty()
+        if (raw.isEmpty()) return ""
+        return runCatching { File(raw).canonicalPath }
+            .getOrElse { File(raw).absolutePath }
+            .replace('\\', '/')
+            .trimEnd('/')
+    }
+
+    internal fun canonicalEffectAliasKey(id: String, path: String): String {
+        val fileStem = path.substringAfterLast('/').substringAfterLast('\\')
+            .substringBeforeLast('.')
+            .lowercase()
+            .replace("_", "-")
+        return when {
+            fileStem == "dot" || id.contains("dot", ignoreCase = true) -> "alias:dot-matrix"
+            fileStem.startsWith("lcd3x") -> "alias:lcd3x"
+            fileStem.startsWith("hq2x") || fileStem.startsWith("hq4x") -> "alias:hqx"
+            fileStem.startsWith("xbrz") -> "alias:xbrz"
+            fileStem.startsWith("crt-lottes") || fileStem == "fakelottes" -> "alias:crt-lottes"
+            fileStem.startsWith("crt-geom") -> "alias:crt-geom"
+            fileStem == "crt-scanlines" -> "alias:crt-scanlines"
+            fileStem == "fsr1-easu-rcas" -> "alias:fsr1"
+            fileStem == "fsr3-temporal-rcas" -> "alias:fsr3"
+            fileStem.isNotBlank() -> "stem:$fileStem"
+            else -> "id:${id.lowercase()}"
+        }
+    }
+
+    fun deduplicatePresets(presets: List<RetroArchShaderPreset>): List<RetroArchShaderPreset> {
+        val out = ArrayList<RetroArchShaderPreset>(presets.size)
+        val seenIds = HashSet<String>()
+        val seenPaths = HashSet<String>()
+        val seenAliases = HashSet<String>()
+        for (preset in presets) {
+            if (preset.path.isBlank()) {
+                if (seenIds.add(preset.id.lowercase())) out.add(preset)
+                continue
+            }
+            val normPath = normalizeShaderPath(preset.path).lowercase()
+            if (!seenPaths.add(normPath)) continue
+            val normId = preset.id.trim().lowercase()
+            if (normId.isNotEmpty() && !seenIds.add(normId)) continue
+            if (preset.isBuiltIn) {
+                val alias = canonicalEffectAliasKey(preset.id, normPath)
+                if (!seenAliases.add(alias)) continue
+            }
+            out.add(preset)
+        }
+        return out
+    }
 
     fun shadersDir(context: Context): File = File(context.filesDir, "shaders").apply { mkdirs() }
     fun customShadersDir(context: Context): File = File(shadersDir(context), "custom").apply { mkdirs() }
@@ -211,7 +253,7 @@ object ShaderRepository {
                     ),
                 )
             }
-        return result
+        return deduplicatePresets(result)
     }
 
     suspend fun importCustomShader(context: Context, uri: Uri, displayName: String?): RetroArchShaderPreset? =

@@ -96,7 +96,7 @@ public sealed class SgwCatalogGame
 }
 
 public sealed record SgwGameUpdateInfo(
-    GbcaRomRecord LocalRom,
+    WiiURomRecord LocalRom,
     SgwCatalogGame RemoteGame,
     SgwUpdateKind Kind,
     string LocalVersion,
@@ -105,7 +105,7 @@ public sealed record SgwGameUpdateInfo(
 );
 
 public sealed record SgwRomUpdateCandidate(
-    GbcaRomRecord LocalRom,
+    WiiURomRecord LocalRom,
     SgwCatalogGame RemoteGame,
     SgwUpdateKind Kind,
     string LocalVersion,
@@ -155,7 +155,7 @@ public sealed record SgwDownloadProgress(
 
 public sealed record SgwDownloadResult(
     bool Success,
-    GbcaRomRecord? NewRecord,
+    WiiURomRecord? NewRecord,
     string FinalFilePath,
     string? ErrorMessage = null,
     int? HttpStatusCode = null
@@ -189,7 +189,7 @@ public sealed class SgwCatalogService
     public const string PrimaryHost = "https://stormgamesworld.ru";
     public const string SgwHostname = "stormgamesworld.ru";
     public const string SgwFallbackIp = "87.255.6.63";
-    public const string UserAgentHeader = "STORM-WIIU/1.2.0 (Windows)";
+    public const string UserAgentHeader = "STORM-WIIU/1.3.2 (Windows)";
     public const int FallbackWiiUPlatformId = 0;
 
     private static readonly TimeSpan s_cacheTtl = TimeSpan.FromMinutes(15);
@@ -239,7 +239,7 @@ public sealed class SgwCatalogService
     private readonly HttpClient _dlHttp;
     private readonly SemaphoreSlim _fetchLock = new(1, 1);
     private readonly object _metaLock = new();
-    private readonly Lazy<GbcaRomLibrary> _boxartResolver = new(() => new GbcaRomLibrary());
+    private readonly Lazy<WiiURomLibrary> _boxartResolver = new(() => new WiiURomLibrary());
     private Dictionary<string, SgwInstalledMeta>? _installedCache;
 
     public string? LastCatalogError { get; private set; }
@@ -440,8 +440,8 @@ public sealed class SgwCatalogService
 
         var list = new List<(int Id, StormPlatform Platform, string Label)>();
         if (ids.WiiUId > 0) list.Add((ids.WiiUId, StormPlatform.WiiU, "Nintendo Wii U"));
-        if (ids.WiiUeShopId > 0) list.Add((ids.WiiUeShopId, StormPlatform.WiiUeShop, "Nintendo Wii U eShop"));
-        if (ids.WiiUHomebrewId > 0) list.Add((ids.WiiUHomebrewId, StormPlatform.WiiUHomebrew, "Nintendo Wii U Homebrew"));
+        if (ids.WiiUeShopId > 0) list.Add((ids.WiiUeShopId, StormPlatform.WiiUeShop, "Nintendo Wii U (Shop)"));
+        if (ids.WiiUHomebrewId > 0) list.Add((ids.WiiUHomebrewId, StormPlatform.WiiUHomebrew, "Nintendo Wii U (Homebrew)"));
         var targets = list.ToArray();
 
         var mainTasks = targets.Select(t => FetchGamesForPlatformAsync(host, t.Id, t.Platform, t.Label, ct)).ToArray();
@@ -647,7 +647,7 @@ public sealed class SgwCatalogService
                     wiiUId = id;
                 }
                 else if (name.Contains("Wii U", StringComparison.OrdinalIgnoreCase) &&
-                         name.Contains("eShop", StringComparison.OrdinalIgnoreCase))
+                         (name.Contains("Shop", StringComparison.OrdinalIgnoreCase) || name.Contains("eShop", StringComparison.OrdinalIgnoreCase)))
                 {
                     eshopId = id;
                 }
@@ -777,8 +777,8 @@ public sealed class SgwCatalogService
                 StormPlatform platform;
                 string platformName;
                 if (platId == ids.WiiUId) { platform = StormPlatform.WiiU; platformName = "Nintendo Wii U"; }
-                else if (platId == ids.WiiUeShopId) { platform = StormPlatform.WiiUeShop; platformName = "Nintendo Wii U eShop"; }
-                else if (platId == ids.WiiUHomebrewId) { platform = StormPlatform.WiiUHomebrew; platformName = "Nintendo Wii U Homebrew"; }
+                else if (platId == ids.WiiUeShopId) { platform = StormPlatform.WiiUeShop; platformName = "Nintendo Wii U (Shop)"; }
+                else if (platId == ids.WiiUHomebrewId) { platform = StormPlatform.WiiUHomebrew; platformName = "Nintendo Wii U (Homebrew)"; }
                 else continue;
 
                 var baseGame = ParseGameObject(item, host, platId, platform, platformName, isTranslationSource: true);
@@ -1312,7 +1312,7 @@ public sealed class SgwCatalogService
     }
 
     public IReadOnlyDictionary<string, SgwGameUpdateInfo> FindUpdatesForLibrary(
-        IReadOnlyList<GbcaRomRecord> library,
+        IReadOnlyList<WiiURomRecord> library,
         IReadOnlyList<SgwCatalogGame> catalog)
     {
         var result = new Dictionary<string, SgwGameUpdateInfo>(StringComparer.OrdinalIgnoreCase);
@@ -1438,13 +1438,13 @@ public sealed class SgwCatalogService
 
     public SgwEntryStatus EvaluateGameStatus(
         SgwCatalogGame game,
-        IReadOnlyList<GbcaRomRecord> library,
+        IReadOnlyList<WiiURomRecord> library,
         IReadOnlyDictionary<string, SgwGameUpdateInfo> updates)
         => EvaluateGameStatus(game, library, updates.Values.ToList());
 
     public SgwEntryStatus EvaluateGameStatus(
         SgwCatalogGame game,
-        IReadOnlyList<GbcaRomRecord> library,
+        IReadOnlyList<WiiURomRecord> library,
         IReadOnlyList<SgwRomUpdateCandidate> updates)
         => EvaluateGameStatus(
             game,
@@ -1453,7 +1453,7 @@ public sealed class SgwCatalogService
 
     public SgwEntryStatus EvaluateGameStatus(
         SgwCatalogGame game,
-        IReadOnlyList<GbcaRomRecord> library,
+        IReadOnlyList<WiiURomRecord> library,
         IReadOnlyList<SgwGameUpdateInfo> updates)
     {
         foreach (var upd in updates)
@@ -1524,7 +1524,7 @@ public sealed class SgwCatalogService
         return SgwEntryStatus.NotInstalled;
     }
 
-    public bool IsCatalogGameInstalled(SgwCatalogGame game, IReadOnlyList<GbcaRomRecord> library)
+    public bool IsCatalogGameInstalled(SgwCatalogGame game, IReadOnlyList<WiiURomRecord> library)
         => EvaluateGameStatus(game, library, Array.Empty<SgwGameUpdateInfo>()) == SgwEntryStatus.Installed;
 
     public bool IsInstalledAsTranslated(string filePath, string? md5 = null)
@@ -1543,7 +1543,7 @@ public sealed class SgwCatalogService
         return false;
     }
 
-    public static bool HasRussianTranslationMarker(GbcaRomRecord rom, SgwInstalledMeta? meta = null)
+    public static bool HasRussianTranslationMarker(WiiURomRecord rom, SgwInstalledMeta? meta = null)
     {
         if (meta is { IsTranslated: true } || meta is { IsStormTeam: true }) return true;
         if (string.Equals(rom.Region, "Russia", StringComparison.OrdinalIgnoreCase)) return true;
@@ -1563,7 +1563,7 @@ public sealed class SgwCatalogService
                s_cyrillicRegex.IsMatch(title);
     }
 
-    public static bool IsRomStormTeam(GbcaRomRecord rom, SgwInstalledMeta? meta = null)
+    public static bool IsRomStormTeam(WiiURomRecord rom, SgwInstalledMeta? meta = null)
     {
         if (meta != null)
         {
@@ -1580,7 +1580,7 @@ public sealed class SgwCatalogService
                title.Contains("STORM TEAM", StringComparison.OrdinalIgnoreCase);
     }
 
-    private static bool TranslatorsCompatible(GbcaRomRecord rom, SgwInstalledMeta? meta, bool localStormTeam, SgwCatalogGame game)
+    private static bool TranslatorsCompatible(WiiURomRecord rom, SgwInstalledMeta? meta, bool localStormTeam, SgwCatalogGame game)
     {
         bool gameIsTranslated = game.IsTranslationRelease || game.HasTranslation || game.IsRussianTranslation;
         if (!gameIsTranslated) return false;
@@ -1615,16 +1615,16 @@ public sealed class SgwCatalogService
 
     public async Task<SgwDownloadResult> DownloadOrUpdateRomAsync(
         SgwCatalogGame game,
-        GbcaAppSettings settings,
-        GbcaRomLibrary library,
-        GbcaRomRecord? replacingRom = null,
+        WiiUAppSettings settings,
+        WiiURomLibrary library,
+        WiiURomRecord? replacingRom = null,
         IProgress<SgwDownloadProgress>? progress = null,
         CancellationToken ct = default)
     {
         var candidates = BuildDownloadCandidates(game);
         if (candidates.Count == 0)
         {
-            return new SgwDownloadResult(false, null, string.Empty, GbcaLoc.T("SgwMissingDownloadUrl"));
+            return new SgwDownloadResult(false, null, string.Empty, WiiULoc.T("SgwMissingDownloadUrl"));
         }
 
         if ((game.IsTranslationRelease || game.HasTranslation) && game.TranslationReleaseId > 0)
@@ -1720,14 +1720,14 @@ public sealed class SgwCatalogService
             {
                 if (all404)
                 {
-                    return new SgwDownloadResult(false, null, string.Empty, GbcaLoc.T("CatalogHttp404Error"), 404);
+                    return new SgwDownloadResult(false, null, string.Empty, WiiULoc.T("CatalogHttp404Error"), 404);
                 }
-                return new SgwDownloadResult(false, null, string.Empty, lastError ?? GbcaLoc.T("CommonError"), lastStatus);
+                return new SgwDownloadResult(false, null, string.Empty, lastError ?? WiiULoc.T("CommonError"), lastStatus);
             }
 
             if (LooksLikeHtmlResponse(tempRawPath))
             {
-                return new SgwDownloadResult(false, null, string.Empty, GbcaLoc.T("SgwHtmlInsteadOfRom"));
+                return new SgwDownloadResult(false, null, string.Empty, WiiULoc.T("SgwHtmlInsteadOfRom"));
             }
 
             string targetDir = ResolveTargetDirectory(settings, replacingRom);
@@ -1744,10 +1744,10 @@ public sealed class SgwCatalogService
 
             if (IsZipArchiveMagic(tempRawPath))
             {
-                progress?.Report(new SgwDownloadProgress(1, 1, 0, GbcaLoc.T("SgwExtractingArchive")));
+                progress?.Report(new SgwDownloadProgress(1, 1, 0, WiiULoc.T("SgwExtractingArchive")));
                 if (!ExtractFirstRomEntrySafe(tempRawPath, stagedRomPath, targetDir, out string extractedEntryName))
                 {
-                    return new SgwDownloadResult(false, null, string.Empty, GbcaLoc.T("SgwArchiveNoValidRom"));
+                    return new SgwDownloadResult(false, null, string.Empty, WiiULoc.T("SgwArchiveNoValidRom"));
                 }
                 finalRomFileName = SanitizeFileName(extractedEntryName);
             }
@@ -1755,10 +1755,10 @@ public sealed class SgwCatalogService
                      baseFileName.EndsWith(".7z", StringComparison.OrdinalIgnoreCase) ||
                      baseFileName.EndsWith(".rar", StringComparison.OrdinalIgnoreCase))
             {
-                progress?.Report(new SgwDownloadProgress(1, 1, 0, GbcaLoc.T("SgwExtractingArchive")));
+                progress?.Report(new SgwDownloadProgress(1, 1, 0, WiiULoc.T("SgwExtractingArchive")));
                 if (!ExtractFirstRomFromExternalArchive(tempRawPath, stagedRomPath, targetDir, downloadsCacheDir, out string extractedEntryName))
                 {
-                    return new SgwDownloadResult(false, null, string.Empty, GbcaLoc.T("SgwArchiveNoValidRom"));
+                    return new SgwDownloadResult(false, null, string.Empty, WiiULoc.T("SgwArchiveNoValidRom"));
                 }
                 finalRomFileName = SanitizeFileName(extractedEntryName);
             }
@@ -1766,7 +1766,7 @@ public sealed class SgwCatalogService
             {
                 finalRomFileName = SanitizeFileName(baseFileName);
                 string ext = Path.GetExtension(finalRomFileName).ToLowerInvariant();
-                if (ext is not (".nes" or ".fds" or ".unif" or ".unf" or ".dendy"))
+                if (ext is not (".wud" or ".wux" or ".wua" or ".wuhb" or ".rpx" or ".elf"))
                 {
                     finalRomFileName = Path.GetFileNameWithoutExtension(finalRomFileName) + preferredExt;
                 }
@@ -1777,20 +1777,20 @@ public sealed class SgwCatalogService
                 LooksLikeHtmlResponse(stagedRomPath) ||
                 !library.VerifyRomPayload(stagedRomPath, finalRomFileName))
             {
-                return new SgwDownloadResult(false, null, string.Empty, GbcaLoc.T("SgwStagedVerifyFailed"));
+                return new SgwDownloadResult(false, null, string.Empty, WiiULoc.T("SgwStagedVerifyFailed"));
             }
 
             string targetPath = Path.GetFullPath(Path.Combine(targetDir, finalRomFileName));
             string fullTargetDir = Path.GetFullPath(targetDir).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
             if (!targetPath.StartsWith(fullTargetDir, StringComparison.OrdinalIgnoreCase))
             {
-                return new SgwDownloadResult(false, null, string.Empty, GbcaLoc.T("SgwUnsafeDestName"));
+                return new SgwDownloadResult(false, null, string.Empty, WiiULoc.T("SgwUnsafeDestName"));
             }
 
             // Migrate saves/states/cheats/covers/metadata BEFORE deleting old ROM
             if (replacingRom != null)
             {
-                progress?.Report(new SgwDownloadProgress(1, 1, 0, GbcaLoc.T("SgwMigratingSaves")));
+                progress?.Report(new SgwDownloadProgress(1, 1, 0, WiiULoc.T("SgwMigratingSaves")));
                 MigrateAllRomUserData(replacingRom, targetPath, settings);
 
                 if (!string.IsNullOrWhiteSpace(replacingRom.FilePath) && File.Exists(replacingRom.FilePath))
@@ -1810,16 +1810,16 @@ public sealed class SgwCatalogService
 
             if (!File.Exists(targetPath) || new FileInfo(targetPath).Length == 0)
             {
-                return new SgwDownloadResult(false, null, string.Empty, GbcaLoc.T("SgwFinalVerifyFailed"));
+                return new SgwDownloadResult(false, null, string.Empty, WiiULoc.T("SgwFinalVerifyFailed"));
             }
 
-            GbcaRomRecord? newRecord = replacingRom != null
+            WiiURomRecord? newRecord = replacingRom != null
                 ? library.ReplaceRomRecord(replacingRom.FilePath, targetPath)
                 : library.ImportSingleFile(targetPath);
 
             if (newRecord == null)
             {
-                return new SgwDownloadResult(false, null, targetPath, GbcaLoc.T("SgwInspectFailed"));
+                return new SgwDownloadResult(false, null, targetPath, WiiULoc.T("SgwInspectFailed"));
             }
 
             if (replacingRom != null)
@@ -1828,7 +1828,7 @@ public sealed class SgwCatalogService
             }
 
             RecordInstalledMeta(targetPath, newRecord, game, replacingRom?.FilePath);
-            GbcaSettingsStore.Save(settings);
+            WiiUSettingsStore.Save(settings);
 
             return new SgwDownloadResult(true, newRecord, targetPath, null, 200);
         }
@@ -1918,7 +1918,7 @@ public sealed class SgwCatalogService
         }
     }
 
-    public static string ResolveTargetDirectory(GbcaAppSettings settings, GbcaRomRecord? replacingRom = null)
+    public static string ResolveTargetDirectory(WiiUAppSettings settings, WiiURomRecord? replacingRom = null)
     {
         if (replacingRom != null && !string.IsNullOrWhiteSpace(replacingRom.FilePath))
         {
@@ -1988,7 +1988,7 @@ public sealed class SgwCatalogService
             mediaType.Contains("application/json", StringComparison.Ordinal))
         {
             if (File.Exists(destPath)) File.Delete(destPath);
-            return new StreamStepOutcome(false, statusCode, null, GbcaLoc.Format("SgwUnexpectedRespFmt", mediaType));
+            return new StreamStepOutcome(false, statusCode, null, WiiULoc.Format("SgwUnexpectedRespFmt", mediaType));
         }
 
         bool appendMode = statusCode == 206 && existingBytes > 0;
@@ -2019,7 +2019,7 @@ public sealed class SgwCatalogService
         long lastTicks = Environment.TickCount64;
         double emaSpeed = 0.0;
 
-        progress?.Report(new SgwDownloadProgress(totalRead, totalBytes, 0.0, GbcaLoc.T("SgwDownloadingShort")));
+        progress?.Report(new SgwDownloadProgress(totalRead, totalBytes, 0.0, WiiULoc.T("SgwDownloadingShort")));
 
         int read;
         while ((read = await inStream.ReadAsync(buffer, ct).ConfigureAwait(false)) > 0)
@@ -2038,7 +2038,7 @@ public sealed class SgwCatalogService
                     lastTicks = nowTicks;
                     lastSampleBytes = totalRead;
                 }
-                progress?.Report(new SgwDownloadProgress(totalRead, totalBytes, emaSpeed, GbcaLoc.T("SgwDownloadingShort")));
+                progress?.Report(new SgwDownloadProgress(totalRead, totalBytes, emaSpeed, WiiULoc.T("SgwDownloadingShort")));
             }
         }
 
@@ -2102,9 +2102,9 @@ public sealed class SgwCatalogService
     }
 
     private static void MigrateAllRomUserData(
-        GbcaRomRecord oldRom,
+        WiiURomRecord oldRom,
         string newRomPath,
-        GbcaAppSettings settings)
+        WiiUAppSettings settings)
     {
         StormWiiUPaths.EnsureDirectories();
 
@@ -2142,7 +2142,7 @@ public sealed class SgwCatalogService
         ReplacePathInList(settings.RecentRoms, oldRom.FilePath, newRomPath);
     }
 
-    private static void MigrateCoverIfNeeded(GbcaRomRecord oldRom, GbcaRomRecord newRecord, GbcaRomLibrary library)
+    private static void MigrateCoverIfNeeded(WiiURomRecord oldRom, WiiURomRecord newRecord, WiiURomLibrary library)
     {
         if (string.IsNullOrWhiteSpace(oldRom.CoverLocalPath) || !File.Exists(oldRom.CoverLocalPath)) return;
         string newCoverPath = library.GetExpectedCoverCachePath(newRecord);
@@ -2334,7 +2334,7 @@ public sealed class SgwCatalogService
                         .FirstOrDefault(f =>
                         {
                             string ext = Path.GetExtension(f).ToLowerInvariant();
-                            return ext is ".nes" or ".fds" or ".unif" or ".unf" or ".dendy" && new FileInfo(f).Length > 512;
+                            return ext is ".wud" or ".wux" or ".wua" or ".wuhb" or ".rpx" or ".elf" && new FileInfo(f).Length > 512;
                         });
                     if (!string.IsNullOrWhiteSpace(foundRom))
                     {
@@ -2365,7 +2365,7 @@ public sealed class SgwCatalogService
     private static bool ExtractFirstRomEntrySafe(string zipPath, string stagedOutputPath, string targetDir, out string entryFileName)
     {
         entryFileName = string.Empty;
-        const long maxRomBytes = 128L * 1024 * 1024;
+        const long maxRomBytes = 4L * 1024 * 1024 * 1024;
         string fullTargetDir = Path.GetFullPath(targetDir).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
 
         using var archive = ZipFile.OpenRead(zipPath);
@@ -2374,7 +2374,7 @@ public sealed class SgwCatalogService
         {
             if (string.IsNullOrWhiteSpace(entry.Name) || entry.Length <= 0 || entry.Length > maxRomBytes) continue;
             string ext = Path.GetExtension(entry.Name).ToLowerInvariant();
-            if (ext is ".nes" or ".fds" or ".unif" or ".unf" or ".dendy")
+            if (ext is ".wud" or ".wux" or ".wua" or ".wuhb" or ".rpx" or ".elf")
             {
                 match = entry;
                 break;
@@ -2411,7 +2411,7 @@ public sealed class SgwCatalogService
         return total > 0;
     }
 
-    private static SgwInstalledMeta? ResolveInstalledMeta(GbcaRomRecord rom, Dictionary<string, SgwInstalledMeta> metaMap)
+    private static SgwInstalledMeta? ResolveInstalledMeta(WiiURomRecord rom, Dictionary<string, SgwInstalledMeta> metaMap)
     {
         if (!string.IsNullOrWhiteSpace(rom.FilePath) && metaMap.TryGetValue(rom.FilePath, out var byPath))
         {
@@ -2482,7 +2482,7 @@ public sealed class SgwCatalogService
     }
 
     private static SgwCatalogGame? FindBestEditionMatch(
-        GbcaRomRecord rom,
+        WiiURomRecord rom,
         SgwInstalledMeta? meta,
         IReadOnlyList<string> localRegions,
         IReadOnlyList<SgwCatalogGame> candidates,
@@ -2551,7 +2551,7 @@ public sealed class SgwCatalogService
         return best;
     }
 
-    private static bool TitlesMatch(GbcaRomRecord rom, SgwCatalogGame game)
+    private static bool TitlesMatch(WiiURomRecord rom, SgwCatalogGame game)
     {
         string a = NormalizeTitle(rom.GetCleanTitleBeforeYear());
         string b = NormalizeTitle(rom.Title);
@@ -2562,7 +2562,7 @@ public sealed class SgwCatalogService
         return false;
     }
 
-    private static bool CodesAndTitleOverlap(GbcaRomRecord rom, SgwCatalogGame game)
+    private static bool CodesAndTitleOverlap(WiiURomRecord rom, SgwCatalogGame game)
     {
         string localCode = (rom.GameCode ?? string.Empty).Trim().ToUpperInvariant();
         if (localCode.Length < 4 || string.IsNullOrWhiteSpace(game.CodeName)) return false;
@@ -2583,7 +2583,7 @@ public sealed class SgwCatalogService
         return local != StormPlatform.None && remote != StormPlatform.None;
     }
 
-    private static bool IsExactRomHashMatch(GbcaRomRecord rom, SgwCatalogGame game)
+    private static bool IsExactRomHashMatch(WiiURomRecord rom, SgwCatalogGame game)
     {
         if (!string.IsNullOrWhiteSpace(rom.Md5) && !string.IsNullOrWhiteSpace(game.Md5) &&
             string.Equals(rom.Md5.Trim(), game.Md5.Trim(), StringComparison.OrdinalIgnoreCase))
@@ -2612,7 +2612,7 @@ public sealed class SgwCatalogService
         return combined.Contains("[RUS]") || combined.Contains("[M. RUS]") || combined.Contains("(RU)");
     }
 
-    private static List<string> ExtractLocalRegions(GbcaRomRecord rom, SgwInstalledMeta? meta)
+    private static List<string> ExtractLocalRegions(WiiURomRecord rom, SgwInstalledMeta? meta)
     {
         var regs = new List<string>();
         void Add(string r)
@@ -2771,7 +2771,7 @@ public sealed class SgwCatalogService
         return string.Empty;
     }
 
-    private static string ExtractLocalVersion(GbcaRomRecord rom, SgwInstalledMeta? meta)
+    private static string ExtractLocalVersion(WiiURomRecord rom, SgwInstalledMeta? meta)
     {
         if (meta != null)
         {
@@ -2893,7 +2893,7 @@ public sealed class SgwCatalogService
         return s;
     }
 
-    private static string NormalizeRegionTag(string? raw)
+    public static string NormalizeRegionTag(string? raw)
     {
         if (string.IsNullOrWhiteSpace(raw)) return string.Empty;
         string u = raw.Trim().ToUpperInvariant();
@@ -2902,6 +2902,8 @@ public sealed class SgwCatalogService
         if (u is "JAPAN" or "JP" or "JPN" or "J") return "JP";
         if (u is "AUSTRALIA" or "AU" or "AUS") return "AU";
         if (u is "WORLD" or "WW" or "WLD" or "W") return "WW";
+        if (u is "BRAZIL" or "BR" or "BRA") return "BR";
+        if (u is "KOREA" or "KR" or "KOR") return "KR";
         if (u is "RUSSIA" or "RU" or "RUS" or "R") return "RU";
         return u;
     }
@@ -2929,8 +2931,8 @@ public sealed class SgwCatalogService
     {
         if (bytes > 0)
         {
-            if (bytes >= 1024 * 1024) return GbcaLoc.Format("SizeMbFmt", bytes / (1024.0 * 1024.0));
-            return GbcaLoc.Format("SizeKbFmt", Math.Max(1.0, bytes / 1024.0));
+            if (bytes >= 1024 * 1024) return WiiULoc.Format("SizeMbFmt", bytes / (1024.0 * 1024.0));
+            return WiiULoc.Format("SizeKbFmt", Math.Max(1.0, bytes / 1024.0));
         }
         return string.IsNullOrWhiteSpace(fallback) ? "-" : fallback;
     }
@@ -2942,12 +2944,12 @@ public sealed class SgwCatalogService
         string norm = trimmed.ToUpperInvariant().Replace('-', '_').Replace(' ', '_');
         return norm switch
         {
-            "TEXT_AND_TEXTURES" => GbcaLoc.T("CatalogTransTypeTextAndTextures"),
-            "TEXT_ONLY" or "TEXT" => GbcaLoc.T("CatalogTransTypeTextOnly"),
-            "TEXT_AND_VOICE" => GbcaLoc.T("CatalogTransTypeTextAndVoice"),
-            "FULL" or "TEXT_TEXTURES_VOICE" => GbcaLoc.T("CatalogTransTypeFull"),
-            "VOICE" or "VOICE_ONLY" => GbcaLoc.T("CatalogTransTypeVoice"),
-            "SUBTITLES" => GbcaLoc.T("CatalogTransTypeSubtitles"),
+            "TEXT_AND_TEXTURES" => WiiULoc.T("CatalogTransTypeTextAndTextures"),
+            "TEXT_ONLY" or "TEXT" => WiiULoc.T("CatalogTransTypeTextOnly"),
+            "TEXT_AND_VOICE" => WiiULoc.T("CatalogTransTypeTextAndVoice"),
+            "FULL" or "TEXT_TEXTURES_VOICE" => WiiULoc.T("CatalogTransTypeFull"),
+            "VOICE" or "VOICE_ONLY" => WiiULoc.T("CatalogTransTypeVoice"),
+            "SUBTITLES" => WiiULoc.T("CatalogTransTypeSubtitles"),
             _ => CultureInfo.CurrentCulture.TextInfo.ToTitleCase(trimmed.Replace('_', ' ').ToLowerInvariant())
         };
     }
@@ -3023,7 +3025,7 @@ public sealed class SgwCatalogService
         }
     }
 
-    private void RecordInstalledMeta(string newFilePath, GbcaRomRecord newRecord, SgwCatalogGame game, string? oldFilePath)
+    private void RecordInstalledMeta(string newFilePath, WiiURomRecord newRecord, SgwCatalogGame game, string? oldFilePath)
     {
         lock (_metaLock)
         {

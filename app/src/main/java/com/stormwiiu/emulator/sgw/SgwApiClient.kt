@@ -25,7 +25,7 @@ import java.util.concurrent.atomic.AtomicReference
 
 object SgwApiClient {
     const val BASE_URL = "https://stormgamesworld.ru"
-    private const val USER_AGENT = "STORM-WIIU/1.0.1 (Android)"
+    private const val USER_AGENT = "STORM-WIIU/1.3.0 (Android)"
 
     private val REGION_TAG_REGEX = Regex("""\[(US|EU|JP|WW|AU|RU)\]""", RegexOption.IGNORE_CASE)
     private val COVER_BRACKET_GROUP_REGEX = Regex("""\[([^\]]+)\]""")
@@ -351,10 +351,20 @@ object SgwApiClient {
                     val id = obj.optInt("id", 0)
                     val name = obj.optCleanString("name")
                     if (id <= 0 || name.isBlank()) continue
-                    when (name) {
-                        "Nintendo Wii U" -> { resolvedPlatformIds[SgwPlatform.WII_U] = id; resolvedIdToPlatform[id] = SgwPlatform.WII_U }
-                        "Nintendo Wii U eShop" -> { resolvedPlatformIds[SgwPlatform.WII_U_ESHOP] = id; resolvedIdToPlatform[id] = SgwPlatform.WII_U_ESHOP }
-                        "Nintendo Wii U Homebrew" -> { resolvedPlatformIds[SgwPlatform.WII_U_HOMEBREW] = id; resolvedIdToPlatform[id] = SgwPlatform.WII_U_HOMEBREW }
+                    val lowName = name.lowercase(Locale.ROOT)
+                    when {
+                        lowName == "nintendo wii u" || lowName == "wii u" -> {
+                            resolvedPlatformIds[SgwPlatform.WII_U] = id
+                            resolvedIdToPlatform[id] = SgwPlatform.WII_U
+                        }
+                        "wii u" in lowName && ("shop" in lowName || "eshop" in lowName) -> {
+                            resolvedPlatformIds[SgwPlatform.WII_U_ESHOP] = id
+                            resolvedIdToPlatform[id] = SgwPlatform.WII_U_ESHOP
+                        }
+                        "wii u" in lowName && "homebrew" in lowName -> {
+                            resolvedPlatformIds[SgwPlatform.WII_U_HOMEBREW] = id
+                            resolvedIdToPlatform[id] = SgwPlatform.WII_U_HOMEBREW
+                        }
                     }
                 }
             }

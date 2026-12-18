@@ -54,7 +54,7 @@ public class AchievementsView : ScrollViewer
 
         var titleRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
         titleRow.Children.Add(new AuroraVectorIcon { Kind = AuroraIconKind.TrophyCrown, Size = 22, VerticalAlignment = VerticalAlignment.Center });
-        _titleBlock = new TextBlock { Text = GbcaLoc.T("RaCenterTitle"), FontSize = 15, FontWeight = FontWeight.Bold, TextWrapping = TextWrapping.Wrap };
+        _titleBlock = new TextBlock { Text = WiiULoc.T("RaCenterTitle"), FontSize = 15, FontWeight = FontWeight.Bold, TextWrapping = TextWrapping.Wrap };
         titleRow.Children.Add(_titleBlock);
         hStack.Children.Add(titleRow);
 
@@ -67,15 +67,15 @@ public class AchievementsView : ScrollViewer
         hStack.Children.Add(_hardcoreStatusText);
 
         var actionsRow = new WrapPanel { Orientation = Orientation.Horizontal };
-        actionsRow.Children.Add(CreateBtn(AuroraIconKind.SyncDevices, GbcaLoc.T("RaRefreshProfile"), async () =>
+        actionsRow.Children.Add(CreateBtn(AuroraIconKind.SyncDevices, WiiULoc.T("RaRefreshProfile"), async () =>
         {
             var ra = StormWiiUUiState.Instance.RetroAchievements;
             if (!ra.IsLoggedIn)
             {
-                _actionResultText.Text = GbcaLoc.T("RaUiSignInHint");
+                _actionResultText.Text = WiiULoc.T("RaUiSignInHint");
                 return;
             }
-            _actionResultText.Text = GbcaLoc.T("RaUiConnecting");
+            _actionResultText.Text = WiiULoc.T("RaUiConnecting");
             bool ok = await ra.RefreshProfileAsync();
             await Dispatcher.UIThread.InvokeAsync(() =>
             {
@@ -87,13 +87,13 @@ public class AchievementsView : ScrollViewer
                     s.RetroAchievementsRank = ra.Rank;
                     StormWiiUUiState.Instance.SaveSettings();
                 }
-                _actionResultText.Text = ok ? ra.LastStatusMessage : GbcaLoc.T("RaUiRefreshFailed");
+                _actionResultText.Text = ok ? ra.LastStatusMessage : WiiULoc.T("RaUiRefreshFailed");
                 RefreshData();
             });
         }));
-        actionsRow.Children.Add(CreateBtn(AuroraIconKind.CheckSuccess, GbcaLoc.T("RaTestConn"), async () =>
+        actionsRow.Children.Add(CreateBtn(AuroraIconKind.CheckSuccess, WiiULoc.T("RaTestConn"), async () =>
         {
-            _actionResultText.Text = GbcaLoc.T("RaUiTestingServer");
+            _actionResultText.Text = WiiULoc.T("RaUiTestingServer");
             var (ok, _, details) = await StormWiiUUiState.Instance.RetroAchievements.TestConnectionAsync();
             await Dispatcher.UIThread.InvokeAsync(() =>
             {
@@ -101,14 +101,14 @@ public class AchievementsView : ScrollViewer
                 RefreshData();
             });
         }));
-        actionsRow.Children.Add(CreateBtn(AuroraIconKind.TrophyCrown, GbcaLoc.T("RaSyncQueue"), async () =>
+        actionsRow.Children.Add(CreateBtn(AuroraIconKind.TrophyCrown, WiiULoc.T("RaSyncQueue"), async () =>
         {
-            _actionResultText.Text = GbcaLoc.T("RaUiSyncingQueue");
+            _actionResultText.Text = WiiULoc.T("RaUiSyncingQueue");
             int sent = await StormWiiUUiState.Instance.RetroAchievements.FlushOfflineQueueAsync();
             await Dispatcher.UIThread.InvokeAsync(() =>
-                _actionResultText.Text = GbcaLoc.Format("RaUiSyncedQueueFmt", sent, StormWiiUUiState.Instance.RetroAchievements.PendingOfflineCount));
+                _actionResultText.Text = WiiULoc.Format("RaUiSyncedQueueFmt", sent, StormWiiUUiState.Instance.RetroAchievements.PendingOfflineCount));
         }));
-        actionsRow.Children.Add(CreateBtn(AuroraIconKind.SettingsCore, GbcaLoc.T("RaAccountSettings"), () =>
+        actionsRow.Children.Add(CreateBtn(AuroraIconKind.SettingsCore, WiiULoc.T("RaAccountSettings"), () =>
         {
             StormWiiUUiState.Instance.RequestSettingsTab(6);
         }));
@@ -125,16 +125,16 @@ public class AchievementsView : ScrollViewer
 
         var listCard = new AuroraGlassCard { Padding = new Thickness(16), SpotlightEnabled = true };
         var listRoot = new StackPanel { Spacing = 10 };
-        _subHeaderText = new TextBlock { Text = GbcaLoc.T("RaUiLibraryGamesHeader"), FontSize = 11, FontWeight = FontWeight.Bold, TextWrapping = TextWrapping.Wrap };
+        _subHeaderText = new TextBlock { Text = WiiULoc.T("RaUiLibraryGamesHeader"), FontSize = 11, FontWeight = FontWeight.Bold, TextWrapping = TextWrapping.Wrap };
         listRoot.Children.Add(_subHeaderText);
 
-        _emptyGamesText = new TextBlock { Text = GbcaLoc.T("RaUiNoGames"), FontSize = 12, Foreground = StormThemeBrushes.SecondaryText, IsVisible = false };
+        _emptyGamesText = new TextBlock { Text = WiiULoc.T("RaUiNoGames"), FontSize = 12, Foreground = StormThemeBrushes.SecondaryText, IsVisible = false };
         listRoot.Children.Add(_emptyGamesText);
 
         _gamesItemsControl = new ItemsControl
         {
             ItemsPanel = new FuncTemplate<Panel?>(() => new VirtualizingStackPanel()),
-            ItemTemplate = new FuncDataTemplate<GbcaRomRecord>((rom, _) => BuildGameRow(rom), supportsRecycling: true)
+            ItemTemplate = new FuncDataTemplate<WiiURomRecord>((rom, _) => BuildGameRow(rom), supportsRecycling: true)
         };
         var gamesScroll = new ScrollViewer
         {
@@ -162,7 +162,7 @@ public class AchievementsView : ScrollViewer
             foreach (var lbl in _actionBtnLabels) lbl.Foreground = StormThemeBrushes.PrimaryText;
             RefreshData();
         });
-        GbcaLoc.LanguageChanged += _ => Dispatcher.UIThread.Post(() =>
+        WiiULoc.LanguageChanged += _ => Dispatcher.UIThread.Post(() =>
         {
             ApplyLocalization();
             _needsRefresh = true;
@@ -184,16 +184,16 @@ public class AchievementsView : ScrollViewer
 
     private void ApplyLocalization()
     {
-        _titleBlock.Text = GbcaLoc.T("RaCenterTitle");
-        _subHeaderText.Text = GbcaLoc.T("RaUiLibraryGamesHeader");
-        _emptyGamesText.Text = GbcaLoc.T("RaUiNoGames");
+        _titleBlock.Text = WiiULoc.T("RaCenterTitle");
+        _subHeaderText.Text = WiiULoc.T("RaUiLibraryGamesHeader");
+        _emptyGamesText.Text = WiiULoc.T("RaUiNoGames");
         for (int i = 0; i < _actionBtnLabels.Count && i < ActionBtnKeys.Length; i++)
         {
-            _actionBtnLabels[i].Text = GbcaLoc.T(ActionBtnKeys[i]);
+            _actionBtnLabels[i].Text = WiiULoc.T(ActionBtnKeys[i]);
         }
     }
 
-    private Border BuildGameRow(GbcaRomRecord rom)
+    private Border BuildGameRow(WiiURomRecord rom)
     {
         var row = new Border
         {
@@ -210,12 +210,12 @@ public class AchievementsView : ScrollViewer
 
         var info = new StackPanel { Spacing = 2, Margin = new Thickness(10, 0), VerticalAlignment = VerticalAlignment.Center };
         info.Children.Add(new TextBlock { Text = rom.GetDisplayTitle(), FontSize = 12.5, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.PrimaryText, TextWrapping = TextWrapping.Wrap });
-        string hashStr = string.IsNullOrWhiteSpace(rom.RaHash) ? GbcaLoc.T("RaUiPendingHash") : rom.RaHash;
+        string hashStr = string.IsNullOrWhiteSpace(rom.RaHash) ? WiiULoc.T("RaUiPendingHash") : rom.RaHash;
         info.Children.Add(new TextBlock { Text = $"CRC32: {rom.Crc32Hex} | RA Hash: {hashStr}", FontSize = 10.5, Foreground = StormThemeBrushes.SecondaryText, TextWrapping = TextWrapping.Wrap });
         g.Children.Add(info);
         Grid.SetColumn(info, 1);
 
-        var openLbl = new TextBlock { Text = GbcaLoc.T("RaUiInspectBtn"), FontSize = 11.5, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.Accent, VerticalAlignment = VerticalAlignment.Center };
+        var openLbl = new TextBlock { Text = WiiULoc.T("RaUiInspectBtn"), FontSize = 11.5, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.Accent, VerticalAlignment = VerticalAlignment.Center };
         g.Children.Add(openLbl);
         Grid.SetColumn(openLbl, 2);
 
@@ -252,14 +252,14 @@ public class AchievementsView : ScrollViewer
 
         var ra = StormWiiUUiState.Instance.RetroAchievements;
         _accountStatusText.Text = ra.IsLoggedIn
-            ? GbcaLoc.Format("RaUiConnectedFmt", ra.Username)
-            : GbcaLoc.T("RaUiNotConnected");
+            ? WiiULoc.Format("RaUiConnectedFmt", ra.Username)
+            : WiiULoc.T("RaUiNotConnected");
         _pointsSummaryText.Text = ra.IsLoggedIn
-            ? GbcaLoc.Format("RaUiPointsSummaryFmt", ra.Points, ra.SoftcorePoints, ra.Rank > 0 ? ra.Rank.ToString() : "-", ra.PendingOfflineCount)
-            : GbcaLoc.T("RaUiPointsZero");
+            ? WiiULoc.Format("RaUiPointsSummaryFmt", ra.Points, ra.SoftcorePoints, ra.Rank > 0 ? ra.Rank.ToString() : "-", ra.PendingOfflineCount)
+            : WiiULoc.T("RaUiPointsZero");
         _hardcoreStatusText.Text = ra.IsHardcoreMode
-            ? GbcaLoc.T("RaUiModeHardcoreLong")
-            : GbcaLoc.T("RaUiModeCasualLong");
+            ? WiiULoc.T("RaUiModeHardcoreLong")
+            : WiiULoc.T("RaUiModeCasualLong");
 
         RenderSessionDetails(ra.ActiveSession ?? _displayedSession);
 
@@ -272,16 +272,16 @@ public class AchievementsView : ScrollViewer
         _gamesItemsControl.ItemsSource = roms;
     }
 
-    private async Task LoadRomAchievementsAsync(GbcaRomRecord rom)
+    private async Task LoadRomAchievementsAsync(WiiURomRecord rom)
     {
         var ra = StormWiiUUiState.Instance.RetroAchievements;
         if (!ra.IsLoggedIn)
         {
-            _actionResultText.Text = GbcaLoc.T("RaUiSignInFirst");
+            _actionResultText.Text = WiiULoc.T("RaUiSignInFirst");
             return;
         }
 
-        _actionResultText.Text = GbcaLoc.Format("RaUiLoadingForGameFmt", rom.GetDisplayTitle());
+        _actionResultText.Text = WiiULoc.Format("RaUiLoadingForGameFmt", rom.GetDisplayTitle());
         if (string.IsNullOrWhiteSpace(rom.RaHash))
         {
             rom.RaHash = await Task.Run(() => ra.ComputeRomHash(rom.FilePath, rom.Platform));
@@ -293,12 +293,12 @@ public class AchievementsView : ScrollViewer
             if (session != null)
             {
                 _displayedSession = session;
-                _actionResultText.Text = GbcaLoc.Format("RaUiGameLoadedFmt", session.GameTitle, session.UnlockedCount, session.TotalCount, session.EarnedPoints, session.TotalPoints, session.Leaderboards.Count);
+                _actionResultText.Text = WiiULoc.Format("RaUiGameLoadedFmt", session.GameTitle, session.UnlockedCount, session.TotalCount, session.EarnedPoints, session.TotalPoints, session.Leaderboards.Count);
                 RenderSessionDetails(session);
             }
             else
             {
-                _actionResultText.Text = GbcaLoc.Format("RaUiNoSetHashFmt", rom.GetDisplayTitle(), rom.RaHash);
+                _actionResultText.Text = WiiULoc.Format("RaUiNoSetHashFmt", rom.GetDisplayTitle(), rom.RaHash);
             }
         });
     }
@@ -310,14 +310,14 @@ public class AchievementsView : ScrollViewer
         {
             _selectedGameStack.Children.Add(new TextBlock
             {
-                Text = GbcaLoc.T("RaUiSelectedHeader"),
+                Text = WiiULoc.T("RaUiSelectedHeader"),
                 FontSize = 11,
                 FontWeight = FontWeight.Bold,
                 Foreground = StormThemeBrushes.SecondaryText
             });
             _selectedGameStack.Children.Add(new TextBlock
             {
-                Text = GbcaLoc.T("RaUiSelectAnyHint"),
+                Text = WiiULoc.T("RaUiSelectAnyHint"),
                 FontSize = 12,
                 Foreground = StormThemeBrushes.SecondaryText,
                 TextWrapping = TextWrapping.Wrap
@@ -328,14 +328,14 @@ public class AchievementsView : ScrollViewer
         var topRow = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), ColumnSpacing = 10 };
         topRow.Children.Add(new TextBlock
         {
-            Text = $"{session.GameTitle}  |  {session.UnlockedCount}/{session.TotalCount} ({session.CompletionPercent}%)  |  {session.EarnedPoints}/{session.TotalPoints} {GbcaLoc.T("UnitPts")}",
+            Text = $"{session.GameTitle}  |  {session.UnlockedCount}/{session.TotalCount} ({session.CompletionPercent}%)  |  {session.EarnedPoints}/{session.TotalPoints} {WiiULoc.T("UnitPts")}",
             FontSize = 13,
             FontWeight = FontWeight.Bold,
             Foreground = StormThemeBrushes.Accent,
             TextWrapping = TextWrapping.Wrap,
             VerticalAlignment = VerticalAlignment.Center
         });
-        var webBtn = CreateBtn(AuroraIconKind.TrophyCrown, GbcaLoc.T("RaOpenWeb"), () =>
+        var webBtn = CreateBtn(AuroraIconKind.TrophyCrown, WiiULoc.T("RaOpenWeb"), () =>
         {
             try
             {
@@ -361,12 +361,12 @@ public class AchievementsView : ScrollViewer
             Margin = new Thickness(0, 2, 0, 2)
         };
         metricsGrid.Children.Add(CreateDualMetricCard(
-            GbcaLoc.T("RaMetricSoftcore"),
-            $"{softUnlocked}/{session.TotalCount} | {softPoints}/{session.TotalPoints} {GbcaLoc.T("UnitPts")}",
+            WiiULoc.T("RaMetricSoftcore"),
+            $"{softUnlocked}/{session.TotalCount} | {softPoints}/{session.TotalPoints} {WiiULoc.T("UnitPts")}",
             Color.Parse("#38BDF8")));
         var hardCard = CreateDualMetricCard(
-            GbcaLoc.T("RaMetricHardcore2x"),
-            $"{hardUnlocked}/{session.TotalCount} | {hardPoints2x}/{totalPoints2x} {GbcaLoc.T("UnitPts")}",
+            WiiULoc.T("RaMetricHardcore2x"),
+            $"{hardUnlocked}/{session.TotalCount} | {hardPoints2x}/{totalPoints2x} {WiiULoc.T("UnitPts")}",
             Color.Parse("#FBBF24"));
         Grid.SetColumn(hardCard, 1);
         metricsGrid.Children.Add(hardCard);
@@ -385,11 +385,11 @@ public class AchievementsView : ScrollViewer
         var filterWrap = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 2) };
         string[] tabs =
         [
-            $"{GbcaLoc.T("RaFilterAll")} ({session.TotalCount})",
-            $"{GbcaLoc.T("RaFilterUnlocked")} ({session.UnlockedCount})",
-            $"{GbcaLoc.T("RaFilterLocked")} ({session.TotalCount - session.UnlockedCount})",
-            $"{GbcaLoc.T("RaFilterMissable")} ({session.Achievements.Count(a => a.Type.Equals("missable", StringComparison.OrdinalIgnoreCase))})",
-            $"{GbcaLoc.T("RaFilterLeaderboards")} ({session.Leaderboards.Count})"
+            $"{WiiULoc.T("RaFilterAll")} ({session.TotalCount})",
+            $"{WiiULoc.T("RaFilterUnlocked")} ({session.UnlockedCount})",
+            $"{WiiULoc.T("RaFilterLocked")} ({session.TotalCount - session.UnlockedCount})",
+            $"{WiiULoc.T("RaFilterMissable")} ({session.Achievements.Count(a => a.Type.Equals("missable", StringComparison.OrdinalIgnoreCase))})",
+            $"{WiiULoc.T("RaFilterLeaderboards")} ({session.Leaderboards.Count})"
         ];
         for (int i = 0; i < tabs.Length; i++)
         {
@@ -419,7 +419,7 @@ public class AchievementsView : ScrollViewer
         {
             if (session.Leaderboards.Count == 0)
             {
-                _selectedGameStack.Children.Add(new TextBlock { Text = GbcaLoc.T("RaUiNoLeaderboards"), FontSize = 12, Foreground = StormThemeBrushes.SecondaryText });
+                _selectedGameStack.Children.Add(new TextBlock { Text = WiiULoc.T("RaUiNoLeaderboards"), FontSize = 12, Foreground = StormThemeBrushes.SecondaryText });
                 return;
             }
             foreach (var lb in session.Leaderboards.Take(40))
@@ -469,14 +469,14 @@ public class AchievementsView : ScrollViewer
             };
             var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), ColumnSpacing = 10 };
             var col = new StackPanel { Spacing = 2 };
-            string missTag = ach.Type.Equals("missable", StringComparison.OrdinalIgnoreCase) ? GbcaLoc.T("RaUiMissableTag") : "";
+            string missTag = ach.Type.Equals("missable", StringComparison.OrdinalIgnoreCase) ? WiiULoc.T("RaUiMissableTag") : "";
             col.Children.Add(new TextBlock { Text = ach.Title + missTag, FontSize = 12, FontWeight = FontWeight.Bold, Foreground = StormThemeBrushes.PrimaryText, TextWrapping = TextWrapping.Wrap });
             col.Children.Add(new TextBlock { Text = ach.Description, FontSize = 11, Foreground = StormThemeBrushes.SecondaryText, TextWrapping = TextWrapping.Wrap });
             g.Children.Add(col);
 
             var right = new StackPanel { Spacing = 2, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
-            right.Children.Add(new TextBlock { Text = $"{ach.Points} {GbcaLoc.T("UnitPts")}", FontSize = 11.5, FontWeight = FontWeight.Bold, Foreground = new SolidColorBrush(amber), HorizontalAlignment = HorizontalAlignment.Right });
-            right.Children.Add(new TextBlock { Text = ach.UnlockedHardcore ? GbcaLoc.T("RaBadgeHardcore") : (ach.Unlocked ? GbcaLoc.T("RaBadgeCasual") : GbcaLoc.T("RaBadgeLocked")), FontSize = 9.5, FontWeight = FontWeight.Bold, Foreground = new SolidColorBrush(accent), HorizontalAlignment = HorizontalAlignment.Right });
+            right.Children.Add(new TextBlock { Text = $"{ach.Points} {WiiULoc.T("UnitPts")}", FontSize = 11.5, FontWeight = FontWeight.Bold, Foreground = new SolidColorBrush(amber), HorizontalAlignment = HorizontalAlignment.Right });
+            right.Children.Add(new TextBlock { Text = ach.UnlockedHardcore ? WiiULoc.T("RaBadgeHardcore") : (ach.Unlocked ? WiiULoc.T("RaBadgeCasual") : WiiULoc.T("RaBadgeLocked")), FontSize = 9.5, FontWeight = FontWeight.Bold, Foreground = new SolidColorBrush(accent), HorizontalAlignment = HorizontalAlignment.Right });
             g.Children.Add(right);
             Grid.SetColumn(right, 1);
 

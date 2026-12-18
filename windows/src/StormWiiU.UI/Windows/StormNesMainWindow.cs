@@ -29,7 +29,7 @@ public class StormWiiUMainWindow : Window
     public StormWiiUMainWindow()
     {
         var cfg = StormWiiUUiState.Instance.Settings;
-        Title = $"STORM WII U {GbcaLoc.AppVersion}";
+        Title = $"STORM WII U {WiiULoc.AppVersion}";
         MinWidth = 760;
         MinHeight = 520;
         Width = Math.Clamp(cfg.WindowWidth > 0 ? cfg.WindowWidth : 1360, MinWidth, 3840);

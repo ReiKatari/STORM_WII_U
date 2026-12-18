@@ -24,7 +24,7 @@ public class CoverViewerModal : AuroraGlassCard
 {
     public event Action? CloseRequested;
 
-    public CoverViewerModal(GbcaRomRecord rom)
+    public CoverViewerModal(WiiURomRecord rom)
     {
         MaxWidth = 680;
         MaxHeight = 620;
@@ -99,7 +99,7 @@ public class CoverViewerModal : AuroraGlassCard
             : string.Empty;
         var statusLabel = new TextBlock
         {
-            Text = string.IsNullOrEmpty(statusKey) ? string.Empty : GbcaLoc.T(statusKey),
+            Text = string.IsNullOrEmpty(statusKey) ? string.Empty : WiiULoc.T(statusKey),
             FontSize = 12,
             Foreground = StormThemeBrushes.SecondaryText,
             HorizontalAlignment = HorizontalAlignment.Center,
@@ -125,7 +125,7 @@ public class CoverViewerModal : AuroraGlassCard
         var fetchBtn = new AuroraVolumetricButton { Height = 34, Padding = new Thickness(14, 0), Margin = new Thickness(0, 0, 10, 4) };
         var fetchLabel = new TextBlock
         {
-            Text = GbcaLoc.T(img.Source == null ? "CoverDownloadBtn" : "CoverRefreshBtn"),
+            Text = WiiULoc.T(img.Source == null ? "CoverDownloadBtn" : "CoverRefreshBtn"),
             FontSize = 12,
             FontWeight = FontWeight.SemiBold,
             Foreground = StormThemeBrushes.PrimaryText,
@@ -135,7 +135,7 @@ public class CoverViewerModal : AuroraGlassCard
         fetchBtn.Click += async (_, _) =>
         {
             statusKey = "CoverSearching";
-            statusLabel.Text = GbcaLoc.T(statusKey);
+            statusLabel.Text = WiiULoc.T(statusKey);
             statusLabel.IsVisible = true;
             string? path = await StormWiiUUiState.Instance.Library.EnsureCoverArtAsync(rom);
             await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() =>
@@ -145,15 +145,15 @@ public class CoverViewerModal : AuroraGlassCard
                 if (img.Source == null)
                 {
                     statusKey = "CoverNotFoundLibretro";
-                    statusLabel.Text = GbcaLoc.T(statusKey);
+                    statusLabel.Text = WiiULoc.T(statusKey);
                 }
-                fetchLabel.Text = GbcaLoc.T(img.Source == null ? "CoverDownloadBtn" : "CoverRefreshBtn");
+                fetchLabel.Text = WiiULoc.T(img.Source == null ? "CoverDownloadBtn" : "CoverRefreshBtn");
             });
         };
         footer.Children.Add(fetchBtn);
 
         var playBtn = new AuroraVolumetricButton { IsHero = true, Height = 34, Padding = new Thickness(16, 0), Margin = new Thickness(0, 0, 0, 4) };
-        var playLabel = new TextBlock { Text = GbcaLoc.T("HeroLaunchGame"), FontSize = 12, FontWeight = FontWeight.Bold, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center };
+        var playLabel = new TextBlock { Text = WiiULoc.T("HeroLaunchGame"), FontSize = 12, FontWeight = FontWeight.Bold, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center };
         playBtn.Content = playLabel;
         playBtn.Click += (_, _) =>
         {
@@ -167,11 +167,11 @@ public class CoverViewerModal : AuroraGlassCard
 
         Content = grid;
 
-        GbcaLoc.LanguageChanged += _ => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        WiiULoc.LanguageChanged += _ => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
         {
-            if (!string.IsNullOrEmpty(statusKey)) statusLabel.Text = GbcaLoc.T(statusKey);
-            fetchLabel.Text = GbcaLoc.T(img.Source == null ? "CoverDownloadBtn" : "CoverRefreshBtn");
-            playLabel.Text = GbcaLoc.T("HeroLaunchGame");
+            if (!string.IsNullOrEmpty(statusKey)) statusLabel.Text = WiiULoc.T(statusKey);
+            fetchLabel.Text = WiiULoc.T(img.Source == null ? "CoverDownloadBtn" : "CoverRefreshBtn");
+            playLabel.Text = WiiULoc.T("HeroLaunchGame");
         });
 
         StormThemeBrushes.BindTheme(this, () =>
@@ -195,9 +195,9 @@ public class CoverViewerModal : AuroraGlassCard
                     if (img.Source == null)
                     {
                         statusKey = "CoverNotFoundLibretro";
-                        statusLabel.Text = GbcaLoc.T(statusKey);
+                        statusLabel.Text = WiiULoc.T(statusKey);
                     }
-                    fetchLabel.Text = GbcaLoc.T(img.Source == null ? "CoverDownloadBtn" : "CoverRefreshBtn");
+                    fetchLabel.Text = WiiULoc.T(img.Source == null ? "CoverDownloadBtn" : "CoverRefreshBtn");
                 });
             });
         }

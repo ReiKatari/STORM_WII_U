@@ -39,7 +39,7 @@ public class StormWiiUMainView : Grid
     private readonly NavDockView _navDock;
     private readonly BentoWorkspaceView _bentoWorkspace;
     private readonly CatalogView _catalogView;
-    private readonly GbcaSkinAndOverlayViews _skinsView;
+    private readonly WiiUSkinAndOverlayViews _skinsView;
     private readonly AchievementsView _achievementsView;
     private readonly NetplayView _netplayView;
     private readonly PlayerStatsView _statsView;
@@ -92,7 +92,7 @@ public class StormWiiUMainView : Grid
         _centerGrid = new Grid();
         _bentoWorkspace = new BentoWorkspaceView();
         _catalogView = new CatalogView { IsVisible = false };
-        _skinsView = new GbcaSkinAndOverlayViews { IsVisible = false };
+        _skinsView = new WiiUSkinAndOverlayViews { IsVisible = false };
         _achievementsView = new AchievementsView { IsVisible = false };
         _netplayView = new NetplayView { IsVisible = false };
         _statsView = new PlayerStatsView { IsVisible = false };
@@ -159,7 +159,8 @@ public class StormWiiUMainView : Grid
         StormWiiUUiState.Instance.UpdateCheckRequested += manual => _ = CheckAndShowUpdateModalAsync(manual);
         StormWiiUUiState.Instance.RomModalRequested += ShowRomModal;
         StormWiiUUiState.Instance.CoverViewerRequested += ShowCoverViewer;
-        GbcaLoc.LanguageChanged += _ => Dispatcher.UIThread.Post(ApplyHeaderTextsAndTheme);
+        StormWiiUUiState.Instance.DeleteRomRequested += ShowDeleteConfirmModal;
+        WiiULoc.LanguageChanged += _ => Dispatcher.UIThread.Post(ApplyHeaderTextsAndTheme);
         StormThemeBrushes.BindTheme(this, ApplyHeaderTextsAndTheme);
 
         _ = ScanLibraryAndCheckGameUpdatesAsync();
@@ -194,12 +195,12 @@ public class StormWiiUMainView : Grid
         };
 
         var menuStrip = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Margin = new Thickness(14, 2, 14, 2) };
-        _fileMenuBtn = CreateMenuButton(GbcaLoc.T("MenuFile"), ShowFileMenu);
-        _emuMenuBtn = CreateMenuButton(GbcaLoc.T("MenuEmulation"), ShowEmulationMenu);
-        _toolsMenuBtn = CreateMenuButton(GbcaLoc.T("MenuTools"), ShowToolsMenu);
-        _skinsMenuBtn = CreateMenuButton(GbcaLoc.T("MenuSkins"), _ => StormWiiUUiState.Instance.SetNavSection(NavSectionKind.SkinsAndOverlays));
-        _configMenuBtn = CreateMenuButton(GbcaLoc.T("MenuSettings"), _ => StormWiiUUiState.Instance.SetNavSection(NavSectionKind.Settings));
-        _helpMenuBtn = CreateMenuButton(GbcaLoc.T("MenuHelp"), ShowHelpMenu);
+        _fileMenuBtn = CreateMenuButton(WiiULoc.T("MenuFile"), ShowFileMenu);
+        _emuMenuBtn = CreateMenuButton(WiiULoc.T("MenuEmulation"), ShowEmulationMenu);
+        _toolsMenuBtn = CreateMenuButton(WiiULoc.T("MenuTools"), ShowToolsMenu);
+        _skinsMenuBtn = CreateMenuButton(WiiULoc.T("MenuSkins"), _ => StormWiiUUiState.Instance.SetNavSection(NavSectionKind.SkinsAndOverlays));
+        _configMenuBtn = CreateMenuButton(WiiULoc.T("MenuSettings"), _ => StormWiiUUiState.Instance.SetNavSection(NavSectionKind.Settings));
+        _helpMenuBtn = CreateMenuButton(WiiULoc.T("MenuHelp"), ShowHelpMenu);
 
         menuStrip.Children.Add(_fileMenuBtn);
         menuStrip.Children.Add(_emuMenuBtn);
@@ -216,8 +217,8 @@ public class StormWiiUMainView : Grid
         };
         var brandStack = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
         _stormTitleText = new TextBlock { Text = "STORM", FontSize = 18, FontWeight = FontWeight.Black, Foreground = StormThemeBrushes.Accent, VerticalAlignment = VerticalAlignment.Center };
-        _gbcaTitleText = new TextBlock { Text = "NES", FontSize = 18, FontWeight = FontWeight.Black, Foreground = StormThemeBrushes.PrimaryText, VerticalAlignment = VerticalAlignment.Center };
-        _subTitleText = new TextBlock { Text = "- " + GbcaLoc.T("AppSubtitle"), FontSize = 12, Foreground = StormThemeBrushes.SecondaryText, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0, 0, 0) };
+        _gbcaTitleText = new TextBlock { Text = "WII U", FontSize = 18, FontWeight = FontWeight.Black, Foreground = StormThemeBrushes.PrimaryText, VerticalAlignment = VerticalAlignment.Center };
+        _subTitleText = new TextBlock { Text = "- " + WiiULoc.T("AppSubtitle"), FontSize = 12, Foreground = StormThemeBrushes.SecondaryText, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0, 0, 0) };
         brandStack.Children.Add(_stormTitleText);
         brandStack.Children.Add(_gbcaTitleText);
         brandStack.Children.Add(_subTitleText);
@@ -225,7 +226,7 @@ public class StormWiiUMainView : Grid
 
         _searchBox = new AuroraSearchBox
         {
-            PlaceholderText = GbcaLoc.T("SearchLibraryPlaceholder"),
+            PlaceholderText = WiiULoc.T("SearchLibraryPlaceholder"),
             HotkeyHint = "Ctrl+K",
             MinWidth = 200,
             MaxWidth = 320,
@@ -262,18 +263,18 @@ public class StormWiiUMainView : Grid
         if (_subTitleText != null)
         {
             _subTitleText.Foreground = StormThemeBrushes.SecondaryText;
-            _subTitleText.Text = "- " + GbcaLoc.T("AppSubtitle");
+            _subTitleText.Text = "- " + WiiULoc.T("AppSubtitle");
         }
         if (_searchBox != null)
         {
-            _searchBox.PlaceholderText = GbcaLoc.T("SearchLibraryPlaceholder");
+            _searchBox.PlaceholderText = WiiULoc.T("SearchLibraryPlaceholder");
         }
-        SetMenuText(_fileMenuBtn, GbcaLoc.T("MenuFile"));
-        SetMenuText(_emuMenuBtn, GbcaLoc.T("MenuEmulation"));
-        SetMenuText(_toolsMenuBtn, GbcaLoc.T("MenuTools"));
-        SetMenuText(_skinsMenuBtn, GbcaLoc.T("MenuSkins"));
-        SetMenuText(_configMenuBtn, GbcaLoc.T("MenuSettings"));
-        SetMenuText(_helpMenuBtn, GbcaLoc.T("MenuHelp"));
+        SetMenuText(_fileMenuBtn, WiiULoc.T("MenuFile"));
+        SetMenuText(_emuMenuBtn, WiiULoc.T("MenuEmulation"));
+        SetMenuText(_toolsMenuBtn, WiiULoc.T("MenuTools"));
+        SetMenuText(_skinsMenuBtn, WiiULoc.T("MenuSkins"));
+        SetMenuText(_configMenuBtn, WiiULoc.T("MenuSettings"));
+        SetMenuText(_helpMenuBtn, WiiULoc.T("MenuHelp"));
     }
 
     private static void SetMenuText(Button? btn, string text)
@@ -326,11 +327,11 @@ public class StormWiiUMainView : Grid
     private void ShowFileMenu(Button anchor)
     {
         var flyout = new MenuFlyout();
-        flyout.Items.Add(CreateMenuItem(GbcaLoc.T("MenuOpenRom"), () => _ = PickAndOpenRomAsync()));
-        flyout.Items.Add(CreateMenuItem(GbcaLoc.T("MenuScanFolder"), () => _ = PickAndScanFolderAsync()));
-        flyout.Items.Add(CreateMenuItem(GbcaLoc.T("MenuRescanLibrary"), () => _ = StormWiiUUiState.Instance.Library.ScanDirectoriesAsync(StormWiiUUiState.Instance.Settings.RomDirectories)));
+        flyout.Items.Add(CreateMenuItem(WiiULoc.T("MenuOpenRom"), () => _ = PickAndOpenRomAsync()));
+        flyout.Items.Add(CreateMenuItem(WiiULoc.T("MenuScanFolder"), () => _ = PickAndScanFolderAsync()));
+        flyout.Items.Add(CreateMenuItem(WiiULoc.T("MenuRescanLibrary"), () => _ = StormWiiUUiState.Instance.Library.ScanDirectoriesAsync(StormWiiUUiState.Instance.Settings.RomDirectories)));
         flyout.Items.Add(new Separator());
-        flyout.Items.Add(CreateMenuItem(GbcaLoc.T("MenuExit"), () => AuroraTrayManager.Instance.RequestExit()));
+        flyout.Items.Add(CreateMenuItem(WiiULoc.T("MenuExit"), () => AuroraTrayManager.Instance.RequestExit()));
         flyout.ShowAt(anchor, true);
     }
 
@@ -339,15 +340,15 @@ public class StormWiiUMainView : Grid
         bool active = StormWiiUUiState.Instance.IsEmulationActive;
         bool paused = StormWiiUUiState.Instance.IsPaused;
         var flyout = new MenuFlyout();
-        flyout.Items.Add(CreateMenuItem(active ? (paused ? GbcaLoc.T("MenuResume") : GbcaLoc.T("MenuPause")) : GbcaLoc.T("LaunchGame"), () =>
+        flyout.Items.Add(CreateMenuItem(active ? (paused ? WiiULoc.T("MenuResume") : WiiULoc.T("MenuPause")) : WiiULoc.T("LaunchGame"), () =>
         {
             if (active) StormWiiUUiState.Instance.TogglePause();
             else StormWiiUUiState.Instance.StartEmulation();
         }));
         flyout.Items.Add(new Separator());
-        flyout.Items.Add(CreateMenuItem(GbcaLoc.T("MenuReset"), () => StormWiiUUiState.Instance.Emulator.Reset(), active));
-        flyout.Items.Add(CreateMenuItem(GbcaLoc.T("MenuQuickSave"), () => StormWiiUUiState.Instance.Emulator.SaveState(0), active));
-        flyout.Items.Add(CreateMenuItem(GbcaLoc.T("MenuQuickLoad"), () =>
+        flyout.Items.Add(CreateMenuItem(WiiULoc.T("MenuReset"), () => StormWiiUUiState.Instance.Emulator.Reset(), active));
+        flyout.Items.Add(CreateMenuItem(WiiULoc.T("MenuQuickSave"), () => StormWiiUUiState.Instance.Emulator.SaveState(0), active));
+        flyout.Items.Add(CreateMenuItem(WiiULoc.T("MenuQuickLoad"), () =>
         {
             if (StormWiiUUiState.Instance.RetroAchievements.IsFeatureAllowedInCurrentMode("loadstate"))
             {
@@ -360,20 +361,20 @@ public class StormWiiUMainView : Grid
     private void ShowToolsMenu(Button anchor)
     {
         var flyout = new MenuFlyout();
-        flyout.Items.Add(CreateMenuItem(GbcaLoc.T("NavAchievements"), () => StormWiiUUiState.Instance.SetNavSection(NavSectionKind.Achievements)));
-        flyout.Items.Add(CreateMenuItem(GbcaLoc.T("NavNetplay"), () => StormWiiUUiState.Instance.SetNavSection(NavSectionKind.Netplay)));
-        flyout.Items.Add(CreateMenuItem(GbcaLoc.T("NavCatalog"), () => StormWiiUUiState.Instance.SetNavSection(NavSectionKind.Catalog)));
-        flyout.Items.Add(CreateMenuItem(GbcaLoc.T("MenuSkins"), () => StormWiiUUiState.Instance.SetNavSection(NavSectionKind.SkinsAndOverlays)));
+        flyout.Items.Add(CreateMenuItem(WiiULoc.T("NavAchievements"), () => StormWiiUUiState.Instance.SetNavSection(NavSectionKind.Achievements)));
+        flyout.Items.Add(CreateMenuItem(WiiULoc.T("NavNetplay"), () => StormWiiUUiState.Instance.SetNavSection(NavSectionKind.Netplay)));
+        flyout.Items.Add(CreateMenuItem(WiiULoc.T("NavCatalog"), () => StormWiiUUiState.Instance.SetNavSection(NavSectionKind.Catalog)));
+        flyout.Items.Add(CreateMenuItem(WiiULoc.T("MenuSkins"), () => StormWiiUUiState.Instance.SetNavSection(NavSectionKind.SkinsAndOverlays)));
         flyout.Items.Add(new Separator());
-        flyout.Items.Add(CreateMenuItem(GbcaLoc.T("MenuCommandPalette"), ShowCommandPalette));
+        flyout.Items.Add(CreateMenuItem(WiiULoc.T("MenuCommandPalette"), ShowCommandPalette));
         flyout.ShowAt(anchor, true);
     }
 
     private void ShowHelpMenu(Button anchor)
     {
         var flyout = new MenuFlyout();
-        flyout.Items.Add(CreateMenuItem(GbcaLoc.T("MenuCheckUpdates"), () => StormWiiUUiState.Instance.RequestUpdateCheck(true)));
-        flyout.Items.Add(CreateMenuItem(GbcaLoc.T("MenuAbout"), ShowAboutModal));
+        flyout.Items.Add(CreateMenuItem(WiiULoc.T("MenuCheckUpdates"), () => StormWiiUUiState.Instance.RequestUpdateCheck(true)));
+        flyout.Items.Add(CreateMenuItem(WiiULoc.T("MenuAbout"), ShowAboutModal));
         flyout.ShowAt(anchor, true);
     }
 
@@ -381,15 +382,15 @@ public class StormWiiUMainView : Grid
     {
         var card = new AuroraGlassCard { Width = 520, Padding = new Thickness(22), SpotlightEnabled = true };
         var sp = new StackPanel { Spacing = 10 };
-        sp.Children.Add(new TextBlock { Text = $"STORM WII U {GbcaLoc.AppVersion}", FontSize = 18, FontWeight = FontWeight.Black, Foreground = StormThemeBrushes.Accent });
-        sp.Children.Add(new TextBlock { Text = GbcaLoc.T("AppSubtitle"), FontSize = 12.5, Foreground = StormThemeBrushes.PrimaryText, TextWrapping = TextWrapping.Wrap });
-        sp.Children.Add(new TextBlock { Text = GbcaLoc.Format("MainCoresVersionFmt", NativeCoreBindings.GetVersionString()), FontSize = 11.5, Foreground = StormThemeBrushes.SecondaryText, TextWrapping = TextWrapping.Wrap });
-        sp.Children.Add(new TextBlock { Text = $"{GbcaLoc.T("StatusGpuDeviceLabel")}: {SkiaLcdViewportControl.ActiveRendererInfo}", FontSize = 11.5, Foreground = StormThemeBrushes.SecondaryText, TextWrapping = TextWrapping.Wrap });
-        sp.Children.Add(new TextBlock { Text = GbcaLoc.T("AboutOpenSourceDesc"), FontSize = 11.5, Foreground = StormThemeBrushes.BodyText, TextWrapping = TextWrapping.Wrap });
+        sp.Children.Add(new TextBlock { Text = $"STORM WII U {WiiULoc.AppVersion}", FontSize = 18, FontWeight = FontWeight.Black, Foreground = StormThemeBrushes.Accent });
+        sp.Children.Add(new TextBlock { Text = WiiULoc.T("AppSubtitle"), FontSize = 12.5, Foreground = StormThemeBrushes.PrimaryText, TextWrapping = TextWrapping.Wrap });
+        sp.Children.Add(new TextBlock { Text = WiiULoc.Format("MainCoresVersionFmt", NativeCoreBindings.GetVersionString()), FontSize = 11.5, Foreground = StormThemeBrushes.SecondaryText, TextWrapping = TextWrapping.Wrap });
+        sp.Children.Add(new TextBlock { Text = $"{WiiULoc.T("StatusGpuDeviceLabel")}: {SkiaLcdViewportControl.ActiveRendererInfo}", FontSize = 11.5, Foreground = StormThemeBrushes.SecondaryText, TextWrapping = TextWrapping.Wrap });
+        sp.Children.Add(new TextBlock { Text = WiiULoc.T("AboutOpenSourceDesc"), FontSize = 11.5, Foreground = StormThemeBrushes.BodyText, TextWrapping = TextWrapping.Wrap });
 
         sp.Children.Add(new TextBlock
         {
-            Text = GbcaLoc.T("AboutCreditsTitle"),
+            Text = WiiULoc.T("AboutCreditsTitle"),
             FontSize = 13,
             FontWeight = FontWeight.Bold,
             Foreground = StormThemeBrushes.Accent,
@@ -400,7 +401,7 @@ public class StormWiiUMainView : Grid
             MaxHeight = 160,
             Content = new TextBlock
             {
-                Text = GbcaLoc.T("AboutCreditsBody"),
+                Text = WiiULoc.T("AboutCreditsBody"),
                 FontSize = 11,
                 LineHeight = 16,
                 Foreground = StormThemeBrushes.SecondaryText,
@@ -417,12 +418,12 @@ public class StormWiiUMainView : Grid
             lb.Click += (_, _) => { try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true }); } catch { } };
             linkRow.Children.Add(lb);
         }
-        AddLink(GbcaLoc.T("PrivacyPolicyLink"), "https://github.com/ReiKatari/STORM_WII_U/blob/main/PRIVACY_POLICY.md");
-        AddLink(GbcaLoc.T("ThirdPartyLicensesLink"), "https://github.com/ReiKatari/STORM_WII_U/blob/main/THIRD_PARTY_LICENSES.md");
+        AddLink(WiiULoc.T("PrivacyPolicyLink"), "https://github.com/ReiKatari/STORM_WII_U/blob/main/PRIVACY_POLICY.md");
+        AddLink(WiiULoc.T("ThirdPartyLicensesLink"), "https://github.com/ReiKatari/STORM_WII_U/blob/main/THIRD_PARTY_LICENSES.md");
         sp.Children.Add(linkRow);
 
         var closeBtn = new AuroraVolumetricButton { Height = 32, Width = 140, HorizontalAlignment = HorizontalAlignment.Right };
-        closeBtn.Content = new TextBlock { Text = GbcaLoc.T("ActionClose"), FontWeight = FontWeight.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        closeBtn.Content = new TextBlock { Text = WiiULoc.T("ActionClose"), FontWeight = FontWeight.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         closeBtn.Click += (_, _) => _modalHost.Dismiss();
         sp.Children.Add(closeBtn);
         card.Content = sp;
@@ -435,11 +436,11 @@ public class StormWiiUMainView : Grid
         if (top?.StorageProvider == null) return;
         var files = await top.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = GbcaLoc.T("MenuOpenRom"),
+            Title = WiiULoc.T("MenuOpenRom"),
             AllowMultiple = false,
             FileTypeFilter =
             [
-                new FilePickerFileType(GbcaLoc.T("DialogRomFilterName")) { Patterns = ["*.nes", "*.fds", "*.unif", "*.unf", "*.dendy", "*.zip", "*.7z"] },
+                new FilePickerFileType(WiiULoc.T("DialogRomFilterName")) { Patterns = ["*.wud", "*.wux", "*.wua", "*.wuhb", "*.rpx", "*.elf", "*.zip", "*.7z"] },
                 FilePickerFileTypes.All
             ]
         });
@@ -454,7 +455,7 @@ public class StormWiiUMainView : Grid
     {
         var top = TopLevel.GetTopLevel(this);
         if (top?.StorageProvider == null) return;
-        var folders = await top.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = GbcaLoc.T("MenuScanFolder"), AllowMultiple = false });
+        var folders = await top.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = WiiULoc.T("MenuScanFolder"), AllowMultiple = false });
         string? folder = folders.Count > 0 ? folders[0].TryGetLocalPath() : null;
         if (!string.IsNullOrWhiteSpace(folder) && Directory.Exists(folder))
         {
@@ -479,7 +480,7 @@ public class StormWiiUMainView : Grid
 
         try
         {
-            var curVer = AuroraDualMirrorUpdater.TryParseSemanticVersion(GbcaLoc.AppVersion, out var parsed) ? parsed : new Version(1, 9, 3);
+            var curVer = AuroraDualMirrorUpdater.TryParseSemanticVersion(WiiULoc.AppVersion, out var parsed) ? parsed : new Version(1, 3, 0);
             var updater = new AuroraDualMirrorUpdater();
             var res = await updater.CheckStormWiiUUpdateAsync(curVer, StormWiiUUiState.Instance.Settings.DefaultUpdateSource);
 
@@ -513,7 +514,7 @@ public class StormWiiUMainView : Grid
         {
             if (manual && modal != null)
             {
-                var curVer = new Version(1, 9, 3);
+                var curVer = new Version(1, 3, 0);
                 await Dispatcher.UIThread.InvokeAsync(() =>
                 {
                     modal.UpdateState(StormUpdateModal.UpdateModalMode.Error, new AuroraUpdateCheckResult(false, curVer, curVer, string.Empty, string.Empty, null, "None", CheckSucceeded: false, ErrorMessage: ex.Message));
@@ -529,18 +530,55 @@ public class StormWiiUMainView : Grid
         _modalHost.Show(palette);
     }
 
-    private void ShowRomModal(GbcaRomRecord rom, int tabIdx)
+    private void ShowRomModal(WiiURomRecord rom, int tabIdx)
     {
         var modal = new RomDetailsModal(rom, tabIdx);
         modal.CloseRequested += () => _modalHost.Dismiss();
         _modalHost.Show(modal);
     }
 
-    private void ShowCoverViewer(GbcaRomRecord rom)
+    private void ShowCoverViewer(WiiURomRecord rom)
     {
         var viewer = new CoverViewerModal(rom);
         viewer.CloseRequested += () => _modalHost.Dismiss();
         _modalHost.Show(viewer);
+    }
+
+    private void ShowDeleteConfirmModal(WiiURomRecord rom)
+    {
+        if (rom.IsCloudSgw) return;
+        var card = new AuroraGlassCard { Width = 440, Padding = new Thickness(20), SpotlightEnabled = true };
+        var sp = new StackPanel { Spacing = 12 };
+        sp.Children.Add(new TextBlock
+        {
+            Text = WiiULoc.T("ConfirmDeleteGameTitle"),
+            FontSize = 16,
+            FontWeight = FontWeight.Bold,
+            Foreground = StormThemeBrushes.PrimaryText
+        });
+        sp.Children.Add(new TextBlock
+        {
+            Text = WiiULoc.Format("ConfirmDeleteGameMsgFmt", rom.GetDisplayTitle()),
+            FontSize = 12,
+            Foreground = StormThemeBrushes.BodyText,
+            TextWrapping = TextWrapping.Wrap
+        });
+        var btns = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, HorizontalAlignment = HorizontalAlignment.Right };
+        var cancelBtn = new AuroraVolumetricButton { Height = 32, MinWidth = 100, Padding = new Thickness(12, 0) };
+        cancelBtn.Content = new TextBlock { Text = WiiULoc.T("ActionCancel"), Foreground = StormThemeBrushes.PrimaryText, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        cancelBtn.Click += (_, _) => _modalHost.Dismiss();
+        var delBtn = new AuroraVolumetricButton { Height = 32, MinWidth = 120, Padding = new Thickness(14, 0) };
+        delBtn.Content = new TextBlock { Text = WiiULoc.T("BtnDeleteGame"), FontWeight = FontWeight.Bold, Foreground = new SolidColorBrush(Color.Parse("#EF4444")), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        delBtn.Click += (_, _) =>
+        {
+            _modalHost.Dismiss();
+            StormWiiUUiState.Instance.DeleteLocalRom(rom);
+        };
+        btns.Children.Add(cancelBtn);
+        btns.Children.Add(delBtn);
+        sp.Children.Add(btns);
+        card.Content = sp;
+        _modalHost.Show(card);
     }
 
     private void OnNavSectionChanged(NavSectionKind section)
@@ -662,7 +700,7 @@ public class StormWiiUMainView : Grid
                 _ = StormWiiUUiState.Instance.Library.ScanDirectoriesAsync([path]);
                 AuroraTactileFeedbackService.Instance.PlayAchievementChime();
             }
-            else if (File.Exists(path) && GbcaRomLibrary.IsSupportedRomExtension(path))
+            else if (File.Exists(path) && WiiURomLibrary.IsSupportedRomExtension(path))
             {
                 StormWiiUUiState.Instance.StartRomFromPath(path);
                 AuroraTactileFeedbackService.Instance.PlayLaunchChord();

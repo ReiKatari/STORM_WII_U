@@ -24,9 +24,9 @@ using StormWiiU.UI.Windows;
 namespace StormWiiU.UI.Views.Emulation;
 
 /// <summary>
-/// Single-screen NES / Famicom / FDS / Dendy / Arcade / NESmaker emulation viewport with WriteableBitmap rendering,
-/// SkiaSharp 3D console skin frame, per-system interactive button overlay, Zapper lightgun, FDS disk controls,
-/// keyboard + XInput + touch/pointer merging, and quick-action HUD bar.
+/// Single-screen Nintendo Wii U / Shop / Homebrew emulation viewport with WriteableBitmap rendering,
+/// SkiaSharp 3D console skin frame, per-system interactive GamePad DRC overlay (L/R/ZL/ZR/Sticks),
+/// keyboard + XInput (P1 & P2 + Hotkeys) + touch/pointer merging, and quick-action HUD bar.
 /// </summary>
 public class SingleScreenSessionView : Grid
 {
@@ -75,8 +75,11 @@ public class SingleScreenSessionView : Grid
     private readonly TextBlock _fpsHudText;
     private readonly Border _fsExitBanner;
     private readonly TextBlock _fsExitBannerLabel;
-    private readonly Gbca3DBootOverlay _bootSplash;
+    private readonly WiiU3DBootOverlay _bootSplash;
     private readonly EmulationPauseOverlay _pauseOverlay;
+    private readonly StormSpeedRadialWheelOverlay _speedWheelOverlay;
+    private readonly SpeedHotkeyGestureHandler _ffGestureHandler;
+    private readonly SpeedHotkeyGestureHandler _rwGestureHandler;
     private readonly DispatcherTimer _uiTimer;
     private readonly DispatcherTimer _shakePulseTimer;
     private bool _fgLoopActive;
@@ -113,6 +116,7 @@ public class SingleScreenSessionView : Grid
     private string _lastOverlayKey = string.Empty;
     private List<OverlayHitbox> _hitboxes = [];
     private uint _keyboardMask;
+    private uint _keyboardMaskP2;
     private uint _pointerOverlayMask;
     private uint _keyboardTurboMask;
     private uint _pointerOverlayTurboMask;
@@ -144,36 +148,36 @@ public class SingleScreenSessionView : Grid
         var hudGrid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), ColumnSpacing = 10 };
 
         var actionsWrap = new WrapPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-        var skinBtn = CreateHudPill(AuroraIconKind.ShaderPrism, GbcaLoc.T("HudSkinBtn"), Color.Parse("#8BAC0F"), CyclePlatformSkin);
+        var skinBtn = CreateHudPill(AuroraIconKind.ShaderPrism, WiiULoc.T("HudSkinBtn"), Color.Parse("#8BAC0F"), CyclePlatformSkin);
         _skinBtn = skinBtn.Btn;
         _skinLabel = skinBtn.Label;
         actionsWrap.Children.Add(skinBtn.Btn);
 
-        var ovBtn = CreateHudPill(AuroraIconKind.DualScreenLayout, GbcaLoc.T("HudOverlayBtn"), Color.Parse("#7B42F6"), ToggleControlsDeck);
+        var ovBtn = CreateHudPill(AuroraIconKind.DualScreenLayout, WiiULoc.T("HudOverlayBtn"), Color.Parse("#7B42F6"), ToggleControlsDeck);
         _ovBtn = ovBtn.Btn;
         _ovLabel = ovBtn.Label;
         _collapsibleHudLabels.Add(ovBtn.Label);
         actionsWrap.Children.Add(ovBtn.Btn);
 
-        var rwBtn = CreateHudPill(AuroraIconKind.RewindVortex, GbcaLoc.T("HudRewindBtn"), Color.Parse("#38BDF8"), PerformRewind);
+        var rwBtn = CreateHudPill(AuroraIconKind.RewindVortex, WiiULoc.T("HudRewindBtn"), Color.Parse("#38BDF8"), static () => { });
         _rwBtn = rwBtn.Btn;
         _rwLabel = rwBtn.Label;
         _collapsibleHudLabels.Add(rwBtn.Label);
         actionsWrap.Children.Add(rwBtn.Btn);
 
-        var ffPair = CreateHudPill(AuroraIconKind.FastForwardBolt, GbcaLoc.Format("HudFastForwardFmt", 1.0f), Color.Parse("#F59E0B"), ToggleFastForward);
+        var ffPair = CreateHudPill(AuroraIconKind.FastForwardBolt, WiiULoc.Format("HudFastForwardFmt", 1.0f), Color.Parse("#F59E0B"), static () => { });
         _ffBtn = ffPair.Btn;
         _ffText = ffPair.Label;
         actionsWrap.Children.Add(ffPair.Btn);
 
-        var drcSwapBtn = CreateHudPill(AuroraIconKind.DualScreenLayout, GbcaLoc.T("SwapTvDrcBtn"), Color.Parse("#009AC7"), ToggleDrcSwap);
+        var drcSwapBtn = CreateHudPill(AuroraIconKind.DualScreenLayout, WiiULoc.T("SwapTvDrcBtn"), Color.Parse("#009AC7"), ToggleDrcSwap);
         _shakeBtn = drcSwapBtn.Btn;
         _shakeLabel = drcSwapBtn.Label;
         _shakeBtn.IsVisible = true;
         _collapsibleHudLabels.Add(drcSwapBtn.Label);
         actionsWrap.Children.Add(drcSwapBtn.Btn);
 
-        var drcWinBtn = CreateHudPill(AuroraIconKind.FullScreenExpand, GbcaLoc.T("OpenDrcWindowBtn"), Color.Parse("#2563EB"), ToggleSecondDrcWindow);
+        var drcWinBtn = CreateHudPill(AuroraIconKind.FullScreenExpand, WiiULoc.T("OpenDrcWindowBtn"), Color.Parse("#2563EB"), ToggleSecondDrcWindow);
         _drcWinBtn = drcWinBtn.Btn;
         _drcWinLabel = drcWinBtn.Label;
         _collapsibleHudLabels.Add(drcWinBtn.Label);
@@ -185,44 +189,44 @@ public class SingleScreenSessionView : Grid
         _collapsibleHudLabels.Add(drcPhoneBtn.Label);
         actionsWrap.Children.Add(drcPhoneBtn.Btn);
 
-        var fsBtn = CreateHudPill(AuroraIconKind.FullScreenExpand, GbcaLoc.T("HudFullscreenBtn"), Color.Parse("#06B6D4"), () => StormWiiUUiState.Instance.RequestToggleFullscreen());
+        var fsBtn = CreateHudPill(AuroraIconKind.FullScreenExpand, WiiULoc.T("HudFullscreenBtn"), Color.Parse("#06B6D4"), () => StormWiiUUiState.Instance.RequestToggleFullscreen());
         _fsBtn = fsBtn.Btn;
         _fsLabel = fsBtn.Label;
         _collapsibleHudLabels.Add(fsBtn.Label);
         actionsWrap.Children.Add(fsBtn.Btn);
 
-        var svBtn = CreateHudPill(AuroraIconKind.SaveSlotRibbon, GbcaLoc.T("HudSaveStateBtn"), Color.Parse("#10B981"), () => PerformQuickSave(_activeSlot));
+        var svBtn = CreateHudPill(AuroraIconKind.SaveSlotRibbon, WiiULoc.T("HudSaveStateBtn"), Color.Parse("#10B981"), () => PerformQuickSave(_activeSlot));
         _svBtn = svBtn.Btn;
         _svLabel = svBtn.Label;
         _collapsibleHudLabels.Add(svBtn.Label);
         actionsWrap.Children.Add(svBtn.Btn);
 
-        var ldBtn = CreateHudPill(AuroraIconKind.LoadSlotArrow, GbcaLoc.T("HudLoadStateBtn"), Color.Parse("#38BDF8"), () => PerformQuickLoad(_activeSlot));
+        var ldBtn = CreateHudPill(AuroraIconKind.LoadSlotArrow, WiiULoc.T("HudLoadStateBtn"), Color.Parse("#38BDF8"), () => PerformQuickLoad(_activeSlot));
         _ldBtn = ldBtn.Btn;
         _ldLabel = ldBtn.Label;
         _collapsibleHudLabels.Add(ldBtn.Label);
         actionsWrap.Children.Add(ldBtn.Btn);
 
-        var ssBtn = CreateHudPill(AuroraIconKind.ScreenshotCamera, GbcaLoc.T("HudScreenshotBtn"), Color.Parse("#EC4899"), TakeScreenshot);
+        var ssBtn = CreateHudPill(AuroraIconKind.ScreenshotCamera, WiiULoc.T("HudScreenshotBtn"), Color.Parse("#EC4899"), TakeScreenshot);
         _ssBtn = ssBtn.Btn;
         _ssLabel = ssBtn.Label;
         _collapsibleHudLabels.Add(ssBtn.Label);
         actionsWrap.Children.Add(ssBtn.Btn);
 
-        var psBtn = CreateHudPill(AuroraIconKind.PauseTwin, GbcaLoc.T("HudPauseBtn"), Color.Parse("#F59E0B"), TogglePauseMenu);
+        var psBtn = CreateHudPill(AuroraIconKind.PauseTwin, WiiULoc.T("HudPauseBtn"), Color.Parse("#F59E0B"), TogglePauseMenu);
         _psBtn = psBtn.Btn;
         _psLabel = psBtn.Label;
         _collapsibleHudLabels.Add(psBtn.Label);
         actionsWrap.Children.Add(psBtn.Btn);
 
-        var trBtn = CreateHudPill(AuroraIconKind.AiTranslatorSpark, GbcaLoc.T("HudTranslateBtn"), Color.Parse("#A855F7"), () =>
-            StormWiiUUiState.Instance.NotifyStatus(GbcaLoc.T("HudTranslateReady")));
+        var trBtn = CreateHudPill(AuroraIconKind.AiTranslatorSpark, WiiULoc.T("HudTranslateBtn"), Color.Parse("#A855F7"), () =>
+            StormWiiUUiState.Instance.NotifyStatus(WiiULoc.T("HudTranslateReady")));
         _trBtn = trBtn.Btn;
         _trBtn.IsVisible = StormWiiUUiState.Instance.Settings.ShowTranslateButton;
         _collapsibleHudLabels.Add(trBtn.Label);
         actionsWrap.Children.Add(trBtn.Btn);
 
-        var exBtn = CreateHudPill(AuroraIconKind.StopOctagon, GbcaLoc.T("HudExitBtn"), Color.Parse("#EF4444"), () => StormWiiUUiState.Instance.StopEmulation());
+        var exBtn = CreateHudPill(AuroraIconKind.StopOctagon, WiiULoc.T("HudExitBtn"), Color.Parse("#EF4444"), () => StormWiiUUiState.Instance.StopEmulation());
         _exBtn = exBtn.Btn;
         _exLabel = exBtn.Label;
         _collapsibleHudLabels.Add(exBtn.Label);
@@ -336,7 +340,7 @@ public class SingleScreenSessionView : Grid
         // Fullscreen Top-Center Hover-Reveal Exit Banner (STORM DS Parity #15)
         _fsExitBannerLabel = new TextBlock
         {
-            Text = GbcaLoc.T("HudExitFullscreenBanner"),
+            Text = WiiULoc.T("HudExitFullscreenBanner"),
             FontSize = 12,
             FontWeight = FontWeight.SemiBold,
             Foreground = Brushes.White,
@@ -498,9 +502,65 @@ public class SingleScreenSessionView : Grid
         Grid.SetRow(_stageHost, 1);
 
         // 3D Boot Splash
-        _bootSplash = new Gbca3DBootOverlay();
+        _bootSplash = new WiiU3DBootOverlay();
         Children.Add(_bootSplash);
         Grid.SetRowSpan(_bootSplash, 2);
+
+        // Circular Speed Radial Wheel Overlay (Rule 27: Fast-Forward 1.5x..8x & Rewind 0.5x..4x)
+        _speedWheelOverlay = new StormSpeedRadialWheelOverlay();
+        Children.Add(_speedWheelOverlay);
+        Grid.SetRowSpan(_speedWheelOverlay, 2);
+
+        _ffGestureHandler = new SpeedHotkeyGestureHandler(
+            onActiveChanged: active =>
+            {
+                var emuRef = StormWiiUUiState.Instance.Emulator;
+                float mult = Math.Clamp(StormWiiUUiState.Instance.Settings.FastForwardMultiplier, 1.5f, 8.0f);
+                emuRef.SetFastForward(active, mult);
+                UpdateSpeedHotkeyVisuals();
+                Focus();
+            },
+            onOpenRadialWheel: () =>
+            {
+                float cur = Math.Clamp(StormWiiUUiState.Instance.Settings.FastForwardMultiplier, 1.5f, 8.0f);
+                _speedWheelOverlay.Open(isFastForward: true, cur, chosen =>
+                {
+                    var s = StormWiiUUiState.Instance.Settings;
+                    s.FastForwardMultiplier = Math.Clamp(chosen, 1.5f, 8.0f);
+                    StormWiiUUiState.Instance.SaveSettings();
+                    var emuRef = StormWiiUUiState.Instance.Emulator;
+                    if (emuRef.IsFastForward)
+                    {
+                        emuRef.SetFastForward(true, s.FastForwardMultiplier);
+                    }
+                    UpdateSpeedHotkeyVisuals();
+                    Focus();
+                });
+            });
+
+        _rwGestureHandler = new SpeedHotkeyGestureHandler(
+            onActiveChanged: active =>
+            {
+                StormWiiUUiState.Instance.Emulator.SetRewindActive(active);
+                UpdateSpeedHotkeyVisuals();
+                Focus();
+            },
+            onOpenRadialWheel: () =>
+            {
+                float cur = Math.Clamp(StormWiiUUiState.Instance.Settings.RewindSpeed, 0.5f, 4.0f);
+                _speedWheelOverlay.Open(isFastForward: false, cur, chosen =>
+                {
+                    var s = StormWiiUUiState.Instance.Settings;
+                    s.RewindSpeed = Math.Clamp(chosen, 0.5f, 4.0f);
+                    StormWiiUUiState.Instance.Emulator.ApplySettings(s);
+                    StormWiiUUiState.Instance.SaveSettings();
+                    UpdateSpeedHotkeyVisuals();
+                    Focus();
+                });
+            });
+
+        AttachSpeedHotkeyGestures(_ffBtn, _ffGestureHandler, () => StormWiiUUiState.Instance.Emulator.IsFastForward);
+        AttachSpeedHotkeyGestures(_rwBtn, _rwGestureHandler, () => StormWiiUUiState.Instance.Emulator.IsRewindActive);
 
         // Pause Overlay
         _pauseOverlay = new EmulationPauseOverlay { IsVisible = false };
@@ -530,7 +590,7 @@ public class SingleScreenSessionView : Grid
 
         StormWiiUUiState.Instance.EmulationStarted += OnEmulationStarted;
         StormWiiUUiState.Instance.EmulationStopped += OnEmulationStopped;
-        GbcaLoc.LanguageChanged += _ => Dispatcher.UIThread.Post(RefreshLocalization);
+        WiiULoc.LanguageChanged += _ => Dispatcher.UIThread.Post(RefreshLocalization);
         StormWiiUUiState.Instance.SettingsSaved += () => Dispatcher.UIThread.Post(() =>
         {
             _fpsHudOverlay.IsVisible = StormWiiUUiState.Instance.Settings.ShowFpsOverlay;
@@ -561,12 +621,15 @@ public class SingleScreenSessionView : Grid
         emu.RaChallengePrimedChanged += (_, title, isPrimed) => Dispatcher.UIThread.Post(() => UpdateChallengePill(title, isPrimed));
         emu.RaMeasuredProgressUpdated += (_, title, val, target, fmt) => Dispatcher.UIThread.Post(() => ShowMeasuredPill(title, val, target, fmt));
         emu.RaLeaderboardUpdated += (_, title, score, fmt, type) => Dispatcher.UIThread.Post(() => UpdateLeaderboardPill(title, score, fmt, type));
+        emu.HotkeyTriggered += action => Dispatcher.UIThread.Post(() => HandleGamepadHotkey(action));
+        emu.SpeedStateChanged += () => Dispatcher.UIThread.Post(UpdateSpeedHotkeyVisuals);
 
         KeyDown += OnViewKeyDown;
         KeyUp += OnViewKeyUp;
         LostFocus += (_, _) =>
         {
             _keyboardMask = 0;
+            _keyboardMaskP2 = 0;
             _pointerOverlayMask = 0;
             _hudShakeMask = 0;
             _shakePulseTimer.Stop();
@@ -574,10 +637,11 @@ public class SingleScreenSessionView : Grid
         };
     }
 
-    private void OnEmulationStarted(GbcaRomRecord rom)
+    private void OnEmulationStarted(WiiURomRecord rom)
     {
         _pauseOverlay.IsVisible = false;
         _keyboardMask = 0;
+        _keyboardMaskP2 = 0;
         _pointerOverlayMask = 0;
         _hudShakeMask = 0;
         _shakePulseTimer.Stop();
@@ -627,6 +691,8 @@ public class SingleScreenSessionView : Grid
         _raLeaderboardPill.IsVisible = false;
         _bootSplash.Dismiss();
         _pauseOverlay.IsVisible = false;
+        _speedWheelOverlay.Dismiss();
+        UpdateSpeedHotkeyVisuals();
         _drcPipBorder.IsVisible = false;
         if (_drcWindow != null)
         {
@@ -637,48 +703,104 @@ public class SingleScreenSessionView : Grid
 
     private void RefreshLocalization()
     {
-        ToolTip.SetTip(_skinBtn, GbcaLoc.T("HudSkinBtn"));
+        ToolTip.SetTip(_skinBtn, WiiULoc.T("HudSkinBtn"));
         if (!StormWiiUUiState.Instance.IsEmulationActive)
         {
-            _skinLabel.Text = GbcaLoc.T("HudSkinBtn");
+            _skinLabel.Text = WiiULoc.T("HudSkinBtn");
         }
         else
         {
             var plat = StormWiiUUiState.Instance.Emulator.ActivePlatform;
             if (plat == StormPlatform.None) plat = StormPlatform.WiiU;
-            var palette = GbcaConsoleSkinRenderer.ResolvePalette(plat, StormWiiUUiState.Instance.Settings);
-            _skinLabel.Text = palette.DisplayName == "None" ? GbcaLoc.T("SkinNoneLabel") : palette.DisplayName;
+            var palette = WiiUConsoleSkinRenderer.ResolvePalette(plat, StormWiiUUiState.Instance.Settings);
+            _skinLabel.Text = palette.DisplayName == "None" ? WiiULoc.T("SkinNoneLabel") : palette.DisplayName;
         }
 
-        _ovLabel.Text = GbcaLoc.T("HudOverlayBtn");
+        _ovLabel.Text = WiiULoc.T("HudOverlayBtn");
         ToolTip.SetTip(_ovBtn, _ovLabel.Text);
-        _rwLabel.Text = GbcaLoc.T("HudRewindBtn");
+        _rwLabel.Text = WiiULoc.T("HudRewindBtn");
         UpdateFastForwardLabel();
-        _fsLabel.Text = GbcaLoc.T("HudFullscreenBtn");
+        _fsLabel.Text = WiiULoc.T("HudFullscreenBtn");
         ToolTip.SetTip(_fsBtn, _fsLabel.Text);
-        _svLabel.Text = GbcaLoc.T("HudSaveStateBtn");
+        _svLabel.Text = WiiULoc.T("HudSaveStateBtn");
         ToolTip.SetTip(_svBtn, _svLabel.Text);
-        _ldLabel.Text = GbcaLoc.T("HudLoadStateBtn");
-        _ssLabel.Text = GbcaLoc.T("HudScreenshotBtn");
+        _ldLabel.Text = WiiULoc.T("HudLoadStateBtn");
+        _ssLabel.Text = WiiULoc.T("HudScreenshotBtn");
         ToolTip.SetTip(_ssBtn, _ssLabel.Text);
-        _psLabel.Text = GbcaLoc.T("HudPauseBtn");
+        _psLabel.Text = WiiULoc.T("HudPauseBtn");
         ToolTip.SetTip(_psBtn, _psLabel.Text);
-        _exLabel.Text = GbcaLoc.T("HudExitBtn");
+        _exLabel.Text = WiiULoc.T("HudExitBtn");
         ToolTip.SetTip(_exBtn, _exLabel.Text);
-        _shakeLabel.Text = GbcaLoc.T("SwapTvDrcBtn");
+        _shakeLabel.Text = WiiULoc.T("SwapTvDrcBtn");
         ToolTip.SetTip(_shakeBtn, _shakeLabel.Text);
-        _drcWinLabel.Text = GbcaLoc.T("OpenDrcWindowBtn");
+        _drcWinLabel.Text = WiiULoc.T("OpenDrcWindowBtn");
         ToolTip.SetTip(_drcWinBtn, _drcWinLabel.Text);
-        _fsExitBannerLabel.Text = GbcaLoc.T("HudExitFullscreenBanner");
+        _fsExitBannerLabel.Text = WiiULoc.T("HudExitFullscreenBanner");
         UpdateHardcoreHudButtons();
     }
 
     private void UpdateFastForwardLabel()
     {
+        UpdateSpeedHotkeyVisuals();
+    }
+
+    private void UpdateSpeedHotkeyVisuals()
+    {
         var emu = StormWiiUUiState.Instance.Emulator;
-        string txt = GbcaLoc.Format("HudFastForwardFmt", emu.IsFastForward ? emu.FastForwardMultiplier : 1.0f);
-        _ffText.Text = txt;
-        ToolTip.SetTip(_ffBtn, txt);
+        bool ffOn = emu.IsFastForward;
+        bool rwOn = emu.IsRewindActive;
+        _ffGestureHandler.SyncExternalActive(ffOn);
+        _rwGestureHandler.SyncExternalActive(rwOn);
+
+        string ffTxt = WiiULoc.Format("HudFastForwardFmt", ffOn ? emu.FastForwardMultiplier : 1.0f);
+        _ffText.Text = ffTxt;
+        ToolTip.SetTip(_ffBtn, ffTxt);
+        Color ffAccent = Color.Parse("#F59E0B");
+        _ffBtn.Background = new SolidColorBrush(Color.FromArgb(ffOn ? (byte)115 : (byte)40, ffAccent.R, ffAccent.G, ffAccent.B));
+        _ffBtn.BorderBrush = new SolidColorBrush(Color.FromArgb(ffOn ? (byte)255 : (byte)100, ffAccent.R, ffAccent.G, ffAccent.B));
+        _ffBtn.BorderThickness = new Thickness(ffOn ? 1.6 : 1.0);
+
+        string rwTxt = rwOn ? WiiULoc.T("HudRewindActive") : WiiULoc.T("HudRewindBtn");
+        _rwLabel.Text = rwTxt;
+        if (!emu.IsHardcoreMode) ToolTip.SetTip(_rwBtn, rwTxt);
+        Color rwAccent = Color.Parse("#38BDF8");
+        _rwBtn.Background = new SolidColorBrush(Color.FromArgb(rwOn ? (byte)115 : (byte)40, rwAccent.R, rwAccent.G, rwAccent.B));
+        _rwBtn.BorderBrush = new SolidColorBrush(Color.FromArgb(rwOn ? (byte)255 : (byte)100, rwAccent.R, rwAccent.G, rwAccent.B));
+        _rwBtn.BorderThickness = new Thickness(rwOn ? 1.6 : 1.0);
+    }
+
+    private static void AttachSpeedHotkeyGestures(Button btn, SpeedHotkeyGestureHandler handler, Func<bool> activeGetter)
+    {
+        DispatcherTimer? holdTimer = null;
+        btn.AddHandler(InputElement.PointerPressedEvent, (_, e) =>
+        {
+            if (!btn.IsEnabled) return;
+            e.Handled = true;
+            AuroraTactileFeedbackService.Instance.PlayClick();
+            long nowMs = Environment.TickCount64;
+            handler.OnPointerDown(nowMs, activeGetter());
+            holdTimer?.Stop();
+            holdTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(SpeedHotkeyGestureHandler.HoldThresholdMs) };
+            holdTimer.Tick += (_, _) =>
+            {
+                holdTimer?.Stop();
+                handler.OnHoldTimeout(Environment.TickCount64);
+            };
+            holdTimer.Start();
+        }, RoutingStrategies.Tunnel);
+
+        btn.AddHandler(InputElement.PointerReleasedEvent, (_, e) =>
+        {
+            e.Handled = true;
+            holdTimer?.Stop();
+            handler.OnPointerUp(Environment.TickCount64);
+        }, RoutingStrategies.Tunnel);
+
+        btn.PointerCaptureLost += (_, _) =>
+        {
+            holdTimer?.Stop();
+            handler.OnPointerCancel();
+        };
     }
 
     private void UpdateHardcoreHudButtons()
@@ -686,11 +808,11 @@ public class SingleScreenSessionView : Grid
         bool hc = StormWiiUUiState.Instance.Emulator.IsHardcoreMode;
         _rwBtn.IsEnabled = !hc;
         _rwBtn.Opacity = hc ? 0.42 : 1.0;
-        ToolTip.SetTip(_rwBtn, hc ? GbcaLoc.T("CoreRewindHardcoreBlocked") : GbcaLoc.T("HudRewindBtn"));
+        ToolTip.SetTip(_rwBtn, hc ? WiiULoc.T("CoreRewindHardcoreBlocked") : WiiULoc.T("HudRewindBtn"));
 
         _ldBtn.IsEnabled = !hc;
         _ldBtn.Opacity = hc ? 0.42 : 1.0;
-        ToolTip.SetTip(_ldBtn, hc ? GbcaLoc.T("CoreLoadHardcoreBlocked") : GbcaLoc.T("HudLoadStateBtn"));
+        ToolTip.SetTip(_ldBtn, hc ? WiiULoc.T("CoreLoadHardcoreBlocked") : WiiULoc.T("HudLoadStateBtn"));
     }
 
     private void ShowStartupBanner(RaGameSessionInfo session, bool hardcore)
@@ -698,7 +820,7 @@ public class SingleScreenSessionView : Grid
         Color accent = hardcore ? Color.Parse("#FACC15") : Color.Parse("#38BDF8");
         _raBannerCard.BorderBrush = new SolidColorBrush(accent);
         _raBannerTitle.Foreground = new SolidColorBrush(accent);
-        _raBannerTitle.Text = hardcore ? GbcaLoc.T("RaBannerHardcore") : GbcaLoc.T("RaBannerCasual");
+        _raBannerTitle.Text = hardcore ? WiiULoc.T("RaBannerHardcore") : WiiULoc.T("RaBannerCasual");
         _raBannerSub.Text = $"{session.GameTitle}  |  {session.UnlockedCount} / {session.TotalCount}";
         _raBannerCard.IsVisible = true;
         _raBannerTimer.Stop();
@@ -711,8 +833,8 @@ public class SingleScreenSessionView : Grid
         Color accent = hardcore ? Color.Parse("#FACC15") : Color.Parse("#38BDF8");
         _raToastCard.BorderBrush = new SolidColorBrush(accent);
         _raToastBadge.Foreground = new SolidColorBrush(accent);
-        string modeTag = hardcore ? GbcaLoc.T("RaBadgeHardcore") : GbcaLoc.T("RaBadgeCasual");
-        _raToastBadge.Text = GbcaLoc.Format("RaTrophyUnlockedFmt", modeTag, ach.Points);
+        string modeTag = hardcore ? WiiULoc.T("RaBadgeHardcore") : WiiULoc.T("RaBadgeCasual");
+        _raToastBadge.Text = WiiULoc.Format("RaTrophyUnlockedFmt", modeTag, ach.Points);
         _raToastTitle.Text = ach.Title;
         _raToastDesc.Text = ach.Description;
         _raToastCard.IsVisible = true;
@@ -735,8 +857,8 @@ public class SingleScreenSessionView : Grid
             return;
         }
         _raChallengeText.Text = primed.Count > 1
-            ? GbcaLoc.Format("RaChallengeManyFmt", primed.Count, title)
-            : GbcaLoc.Format("RaChallengeSingleFmt", title);
+            ? WiiULoc.Format("RaChallengeManyFmt", primed.Count, title)
+            : WiiULoc.Format("RaChallengeSingleFmt", title);
         _raChallengePill.IsVisible = true;
     }
 
@@ -756,10 +878,10 @@ public class SingleScreenSessionView : Grid
         string valText = !string.IsNullOrWhiteSpace(fmt) ? fmt : score.ToString();
         _raLeaderboardText.Text = type switch
         {
-            StormRaEventType.LboardStarted => GbcaLoc.Format("RaLbBannerFmt", title),
+            StormRaEventType.LboardStarted => WiiULoc.Format("RaLbBannerFmt", title),
             StormRaEventType.LboardUpdated => $"{title}: {valText}",
-            StormRaEventType.LboardTriggered => GbcaLoc.Format("RaLbSubmittedFmt", title, valText),
-            StormRaEventType.LboardCanceled => GbcaLoc.Format("RaLbCanceledFmt", title),
+            StormRaEventType.LboardTriggered => WiiULoc.Format("RaLbSubmittedFmt", title, valText),
+            StormRaEventType.LboardCanceled => WiiULoc.Format("RaLbCanceledFmt", title),
             _ => $"{title}: {valText}",
         };
         _raLeaderboardPill.IsVisible = true;
@@ -802,7 +924,7 @@ public class SingleScreenSessionView : Grid
         var metrics = StormWiiUUiState.Instance.LastMetrics;
         if (metrics.Width > 0)
         {
-            string rumbleTxt = metrics.RumbleIntensity > 0.05f ? GbcaLoc.T("HudRumbleSuffix") : string.Empty;
+            string rumbleTxt = metrics.RumbleIntensity > 0.05f ? WiiULoc.T("HudRumbleSuffix") : string.Empty;
             string fgTxt = StormWiiUUiState.Instance.Settings.FrameGeneration ? " | FG 120" : string.Empty;
             _statsText.Text = $"{metrics.MeasuredFps:0.0} FPS{fgTxt} | {metrics.ActiveCore} ({metrics.Width}x{metrics.Height}){rumbleTxt}";
             if (_fpsHudOverlay.IsVisible)
@@ -925,10 +1047,10 @@ public class SingleScreenSessionView : Grid
         int natW = _lcdW > 0 ? _lcdW : 1280;
         int natH = _lcdH > 0 ? _lcdH : 720;
 
-        var palette = GbcaConsoleSkinRenderer.ResolvePalette(plat, settings);
-        _skinLabel.Text = palette.DisplayName == "None" ? GbcaLoc.T("SkinNoneLabel") : palette.DisplayName;
+        var palette = WiiUConsoleSkinRenderer.ResolvePalette(plat, settings);
+        _skinLabel.Text = palette.DisplayName == "None" ? WiiULoc.T("SkinNoneLabel") : palette.DisplayName;
 
-        var vp = GbcaConsoleSkinRenderer.ComputeScreenViewport(w, h, natW, natH, plat, settings);
+        var vp = WiiUConsoleSkinRenderer.ComputeScreenViewport(w, h, natW, natH, plat, settings);
         _lastViewportRect = vp;
         var activeProf = settings.GetOverlayProfileForPlatform(plat);
         int rot = activeProf.ScreenRect?.RotationDeg ?? 0;
@@ -946,7 +1068,7 @@ public class SingleScreenSessionView : Grid
         _lcdViewport.InvalidateVisual();
 
         var prof = settings.GetOverlayProfileForPlatform(plat);
-        bool hideSkin = GbcaConsoleSkinRenderer.ShouldHideSkinForScreen(plat, settings);
+        bool hideSkin = WiiUConsoleSkinRenderer.ShouldHideSkinForScreen(plat, settings);
         bool showBezel = hideSkin &&
                          prof.BezelTheme != SystemBezelTheme.None &&
                          (prof.ScreenRect?.ScreenPreset ?? 0) != 2 &&
@@ -959,15 +1081,15 @@ public class SingleScreenSessionView : Grid
             _lastSkinKey = skinKey;
             _lastSkinPlatform = plat;
             _chassisImage.Source = !hideSkin
-                ? GbcaConsoleSkinRenderer.RenderChassisBitmap(w, h, vp, plat, palette, settings.SkinNightDimming)
-                : GbcaBezelRenderer.RenderBezelBitmap(w, h, vp, plat, prof);
+                ? WiiUConsoleSkinRenderer.RenderChassisBitmap(w, h, vp, plat, palette, settings.SkinNightDimming)
+                : WiiUBezelRenderer.RenderBezelBitmap(w, h, vp, plat, prof);
         }
 
         string ovKey = $"{w}x{h}|{plat}|{prof.OverlayLayout}|{prof.ButtonStyle}|{prof.Opacity:0.00}|{prof.Scale:0.00}|{prof.ShowControlsDeck}|{prof.ShowPlatformActions}|{prof.ShowTurboButtons}|{prof.SeparateABButtons}|{prof.AbSpacingPercent}|{prof.BezelTheme}|{vp.X},{vp.Y}";
         if (force || ovKey != _lastOverlayKey)
         {
             _lastOverlayKey = ovKey;
-            _hitboxes = GbcaOverlayRenderer.ComputeHitboxes(w, h, prof, plat);
+            _hitboxes = WiiUOverlayRenderer.ComputeHitboxes(w, h, prof, plat);
             RefreshOverlayBitmapOnly(_lastOverlayMask == uint.MaxValue ? 0 : _lastOverlayMask);
         }
     }
@@ -985,7 +1107,7 @@ public class SingleScreenSessionView : Grid
         var vp = _lastViewportRect.Width > 0
             ? _lastViewportRect
             : new Rect(_lcdViewport.Margin.Left, _lcdViewport.Margin.Top, _lcdViewport.Width, _lcdViewport.Height);
-        _overlayImage.Source = GbcaOverlayRenderer.RenderOverlayBitmap(
+        _overlayImage.Source = WiiUOverlayRenderer.RenderOverlayBitmap(
             w, h, vp, plat, prof, pressedMask, _pointerOverlayTurboMask,
             hideControlsDeck: !settings.ShowTouchControls,
             stickLx: _overlayLx, stickLy: _overlayLy,
@@ -1105,7 +1227,7 @@ public class SingleScreenSessionView : Grid
             down);
     }
 
-    private unsafe void PumpDrcPipFrame(GbcaEmulatorSession emu)
+    private unsafe void PumpDrcPipFrame(WiiUEmulatorSession emu)
     {
         if (!emu.CopyLatestDrcFrameBgra(ref _drcPipBgra, out int w, out int h, out long seq)) return;
         if (seq == _drcPipSeq || w <= 0 || h <= 0) return;
@@ -1186,6 +1308,7 @@ public class SingleScreenSessionView : Grid
     {
         var emu = StormWiiUUiState.Instance.Emulator;
         emu.SetKeyboardMask(_keyboardMask);
+        emu.SetKeyboardMaskP2(_keyboardMaskP2);
         emu.SetOverlayMask(_pointerOverlayMask | _hudShakeMask);
         emu.SetKeyboardTurboMask(_keyboardTurboMask);
         emu.SetOverlayTurboMask(_pointerOverlayTurboMask);
@@ -1229,7 +1352,7 @@ public class SingleScreenSessionView : Grid
         {
             emu.DrcCompanion.Stop();
             _drcPhoneLabel.Text = "Phone DRC";
-            StormWiiUUiState.Instance.NotifyStatus(GbcaLoc.T("DrcBridgeStatusIdle"));
+            StormWiiUUiState.Instance.NotifyStatus(WiiULoc.T("DrcBridgeStatusIdle"));
         }
         else
         {
@@ -1267,7 +1390,7 @@ public class SingleScreenSessionView : Grid
             settings.ShowFpsOverlay = !settings.ShowFpsOverlay;
             _fpsHudOverlay.IsVisible = settings.ShowFpsOverlay;
             StormWiiUUiState.Instance.SaveSettings();
-            StormWiiUUiState.Instance.NotifyStatus(GbcaLoc.T(settings.ShowFpsOverlay ? "HudFpsOverlayOn" : "HudFpsOverlayOff"));
+            StormWiiUUiState.Instance.NotifyStatus(WiiULoc.T(settings.ShowFpsOverlay ? "HudFpsOverlayOn" : "HudFpsOverlayOff"));
             e.Handled = true;
             return;
         }
@@ -1279,15 +1402,15 @@ public class SingleScreenSessionView : Grid
         }
         if (MatchesBindingOrDefault(e.Key, settings.KeyBindings, "SlotPrev", Key.F6))
         {
-            _activeSlot = (_activeSlot + GbcaEmulatorSession.SavestateSlotCount - 1) % GbcaEmulatorSession.SavestateSlotCount;
-            StormWiiUUiState.Instance.NotifyStatus(GbcaLoc.Format("HudSlotSelectedFmt", _activeSlot + 1));
+            _activeSlot = (_activeSlot + WiiUEmulatorSession.SavestateSlotCount - 1) % WiiUEmulatorSession.SavestateSlotCount;
+            StormWiiUUiState.Instance.NotifyStatus(WiiULoc.Format("HudSlotSelectedFmt", _activeSlot + 1));
             e.Handled = true;
             return;
         }
         if (MatchesBindingOrDefault(e.Key, settings.KeyBindings, "SlotNext", Key.F7))
         {
-            _activeSlot = (_activeSlot + 1) % GbcaEmulatorSession.SavestateSlotCount;
-            StormWiiUUiState.Instance.NotifyStatus(GbcaLoc.Format("HudSlotSelectedFmt", _activeSlot + 1));
+            _activeSlot = (_activeSlot + 1) % WiiUEmulatorSession.SavestateSlotCount;
+            StormWiiUUiState.Instance.NotifyStatus(WiiULoc.Format("HudSlotSelectedFmt", _activeSlot + 1));
             e.Handled = true;
             return;
         }
@@ -1313,7 +1436,7 @@ public class SingleScreenSessionView : Grid
         {
             settings.AudioMuted = !settings.AudioMuted;
             StormWiiUUiState.Instance.SaveSettings();
-            StormWiiUUiState.Instance.NotifyStatus(GbcaLoc.T(settings.AudioMuted ? "HudAudioMuted" : "HudAudioUnmuted"));
+            StormWiiUUiState.Instance.NotifyStatus(WiiULoc.T(settings.AudioMuted ? "HudAudioMuted" : "HudAudioUnmuted"));
             e.Handled = true;
             return;
         }
@@ -1323,7 +1446,7 @@ public class SingleScreenSessionView : Grid
             settings.MasterVolume = Math.Clamp((float)Math.Round(settings.MasterVolume + 0.1f, 2), 0.0f, 2.0f);
             settings.AudioMuted = false;
             StormWiiUUiState.Instance.SaveSettings();
-            StormWiiUUiState.Instance.NotifyStatus(GbcaLoc.Format("HudVolumeFmt", (int)Math.Round(settings.MasterVolume * 100)));
+            StormWiiUUiState.Instance.NotifyStatus(WiiULoc.Format("HudVolumeFmt", (int)Math.Round(settings.MasterVolume * 100)));
             e.Handled = true;
             return;
         }
@@ -1332,7 +1455,7 @@ public class SingleScreenSessionView : Grid
         {
             settings.MasterVolume = Math.Clamp((float)Math.Round(settings.MasterVolume - 0.1f, 2), 0.0f, 2.0f);
             StormWiiUUiState.Instance.SaveSettings();
-            StormWiiUUiState.Instance.NotifyStatus(GbcaLoc.Format("HudVolumeFmt", (int)Math.Round(settings.MasterVolume * 100)));
+            StormWiiUUiState.Instance.NotifyStatus(WiiULoc.Format("HudVolumeFmt", (int)Math.Round(settings.MasterVolume * 100)));
             e.Handled = true;
             return;
         }
@@ -1389,12 +1512,26 @@ public class SingleScreenSessionView : Grid
             e.Handled = true;
             return;
         }
+        if (MatchesBinding(e.Key, settings.KeyBindings, "SlowMotion"))
+        {
+            HandleGamepadHotkey("SlowMotion");
+            e.Handled = true;
+            return;
+        }
+        if (MatchesBinding(e.Key, settings.KeyBindings, "FrameAdvance"))
+        {
+            HandleGamepadHotkey("FrameAdvance");
+            e.Handled = true;
+            return;
+        }
 
         uint bit = MapKeyToMask(e.Key, settings.KeyBindings);
         uint turboBit = MapKeyToTurboMask(e.Key, settings.KeyBindings);
-        if (bit != 0 || turboBit != 0)
+        uint bitP2 = settings.KeyBindingsP2 != null ? MapKeyToMask(e.Key, settings.KeyBindingsP2) : 0;
+        if (bit != 0 || turboBit != 0 || bitP2 != 0)
         {
             _keyboardMask |= bit;
+            _keyboardMaskP2 |= bitP2;
             _keyboardTurboMask |= turboBit;
             PushMasks();
             e.Handled = true;
@@ -1426,12 +1563,67 @@ public class SingleScreenSessionView : Grid
 
         uint bit = MapKeyToMask(e.Key, settings.KeyBindings);
         uint turboBit = MapKeyToTurboMask(e.Key, settings.KeyBindings);
-        if (bit != 0 || turboBit != 0)
+        uint bitP2 = settings.KeyBindingsP2 != null ? MapKeyToMask(e.Key, settings.KeyBindingsP2) : 0;
+        if (bit != 0 || turboBit != 0 || bitP2 != 0)
         {
             _keyboardMask &= ~bit;
+            _keyboardMaskP2 &= ~bitP2;
             _keyboardTurboMask &= ~turboBit;
             PushMasks();
             e.Handled = true;
+        }
+    }
+
+    private void HandleGamepadHotkey(string action)
+    {
+        if (!StormWiiUUiState.Instance.IsEmulationActive) return;
+        var emu = StormWiiUUiState.Instance.Emulator;
+        var settings = StormWiiUUiState.Instance.Settings;
+        switch (action)
+        {
+            case "Pause":
+                TogglePauseMenu();
+                break;
+            case "FastForward":
+                if (!_pauseOverlay.IsVisible) ToggleFastForward();
+                break;
+            case "SlowMotion":
+                emu.ToggleSlowMotion();
+                StormWiiUUiState.Instance.NotifyStatus(WiiULoc.T(emu.IsSlowMotion ? "HudSlowMotionOn" : "HudSlowMotionOff"));
+                break;
+            case "FrameAdvance":
+                emu.StepSingleFrame();
+                PushFrameToViewport();
+                StormWiiUUiState.Instance.NotifyStatus(WiiULoc.T("HudFrameAdvance"));
+                break;
+            case "QuickSave":
+                PerformQuickSave(_activeSlot);
+                break;
+            case "QuickLoad":
+                PerformQuickLoad(_activeSlot);
+                break;
+            case "SaveSlotPrev":
+                _activeSlot = (_activeSlot + WiiUEmulatorSession.SavestateSlotCount - 1) % WiiUEmulatorSession.SavestateSlotCount;
+                StormWiiUUiState.Instance.NotifyStatus(WiiULoc.Format("HudSlotSelectedFmt", _activeSlot + 1));
+                break;
+            case "SaveSlotNext":
+                _activeSlot = (_activeSlot + 1) % WiiUEmulatorSession.SavestateSlotCount;
+                StormWiiUUiState.Instance.NotifyStatus(WiiULoc.Format("HudSlotSelectedFmt", _activeSlot + 1));
+                break;
+            case "Screenshot":
+                TakeScreenshot();
+                break;
+            case "MuteAudio":
+                settings.AudioMuted = !settings.AudioMuted;
+                StormWiiUUiState.Instance.SaveSettings();
+                StormWiiUUiState.Instance.NotifyStatus(WiiULoc.T(settings.AudioMuted ? "HudAudioMuted" : "HudAudioUnmuted"));
+                break;
+            case "DrcSwap":
+                ToggleDrcSwap();
+                break;
+            case "Rewind":
+                PerformRewind();
+                break;
         }
     }
 
@@ -1542,11 +1734,14 @@ public class SingleScreenSessionView : Grid
         _pauseOverlay.IsVisible = open;
         if (open)
         {
+            _speedWheelOverlay.Dismiss();
             _keyboardMask = 0;
+            _keyboardMaskP2 = 0;
             _pointerOverlayMask = 0;
             PushMasks();
         }
         StormWiiUUiState.Instance.SetPaused(open);
+        UpdateSpeedHotkeyVisuals();
         if (open)
         {
             _fgLoopActive = false;
@@ -1581,7 +1776,7 @@ public class SingleScreenSessionView : Grid
         if (StormWiiUUiState.Instance.Emulator.IsHardcoreMode ||
             !StormWiiUUiState.Instance.RetroAchievements.IsFeatureAllowedInCurrentMode("loadstate"))
         {
-            StormWiiUUiState.Instance.NotifyStatus(GbcaLoc.T("CoreLoadHardcoreBlocked"));
+            StormWiiUUiState.Instance.NotifyStatus(WiiULoc.T("CoreLoadHardcoreBlocked"));
             return;
         }
         _activeSlot = slot;
@@ -1601,13 +1796,13 @@ public class SingleScreenSessionView : Grid
         if (StormWiiUUiState.Instance.Emulator.IsHardcoreMode ||
             !StormWiiUUiState.Instance.RetroAchievements.IsFeatureAllowedInCurrentMode("rewind"))
         {
-            StormWiiUUiState.Instance.NotifyStatus(GbcaLoc.T("CoreRewindHardcoreBlocked"));
+            StormWiiUUiState.Instance.NotifyStatus(WiiULoc.T("CoreRewindHardcoreBlocked"));
             return;
         }
         if (StormWiiUUiState.Instance.Emulator.RewindStep())
         {
             PushFrameToViewport();
-            StormWiiUUiState.Instance.NotifyStatus(GbcaLoc.T("HudRewindDone"));
+            StormWiiUUiState.Instance.NotifyStatus(WiiULoc.T("HudRewindDone"));
         }
     }
 
@@ -1622,11 +1817,11 @@ public class SingleScreenSessionView : Grid
             string file = Path.Combine(StormWiiUPaths.ScreenshotsDirectory, $"{key}_{DateTime.Now:yyyyMMdd_HHmmss}.png");
             BitmapHelper.SaveBgraPng(snap, w, h, file);
             AuroraTactileFeedbackService.Instance.PlayAchievementChime();
-            StormWiiUUiState.Instance.NotifyStatus(GbcaLoc.Format("HudScreenshotSavedFmt", Path.GetFileName(file)));
+            StormWiiUUiState.Instance.NotifyStatus(WiiULoc.Format("HudScreenshotSavedFmt", Path.GetFileName(file)));
         }
         catch (Exception ex)
         {
-            StormWiiUUiState.Instance.NotifyStatus(GbcaLoc.Format("HudScreenshotErrFmt", ex.Message));
+            StormWiiUUiState.Instance.NotifyStatus(WiiULoc.Format("HudScreenshotErrFmt", ex.Message));
         }
     }
 

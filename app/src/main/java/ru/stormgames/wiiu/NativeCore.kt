@@ -254,6 +254,7 @@ object NativeCore {
     @JvmStatic external fun nativeInspectRomBuffer(data: ByteArray, virtualName: String): String?
     @JvmStatic external fun nativeGetRomInfo(handle: Long): String?
     @JvmStatic external fun nativeSetSystemPaths(handle: Long, mlcPath: String, keysPath: String, fontsDir: String): Int
+    @JvmStatic external fun nativePreinitSystemPaths(mlcPath: String, keysPath: String, fontsDir: String): Int
 
     @JvmStatic external fun nativeSetConfig(
         handle: Long,
@@ -278,6 +279,7 @@ object NativeCore {
 
     @JvmStatic external fun nativeSetKeys(handle: Long, mask: Int)
     @JvmStatic external fun nativeSetPlayerKeys(handle: Long, player: Int, mask: Int)
+    @JvmStatic external fun nativeSetPlayerInput(handle: Long, player: Int, mask: Int, lx: Float, ly: Float, rx: Float, ry: Float)
     @JvmStatic external fun nativeSetVpadInput(
         handle: Long,
         buttonsMask: Int,
@@ -303,6 +305,7 @@ object NativeCore {
     @JvmStatic external fun nativeCopyFrame(handle: Long, dstPixels: IntArray, dstStridePx: Int, pixelFormat: Int): Int
     @JvmStatic external fun nativeCopyDrcFrame(handle: Long, dstPixels: IntArray, dstStridePx: Int, pixelFormat: Int): Int
     @JvmStatic external fun nativeRewindStep(handle: Long): Int
+    @JvmStatic external fun nativeRewindStepSpeed(handle: Long, speedMult: Float): Int
     @JvmStatic external fun nativeRewindAvailableFrames(handle: Long): Int
 
     @JvmStatic external fun nativeSaveStateFile(handle: Long, path: String): Int
@@ -332,6 +335,17 @@ object NativeCore {
     @JvmStatic external fun nativeIsLibrashaderAvailable(): Boolean
     @JvmStatic external fun nativeGetLibrashaderStatus(): String
     @JvmStatic external fun nativeSetRetroArchShader(presetPath: String)
+    @JvmStatic external fun nativeRenderSlangPresetPreview(
+        srcArgb: IntArray,
+        srcW: Int,
+        srcH: Int,
+        presetPath: String,
+        dstArgb: IntArray,
+        dstW: Int,
+        dstH: Int,
+        colorCorrectionMode: Int,
+    ): Boolean
+    @JvmStatic external fun nativeReleaseSlangPreviewer()
     @JvmStatic external fun nativeSetCacheDir(cacheDir: String)
     @JvmStatic external fun nativeSetEmulationThreadTuning(pinBigCores: Boolean, adpfEnabled: Boolean)
 

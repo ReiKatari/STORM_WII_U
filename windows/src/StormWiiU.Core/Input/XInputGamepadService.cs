@@ -95,24 +95,85 @@ public sealed unsafe class XInputGamepadService
     }
 
     /// <summary>
-    /// Reads XInput player 0 full state including turbo buttons and both analog sticks.
+    /// Checks whether a given XInput user slot (0..3) is currently connected.
     /// </summary>
-    public GamepadPollResult PollFullState(bool xyAsTurbo)
+    public bool IsDeviceConnected(int userIndex)
     {
-        if (_xInputGetState == null)
+        if (_xInputGetState == null || userIndex is < 0 or > 3) return false;
+        XINPUT_STATE state = default;
+        return _xInputGetState((uint)userIndex, &state) == 0;
+    }
+
+    /// <summary>
+    /// Checks if a hotkey token (or '+' combo like "Back+Start") is held on userIndex without stick bleed.
+    /// </summary>
+    public bool IsTokenActive(int userIndex, string? token)
+    {
+        if (_xInputGetState == null || userIndex is < 0 or > 3 || string.IsNullOrWhiteSpace(token)) return false;
+        XINPUT_STATE state = default;
+        if (_xInputGetState((uint)userIndex, &state) != 0) return false;
+
+        foreach (string rawPart in token.Split('+', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
-            IsConnected = false;
+            if (!IsSingleTokenActive(in state.Gamepad, rawPart)) return false;
+        }
+        return true;
+    }
+
+    private static bool IsSingleTokenActive(in XINPUT_GAMEPAD g, string part)
+    {
+        ushort b = g.wButtons;
+        return part.ToUpperInvariant() switch
+        {
+            "A" => (b & XINPUT_GAMEPAD_A) != 0,
+            "B" => (b & XINPUT_GAMEPAD_B) != 0,
+            "X" => (b & XINPUT_GAMEPAD_X) != 0,
+            "Y" => (b & XINPUT_GAMEPAD_Y) != 0,
+            "LB" or "L" => (b & XINPUT_GAMEPAD_LEFT_SHOULDER) != 0,
+            "RB" or "R" => (b & XINPUT_GAMEPAD_RIGHT_SHOULDER) != 0,
+            "LT" or "ZL" => g.bLeftTrigger > 120,
+            "RT" or "ZR" => g.bRightTrigger > 120,
+            "BACK" or "SELECT" or "MINUS" => (b & XINPUT_GAMEPAD_BACK) != 0,
+            "START" or "PLUS" => (b & XINPUT_GAMEPAD_START) != 0,
+            "LS" or "L3" => (b & XINPUT_GAMEPAD_LEFT_THUMB) != 0,
+            "RS" or "R3" => (b & XINPUT_GAMEPAD_RIGHT_THUMB) != 0,
+            "DPADUP" => (b & XINPUT_GAMEPAD_DPAD_UP) != 0,
+            "DPADDOWN" => (b & XINPUT_GAMEPAD_DPAD_DOWN) != 0,
+            "DPADLEFT" => (b & XINPUT_GAMEPAD_DPAD_LEFT) != 0,
+            "DPADRIGHT" => (b & XINPUT_GAMEPAD_DPAD_RIGHT) != 0,
+            "RSTICKLEFT" => g.sThumbRX < -16000 && Math.Abs((int)g.sThumbRY) < 16000,
+            "RSTICKRIGHT" => g.sThumbRX > 16000 && Math.Abs((int)g.sThumbRY) < 16000,
+            "RSTICKUP" => g.sThumbRY > 16000 && Math.Abs((int)g.sThumbRX) < 16000,
+            "RSTICKDOWN" => g.sThumbRY < -16000 && Math.Abs((int)g.sThumbRX) < 16000,
+            "LSTICKLEFT" => g.sThumbLX < -16000 && Math.Abs((int)g.sThumbLY) < 16000,
+            "LSTICKRIGHT" => g.sThumbLX > 16000 && Math.Abs((int)g.sThumbLY) < 16000,
+            "LSTICKUP" => g.sThumbLY > 16000 && Math.Abs((int)g.sThumbLX) < 16000,
+            "LSTICKDOWN" => g.sThumbLY < -16000 && Math.Abs((int)g.sThumbLX) < 16000,
+            _ => false,
+        };
+    }
+
+    /// <summary>
+    /// Reads XInput player state for userIndex (0..3) including turbo buttons and both analog sticks.
+    /// </summary>
+    public GamepadPollResult PollFullState(bool xyAsTurbo) => PollPlayerState(0, xyAsTurbo);
+
+    public GamepadPollResult PollPlayerState(int userIndex, bool xyAsTurbo)
+    {
+        if (_xInputGetState == null || userIndex is < 0 or > 3)
+        {
+            if (userIndex == 0) IsConnected = false;
             return default;
         }
 
         XINPUT_STATE state = default;
-        if (_xInputGetState(0, &state) != 0)
+        if (_xInputGetState((uint)userIndex, &state) != 0)
         {
-            IsConnected = false;
+            if (userIndex == 0) IsConnected = false;
             return default;
         }
 
-        IsConnected = true;
+        if (userIndex == 0) IsConnected = true;
         float lx = Math.Clamp(state.Gamepad.sThumbLX / 32767f, -1f, 1f);
         float ly = Math.Clamp(state.Gamepad.sThumbLY / 32767f, -1f, 1f);
         float rx = Math.Clamp(state.Gamepad.sThumbRX / 32767f, -1f, 1f);

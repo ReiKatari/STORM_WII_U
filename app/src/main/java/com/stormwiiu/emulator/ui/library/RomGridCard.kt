@@ -58,7 +58,7 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.stormwiiu.emulator.R
-import com.stormwiiu.emulator.data.GbcaPrefs
+import com.stormwiiu.emulator.data.WiiUPrefs
 import com.stormwiiu.emulator.model.RomEntry
 import com.stormwiiu.emulator.model.RomModTagExtractor
 import com.stormwiiu.emulator.sgw.SgwInstalledMeta
@@ -267,7 +267,7 @@ fun RomGridCard(
 ) {
     val colors = watermelon
     val context = LocalContext.current
-    val cfg = GbcaPrefs.coreConfigState.value
+    val cfg = WiiUPrefs.coreConfigState.value
     val cardStyle = AppThemeManager.cardStyleState.value
     val title = rom.formattedTitle(cfg.romDisplayNameMode == 1)
 
@@ -334,10 +334,15 @@ fun RomGridCard(
                 onLongClick = onLongPress,
             ),
     ) {
-        if (!boxArtPath.isNullOrBlank()) {
-            val imageRequest = remember(boxArtPath) {
+        val artData: Any? = when {
+            !boxArtPath.isNullOrBlank() -> File(boxArtPath)
+            rom.isCloudSgw && rom.sgwCoverUrl.isNotBlank() -> rom.sgwCoverUrl
+            else -> null
+        }
+        if (artData != null) {
+            val imageRequest = remember(artData) {
                 ImageRequest.Builder(context)
-                    .data(File(boxArtPath))
+                    .data(artData)
                     .size(400, 400)
                     .allowRgb565(true)
                     .crossfade(false)
@@ -478,20 +483,12 @@ fun RomGridCard(
                     .padding(end = 4.dp),
                 verticalArrangement = Arrangement.spacedBy(3.dp),
             ) {
-                if (cfg.showPlatformBadge || cfg.showRegionBadge) {
+                if (cfg.showRegionBadge) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        if (cfg.showPlatformBadge) {
-                            StormCoverPlatformPill(
-                                text = rom.platformLabel,
-                                accent = platformCoverPillColor(rom.platform),
-                            )
-                        }
-                        if (cfg.showRegionBadge) {
-                            RegionBadge(flag = regFlag, code = regCode)
-                        }
+                        RegionBadge(flag = regFlag, code = regCode)
                     }
                 }
                 if (modLabel != null) {
@@ -642,7 +639,7 @@ fun RomListRow(
     val colors = watermelon
     val pills = rememberStormPillPalette()
     val context = LocalContext.current
-    val cfg = GbcaPrefs.coreConfigState.value
+    val cfg = WiiUPrefs.coreConfigState.value
     val title = rom.formattedTitle(cfg.romDisplayNameMode == 1)
     val (regFlag, regCode) = remember(rom.gameCode, rom.fileName, rom.region) { resolveRomRegionBadge(rom) }
     val isTranslated = remember(rom.fileName, installedMeta) {
@@ -765,20 +762,6 @@ fun RomListRow(
                 }
 
                 ScanlinesOverlay()
-
-                Column(
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(3.dp),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    if (cfg.showPlatformBadge) {
-                        StormCoverPlatformPill(
-                            text = rom.platformLabel,
-                            accent = platformCoverPillColor(rom.platform),
-                        )
-                    }
-                }
 
                 if (rom.isFavorite) {
                     Box(

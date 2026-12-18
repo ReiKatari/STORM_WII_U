@@ -87,7 +87,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.stormwiiu.emulator.R
-import com.stormwiiu.emulator.data.GbcaPrefs
+import com.stormwiiu.emulator.data.WiiUPrefs
 import com.stormwiiu.emulator.ui.common.StormBottomBackBar
 import com.stormwiiu.emulator.ui.common.StormDialogImmersiveEffect
 import com.stormwiiu.emulator.ui.common.StormDsCompactConfirmDialog
@@ -145,8 +145,8 @@ fun VulkanDriverManagerSheet(
             )
         )
     }
-    val installedDrivers = GbcaPrefs.installedVulkanDriversState.value
-    val activeDriverPath = GbcaPrefs.coreConfigState.value.customVulkanDriverPath
+    val installedDrivers = WiiUPrefs.installedVulkanDriversState.value
+    val activeDriverPath = WiiUPrefs.coreConfigState.value.customVulkanDriverPath
 
     var selectedTab by remember { mutableIntStateOf(0) }
     var repoGroups by remember { mutableStateOf<List<VulkanDriverRepoGroup>>(emptyList()) }
@@ -259,8 +259,8 @@ fun VulkanDriverManagerSheet(
         val liveRelease = repoGroups.firstOrNull { it.spec.id == "storm_driver" }?.releases?.firstOrNull()
         val liveAsset = liveRelease?.assets?.firstOrNull()
         val urls = if (liveAsset != null) {
-            if (liveAsset.name.equals("STORM_DRIVER_12.0.0.zip", ignoreCase = true)) {
-                (liveAsset.allUrls() + VulkanDriverRepository.STORM_DRIVER_MIRRORS).distinct()
+            if (liveAsset.name.startsWith("STORM_DRIVER_", ignoreCase = true)) {
+                (liveAsset.allUrls() + VulkanDriverRepository.stormDriverMirrorsFor(liveRelease.tagName, liveAsset.name)).distinct()
             } else {
                 liveAsset.allUrls()
             }
@@ -270,10 +270,10 @@ fun VulkanDriverManagerSheet(
         startInstall(
             PendingDriverInstall(
                 downloadKey = "storm_quick",
-                displayName = liveRelease?.title ?: "STORM DRIVER 12.0.0",
+                displayName = liveRelease?.title ?: "STORM DRIVER 13.0.0",
                 urls = urls,
                 sourceRepo = "storm_driver",
-                assetFileName = liveAsset?.name ?: "STORM_DRIVER_12.0.0.zip",
+                assetFileName = liveAsset?.name ?: "STORM_DRIVER_13.0.0.zip",
             )
         )
     }

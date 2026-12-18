@@ -24,7 +24,7 @@ namespace StormWiiU.UI.Views.Bento;
 /// </summary>
 public class BentoRomCard : AuroraGlassCard
 {
-    private readonly GbcaRomRecord _rom;
+    private readonly WiiURomRecord _rom;
     private readonly Border _box3D;
     private readonly Image _coverImage;
     private readonly Border _fallbackArt;
@@ -40,9 +40,9 @@ public class BentoRomCard : AuroraGlassCard
     private readonly Border _updatePill;
     private readonly TextBlock _updatePillText;
 
-    public GbcaRomRecord Rom => _rom;
+    public WiiURomRecord Rom => _rom;
 
-    public BentoRomCard(GbcaRomRecord rom)
+    public BentoRomCard(WiiURomRecord rom)
     {
         _rom = rom;
         Width = 200;
@@ -155,7 +155,7 @@ public class BentoRomCard : AuroraGlassCard
 
         _updatePillText = new TextBlock
         {
-            Text = GbcaLoc.T("BadgeUpdatePrefix"),
+            Text = WiiULoc.T("BadgeUpdatePrefix"),
             FontSize = 9,
             FontWeight = FontWeight.Bold,
             Foreground = Brushes.White
@@ -305,7 +305,22 @@ public class BentoRomCard : AuroraGlassCard
         };
         DoubleTapped += (_, _) => StormWiiUUiState.Instance.StartEmulation(_rom);
 
-        void OnCoverArtUpdated(GbcaRomRecord updated)
+        if (!rom.IsCloudSgw)
+        {
+            var deleteItem = new MenuItem { Header = WiiULoc.T("BtnDeleteGame") };
+            deleteItem.Click += (_, _) =>
+            {
+                AuroraTactileFeedbackService.Instance.PlayClick();
+                StormWiiUUiState.Instance.RequestDeleteRom(_rom);
+            };
+            var launchItem = new MenuItem { Header = WiiULoc.T("LaunchGame") };
+            launchItem.Click += (_, _) => StormWiiUUiState.Instance.StartEmulation(_rom);
+            var detailsItem = new MenuItem { Header = WiiULoc.T("HeroGameDetails") };
+            detailsItem.Click += (_, _) => StormWiiUUiState.Instance.RequestRomModal(_rom, 0);
+            ContextMenu = new ContextMenu { ItemsSource = new Control[] { launchItem, detailsItem, new Separator(), deleteItem } };
+        }
+
+        void OnCoverArtUpdated(WiiURomRecord updated)
         {
             if (string.Equals(updated.FilePath, _rom.FilePath, StringComparison.OrdinalIgnoreCase))
             {
@@ -328,8 +343,8 @@ public class BentoRomCard : AuroraGlassCard
             StormWiiUUiState.Instance.SettingsSaved += OnSettingsSaved;
             StormWiiUUiState.Instance.RomUpdatesChanged -= OnUpdatesChanged;
             StormWiiUUiState.Instance.RomUpdatesChanged += OnUpdatesChanged;
-            GbcaLoc.LanguageChanged -= OnLanguageChanged;
-            GbcaLoc.LanguageChanged += OnLanguageChanged;
+            WiiULoc.LanguageChanged -= OnLanguageChanged;
+            WiiULoc.LanguageChanged += OnLanguageChanged;
             _sizeText.Text = FormatRomSize(_rom.RomSize);
             RefreshUpdateBadge();
         };
@@ -338,7 +353,7 @@ public class BentoRomCard : AuroraGlassCard
             StormWiiUUiState.Instance.Library.CoverArtUpdated -= OnCoverArtUpdated;
             StormWiiUUiState.Instance.SettingsSaved -= OnSettingsSaved;
             StormWiiUUiState.Instance.RomUpdatesChanged -= OnUpdatesChanged;
-            GbcaLoc.LanguageChanged -= OnLanguageChanged;
+            WiiULoc.LanguageChanged -= OnLanguageChanged;
         };
 
         StormThemeBrushes.BindTheme(this, () =>
@@ -382,8 +397,8 @@ public class BentoRomCard : AuroraGlassCard
             _updatePill.IsVisible = false;
             return;
         }
-        _updatePillText.Text = $"{Core.Localization.GbcaLoc.T("BadgeUpdatePrefix")} {upd.RemoteVersion}";
-        ToolTip.SetTip(_updatePill, Core.Localization.GbcaLoc.T("CatalogUpdateTooltip"));
+        _updatePillText.Text = $"{Core.Localization.WiiULoc.T("BadgeUpdatePrefix")} {upd.RemoteVersion}";
+        ToolTip.SetTip(_updatePill, Core.Localization.WiiULoc.T("CatalogUpdateTooltip"));
         _updatePill.IsVisible = true;
     }
 
@@ -425,7 +440,7 @@ public class BentoRomCard : AuroraGlassCard
         _fallbackArt.IsVisible = bmp == null;
     }
 
-    private static StackPanel BuildProceduralBoxPlaceholder(GbcaRomRecord rom, Color platColor, out TextBlock titleBlock)
+    private static StackPanel BuildProceduralBoxPlaceholder(WiiURomRecord rom, Color platColor, out TextBlock titleBlock)
     {
         var s = new StackPanel
         {
@@ -496,8 +511,8 @@ public class BentoRomCard : AuroraGlassCard
 
     public static string FormatRomSize(uint bytes)
     {
-        if (bytes >= 1024 * 1024) return GbcaLoc.Format("SizeMbFmt", bytes / (1024.0 * 1024.0));
-        return GbcaLoc.Format("SizeKbFmt", Math.Max(1, bytes / 1024.0));
+        if (bytes >= 1024 * 1024) return WiiULoc.Format("SizeMbFmt", bytes / (1024.0 * 1024.0));
+        return WiiULoc.Format("SizeKbFmt", Math.Max(1, bytes / 1024.0));
     }
 
     private void UpdateFavoriteVisual()

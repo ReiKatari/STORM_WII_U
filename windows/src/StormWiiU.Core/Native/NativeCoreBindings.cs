@@ -47,19 +47,21 @@ public static class StormPlatformExtensions
 {
     public static string GetDisplayName(this StormPlatform platform) => platform switch
     {
-        StormPlatform.WiiUeShop => "Nintendo Wii U eShop",
-        StormPlatform.WiiUHomebrew => "Nintendo Wii U Homebrew",
+        StormPlatform.WiiUeShop => "Nintendo Wii U (Shop)",
+        StormPlatform.WiiUHomebrew => "Nintendo Wii U (Homebrew)",
         _ => "Nintendo Wii U",
     };
 
     public static string GetLinkedGroup(this StormPlatform platform) => platform switch
     {
-        StormPlatform.WiiU or StormPlatform.WiiUeShop or StormPlatform.WiiUHomebrew => "wiiu_family",
+        StormPlatform.WiiUHomebrew => "wiiu_homebrew",
         _ => "wiiu_family",
     };
 
     public static bool MatchesLinkedGroup(this StormPlatform filter, StormPlatform candidate) =>
-        filter == candidate || filter.GetLinkedGroup() == candidate.GetLinkedGroup();
+        filter == candidate ||
+        (filter != StormPlatform.WiiUHomebrew && candidate != StormPlatform.WiiUHomebrew &&
+         filter.GetLinkedGroup() == candidate.GetLinkedGroup());
 }
 
 public enum StormCompilerMode : int
@@ -512,6 +514,12 @@ public static unsafe class NativeCoreBindings
     public static extern int storm_wii_u_set_audio_config(nint ctx, StormWiiUAudioConfig* cfg);
 
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+    public static extern int storm_wii_u_preinit_system_paths(
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string mlc_path,
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string keys_path,
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string fonts_dir);
+
+    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
     public static extern int storm_wii_u_set_system_paths(nint ctx,
         [MarshalAs(UnmanagedType.LPUTF8Str)] string mlc_path,
         [MarshalAs(UnmanagedType.LPUTF8Str)] string keys_path,
@@ -540,6 +548,9 @@ public static unsafe class NativeCoreBindings
 
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
     public static extern void storm_wii_u_set_player_keys(nint ctx, int player_0_to_3, uint mask);
+
+    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+    public static extern void storm_wii_u_set_player_input(nint ctx, int player_0_to_3, uint buttons_mask, float lx, float ly, float rx, float ry);
 
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
     public static extern void storm_wii_u_set_vpad_input(nint ctx, uint buttons_mask,
@@ -616,6 +627,9 @@ public static unsafe class NativeCoreBindings
 
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
     public static extern int storm_wii_u_rewind_step(nint ctx);
+
+    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+    public static extern int storm_wii_u_rewind_step_speed(nint ctx, float speed_mult);
 
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
     public static extern int storm_wii_u_rewind_available_frames(nint ctx);

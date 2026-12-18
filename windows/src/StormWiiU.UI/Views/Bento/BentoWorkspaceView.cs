@@ -37,7 +37,9 @@ public class BentoWorkspaceView : Grid
         HasSaves = 13,
     }
 
-    private readonly WrapPanel _chipsPanel;
+    private readonly StackPanel _dropdownBar;
+    private readonly ComboBox _platformDropdown;
+    private readonly ComboBox _statusDropdown;
     private readonly WrapPanel _modChipsPanel;
     private readonly WrapPanel _romsWrapPanel;
     private readonly ScrollViewer _cardsScrollViewer;
@@ -56,9 +58,10 @@ public class BentoWorkspaceView : Grid
     private readonly Border _quickJumpBubble;
     private readonly TextBlock _quickJumpBubbleText;
     private readonly List<(string Bucket, BentoRomCard FirstCard, Border ItemBorder, TextBlock ItemLabel)> _quickJumpItems = [];
-    private readonly List<(WorkspaceFilterKind Filter, Color Accent, Border Chip, TextBlock Label)> _chips = [];
     private readonly List<(string ModFilter, Border Chip, TextBlock Label)> _modChips = [];
+    private WiiUPlatformFilter _activePlatformFilter = WiiUPlatformFilter.All;
     private WorkspaceFilterKind _activeWorkspaceFilter = WorkspaceFilterKind.All;
+    private bool _suppressDropdownEvents;
     private string _lastModChipsKey = string.Empty;
     private string _lastRenderKey = string.Empty;
     private DispatcherTimer? _smoothScrollTimer;
@@ -79,28 +82,53 @@ public class BentoWorkspaceView : Grid
             ColumnDefinitions = new ColumnDefinitions("*,Auto")
         };
 
-        _chipsPanel = new WrapPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-        AddChip(WorkspaceFilterKind.All, AuroraIconKind.FilterFunnel, GbcaLoc.T("FilterAll"), Color.Parse("#38BDF8"));
-        AddChip(WorkspaceFilterKind.WiiU, AuroraIconKind.RomCartridge, "Wii U", Color.Parse("#009AC7"));
-        AddChip(WorkspaceFilterKind.WiiUeShop, AuroraIconKind.RomCartridge, "Nintendo Wii U (Shop)", Color.Parse("#2563EB"));
-        AddChip(WorkspaceFilterKind.WiiUHomebrew, AuroraIconKind.ShaderPrism, "Nintendo Wii U (Homebrew)", Color.Parse("#059669"));
-        AddChip(WorkspaceFilterKind.Favorites, AuroraIconKind.StarFavorite, GbcaLoc.T("FilterFavorites"), Color.Parse("#EF4444"));
-        AddChip(WorkspaceFilterKind.RecentlyPlayed, AuroraIconKind.RecentClock, GbcaLoc.T("FilterRecentPlayed"), Color.Parse("#38BDF8"));
-        AddChip(WorkspaceFilterKind.Unplayed, AuroraIconKind.FilterFunnel, GbcaLoc.T("FilterUnplayed"), Color.Parse("#A855F7"));
-        AddChip(WorkspaceFilterKind.HasSaves, AuroraIconKind.SaveSlotRibbon, GbcaLoc.T("FilterHasSaves"), Color.Parse("#10B981"));
-        AddChip(WorkspaceFilterKind.RusTranslations, AuroraIconKind.AiTranslatorSpark, GbcaLoc.T("FilterRusTranslations"), Color.Parse("#10B981"));
-        AddChip(WorkspaceFilterKind.WithAchievements, AuroraIconKind.SpeedGauge, GbcaLoc.T("FilterWithAchievements"), Color.Parse("#06B6D4"));
-        controlsBar.Children.Add(_chipsPanel);
+        _dropdownBar = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
+        _platformDropdown = StormPlatformDropdownHelper.CreateIconDropdown(230, 320);
+        _platformDropdown.SelectionChanged += (_, _) =>
+        {
+            if (_suppressDropdownEvents) return;
+            if (_platformDropdown.SelectedItem is StormDropdownOptionItem item)
+            {
+                AuroraTactileFeedbackService.Instance.PlayClick();
+                _activePlatformFilter = item.Key switch
+                {
+                    "wiiu" => WiiUPlatformFilter.WiiU,
+                    "wiiu_shop" => WiiUPlatformFilter.WiiUeShop,
+                    "wiiu_homebrew" => WiiUPlatformFilter.WiiUHomebrew,
+                    _ => WiiUPlatformFilter.All,
+                };
+                if (_activeWorkspaceFilter == WorkspaceFilterKind.Favorites)
+                    _activeWorkspaceFilter = WorkspaceFilterKind.All;
+                StormWiiUUiState.Instance.SetFilter(_activePlatformFilter);
+            }
+        };
+        _statusDropdown = StormPlatformDropdownHelper.CreateIconDropdown(180, 250);
+        _statusDropdown.SelectionChanged += (_, _) =>
+        {
+            if (_suppressDropdownEvents) return;
+            if (_statusDropdown.SelectedItem is StormDropdownOptionItem item && Enum.TryParse<WorkspaceFilterKind>(item.Key, out var wk))
+            {
+                AuroraTactileFeedbackService.Instance.PlayClick();
+                _activeWorkspaceFilter = wk;
+                var coreFilter = wk == WorkspaceFilterKind.Favorites ? WiiUPlatformFilter.Favorites : _activePlatformFilter;
+                StormWiiUUiState.Instance.SetFilter(coreFilter);
+                RefreshGrid();
+            }
+        };
+        PopulateFilterDropdowns();
+        _dropdownBar.Children.Add(_platformDropdown);
+        _dropdownBar.Children.Add(_statusDropdown);
+        controlsBar.Children.Add(_dropdownBar);
 
         var rightStack = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
-        (_viewToggleBtn, _viewToggleLabel) = CreateActionButton(AuroraIconKind.LibraryGrid, GbcaLoc.T("ViewToggleLabel"), () =>
+        (_viewToggleBtn, _viewToggleLabel) = CreateActionButton(AuroraIconKind.LibraryGrid, WiiULoc.T("ViewToggleLabel"), () =>
         {
-            var next = StormWiiUUiState.Instance.ActiveViewMode == GbcaViewMode.BentoCards
-                ? GbcaViewMode.CollectorTable
-                : GbcaViewMode.BentoCards;
+            var next = StormWiiUUiState.Instance.ActiveViewMode == WiiUViewMode.BentoCards
+                ? WiiUViewMode.CollectorTable
+                : WiiUViewMode.BentoCards;
             StormWiiUUiState.Instance.SetViewMode(next);
         });
-        (_scanBtn, _scanLabel) = CreateActionButton(AuroraIconKind.FolderVault, GbcaLoc.T("BtnAddFolder"), async () => await PickAndScanFolderAsync());
+        (_scanBtn, _scanLabel) = CreateActionButton(AuroraIconKind.FolderVault, WiiULoc.T("BtnAddFolder"), async () => await PickAndScanFolderAsync());
         rightStack.Children.Add(_viewToggleBtn);
         rightStack.Children.Add(_scanBtn);
         controlsBar.Children.Add(rightStack);
@@ -140,7 +168,7 @@ public class BentoWorkspaceView : Grid
         };
         _sgwUpdatesOpenLabel = new TextBlock
         {
-            Text = GbcaLoc.T("CatalogBannerOpenUpdates"),
+            Text = WiiULoc.T("CatalogBannerOpenUpdates"),
             FontSize = 11.5,
             FontWeight = FontWeight.Bold,
             Foreground = Brushes.White,
@@ -304,7 +332,7 @@ public class BentoWorkspaceView : Grid
         StormWiiUUiState.Instance.StateChanged += RefreshGrid;
         StormWiiUUiState.Instance.RomUpdatesChanged += () => Dispatcher.UIThread.Post(RefreshUpdateBanner);
         StormWiiUUiState.Instance.RomSelected += UpdateSelectionVisual;
-        GbcaLoc.LanguageChanged += _ => Dispatcher.UIThread.Post(ApplyLocalization);
+        WiiULoc.LanguageChanged += _ => Dispatcher.UIThread.Post(ApplyLocalization);
         StormThemeBrushes.BindTheme(this, () =>
         {
             UpdateChipStyles();
@@ -319,7 +347,7 @@ public class BentoWorkspaceView : Grid
         RefreshGrid();
     }
 
-    private IReadOnlyList<GbcaRomRecord> GetWorkspaceFilteredRoms()
+    private IReadOnlyList<WiiURomRecord> GetWorkspaceFilteredRoms()
     {
         var list = StormWiiUUiState.Instance.GetFilteredRoms();
         return _activeWorkspaceFilter switch
@@ -335,19 +363,9 @@ public class BentoWorkspaceView : Grid
 
     private void ApplyLocalization()
     {
-        foreach (var item in _chips)
-        {
-            item.Label.Text = item.Filter switch
-            {
-                WorkspaceFilterKind.All => GbcaLoc.T("FilterAll"),
-                WorkspaceFilterKind.Favorites => GbcaLoc.T("FilterFavorites"),
-                WorkspaceFilterKind.RusTranslations => GbcaLoc.T("FilterRusTranslations"),
-                WorkspaceFilterKind.WithAchievements => GbcaLoc.T("FilterWithAchievements"),
-                _ => item.Label.Text,
-            };
-        }
-        _scanLabel.Text = GbcaLoc.T("BtnAddFolder");
-        _viewToggleLabel.Text = GbcaLoc.T("ViewToggleLabel");
+        PopulateFilterDropdowns();
+        _scanLabel.Text = WiiULoc.T("BtnAddFolder");
+        _viewToggleLabel.Text = WiiULoc.T("ViewToggleLabel");
         RefreshUpdateBanner();
         _heroCard.ApplyLocalization();
         _hwCard.ApplyLocalization();
@@ -355,64 +373,58 @@ public class BentoWorkspaceView : Grid
         RefreshGrid();
     }
 
-    private void AddChip(WorkspaceFilterKind filter, AuroraIconKind icon, string label, Color accent)
+    private void PopulateFilterDropdowns()
     {
-        var chip = new Border
+        _suppressDropdownEvents = true;
+        try
         {
-            Height = 32,
-            Padding = new Thickness(10, 4),
-            Margin = new Thickness(0, 0, 8, 6),
-            CornerRadius = new CornerRadius(16),
-            BorderThickness = new Thickness(1),
-            Cursor = new Cursor(StandardCursorType.Hand)
-        };
-        var stack = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, VerticalAlignment = VerticalAlignment.Center };
-        stack.Children.Add(new AuroraVectorIcon { Kind = icon, Size = 14, VerticalAlignment = VerticalAlignment.Center });
-        var tb = new TextBlock { Text = label, FontSize = 11.5, FontWeight = FontWeight.Medium, VerticalAlignment = VerticalAlignment.Center };
-        stack.Children.Add(tb);
-        chip.Child = stack;
-
-        chip.PointerPressed += (_, _) =>
-        {
-            AuroraTactileFeedbackService.Instance.PlayClick();
-            _activeWorkspaceFilter = filter;
-            var coreFilter = filter switch
+            var platItems = new List<StormDropdownOptionItem>
             {
-                WorkspaceFilterKind.WiiU => GbcaPlatformFilter.WiiU,
-                WorkspaceFilterKind.WiiUeShop => GbcaPlatformFilter.WiiUeShop,
-                WorkspaceFilterKind.WiiUHomebrew => GbcaPlatformFilter.WiiUHomebrew,
-                WorkspaceFilterKind.Favorites => GbcaPlatformFilter.Favorites,
-                _ => GbcaPlatformFilter.All,
+                new() { Key = "all", Label = WiiULoc.T("FilterAll"), IconFile = "ic_plat_all.png" },
+                new() { Key = "wiiu", Label = "Nintendo Wii U", IconFile = "ic_plat_wiiu.png" },
+                new() { Key = "wiiu_shop", Label = "Nintendo Wii U (Shop)", IconFile = "ic_plat_wiiu_shop.png" },
+                new() { Key = "wiiu_homebrew", Label = "Nintendo Wii U (Homebrew)", IconFile = "ic_plat_wiiu_homebrew.png" },
             };
-            StormWiiUUiState.Instance.SetFilter(coreFilter);
-            UpdateChipStyles();
-        };
+            _platformDropdown.ItemsSource = platItems;
+            string pKey = _activePlatformFilter switch
+            {
+                WiiUPlatformFilter.WiiU => "wiiu",
+                WiiUPlatformFilter.WiiUeShop => "wiiu_shop",
+                WiiUPlatformFilter.WiiUHomebrew => "wiiu_homebrew",
+                _ => "all",
+            };
+            _platformDropdown.SelectedIndex = Math.Max(0, platItems.FindIndex(x => x.Key == pKey));
 
-        _chipsPanel.Children.Add(chip);
-        _chips.Add((filter, accent, chip, tb));
+            var statusItems = new List<StormDropdownOptionItem>
+            {
+                new() { Key = nameof(WorkspaceFilterKind.All), Label = WiiULoc.T("FilterAll"), IconFile = "ic_cat_all_games.png" },
+                new() { Key = nameof(WorkspaceFilterKind.Favorites), Label = WiiULoc.T("FilterFavorites"), IconFile = "ic_cat_favorites.png" },
+                new() { Key = nameof(WorkspaceFilterKind.RecentlyPlayed), Label = WiiULoc.T("FilterRecentPlayed"), IconFile = "ic_cat_recent.png" },
+                new() { Key = nameof(WorkspaceFilterKind.Unplayed), Label = WiiULoc.T("FilterUnplayed"), IconFile = "ic_cat_unplayed.png" },
+                new() { Key = nameof(WorkspaceFilterKind.HasSaves), Label = WiiULoc.T("FilterHasSaves"), IconFile = "ic_cat_saves.png" },
+                new() { Key = nameof(WorkspaceFilterKind.RusTranslations), Label = WiiULoc.T("FilterRusTranslations"), IconFile = "ic_cat_translations.png" },
+                new() { Key = nameof(WorkspaceFilterKind.WithAchievements), Label = WiiULoc.T("FilterWithAchievements"), IconFile = "ic_cat_achievements.png" },
+            };
+            _statusDropdown.ItemsSource = statusItems;
+            _statusDropdown.SelectedIndex = Math.Max(0, statusItems.FindIndex(x => x.Key == _activeWorkspaceFilter.ToString()));
+        }
+        finally
+        {
+            _suppressDropdownEvents = false;
+        }
     }
 
     private void UpdateChipStyles()
     {
         string? activeMod = StormWiiUUiState.Instance.ActiveModFilter;
-        if (StormWiiUUiState.Instance.ActiveFilter == GbcaPlatformFilter.Favorites && _activeWorkspaceFilter != WorkspaceFilterKind.Favorites)
+        if (StormWiiUUiState.Instance.ActiveFilter == WiiUPlatformFilter.Favorites && _activeWorkspaceFilter != WorkspaceFilterKind.Favorites)
         {
             _activeWorkspaceFilter = WorkspaceFilterKind.Favorites;
         }
         var theme = AuroraThemeManager.Instance.CurrentTheme;
-        var (primary, _) = AuroraThemeManager.ResolveAccentColors(theme, AuroraThemeManager.Instance.CurrentAccentOverride);
         bool isDark = theme.IsDark;
-        foreach (var item in _chips)
-        {
-            bool sel = item.Filter == _activeWorkspaceFilter && (item.Filter != WorkspaceFilterKind.All || string.IsNullOrEmpty(activeMod));
-            item.Chip.Background = sel
-                ? new SolidColorBrush(Color.FromArgb(isDark ? (byte)80 : (byte)42, primary.R, primary.G, primary.B))
-                : StormThemeBrushes.CardSurface;
-            item.Chip.BorderBrush = sel
-                ? new SolidColorBrush(primary)
-                : StormThemeBrushes.SubtleBorder;
-            item.Label.Foreground = sel ? StormThemeBrushes.PrimaryText : StormThemeBrushes.BodyText;
-        }
+        _platformDropdown.Foreground = StormThemeBrushes.PrimaryText;
+        _statusDropdown.Foreground = StormThemeBrushes.PrimaryText;
 
         foreach (var item in _modChips)
         {
@@ -432,7 +444,7 @@ public class BentoWorkspaceView : Grid
     private void RebuildModChipsIfNeeded()
     {
         var (totalModCount, options) = StormWiiUUiState.Instance.GetAvailableModOptions();
-        string key = $"{GbcaLoc.CurrentLanguage}|{totalModCount}|{string.Join(",", options.Select(o => $"{o.Tag}:{o.Count}"))}";
+        string key = $"{WiiULoc.CurrentLanguage}|{totalModCount}|{string.Join(",", options.Select(o => $"{o.Tag}:{o.Count}"))}";
         if (key == _lastModChipsKey) return;
         _lastModChipsKey = key;
 
@@ -446,7 +458,7 @@ public class BentoWorkspaceView : Grid
         }
 
         _modChipsPanel.IsVisible = true;
-        AddModChip(RomModTagExtractor.AnyModSentinel, $"{GbcaLoc.T("ModFilterAll")} ({totalModCount})");
+        AddModChip(RomModTagExtractor.AnyModSentinel, $"{WiiULoc.T("ModFilterAll")} ({totalModCount})");
         foreach (var (tag, count) in options)
         {
             AddModChip(tag, $"{tag} ({count})");
@@ -521,9 +533,9 @@ public class BentoWorkspaceView : Grid
             _sgwUpdatesBannerText.Foreground = StormThemeBrushes.PrimaryText;
             _sgwUpdatesBannerText.Text = string.Format(
                 System.Globalization.CultureInfo.InvariantCulture,
-                GbcaLoc.T("CatalogBannerUpdatesFmt"),
+                WiiULoc.T("CatalogBannerUpdatesFmt"),
                 count);
-            _sgwUpdatesOpenLabel.Text = GbcaLoc.T("CatalogBannerOpenUpdates");
+            _sgwUpdatesOpenLabel.Text = WiiULoc.T("CatalogBannerOpenUpdates");
         }
     }
 
@@ -541,7 +553,7 @@ public class BentoWorkspaceView : Grid
         UpdateQuickJumpHighlight();
     }
 
-    private void UpdateSelectionVisual(GbcaRomRecord? selected)
+    private void UpdateSelectionVisual(WiiURomRecord? selected)
     {
         if (!Dispatcher.UIThread.CheckAccess())
         {
@@ -569,7 +581,7 @@ public class BentoWorkspaceView : Grid
 
         var folders = await top.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
         {
-            Title = GbcaLoc.T("PickRomFolderTitle"),
+            Title = WiiULoc.T("PickRomFolderTitle"),
             AllowMultiple = false
         });
         string? folderPath = folders.Count > 0 ? folders[0].TryGetLocalPath() : null;
@@ -581,7 +593,7 @@ public class BentoWorkspaceView : Grid
                 StormWiiUUiState.Instance.SaveSettings();
             }
             await StormWiiUUiState.Instance.Library.ScanDirectoriesAsync(StormWiiUUiState.Instance.Settings.RomDirectories);
-            StormWiiUUiState.Instance.NotifyStatus(GbcaLoc.Format("FolderAddedFmt", folderPath));
+            StormWiiUUiState.Instance.NotifyStatus(WiiULoc.Format("FolderAddedFmt", folderPath));
         }
     }
 
@@ -594,8 +606,8 @@ public class BentoWorkspaceView : Grid
         }
         RebuildModChipsIfNeeded();
         UpdateChipStyles();
-        bool isTable = StormWiiUUiState.Instance.ActiveViewMode == GbcaViewMode.CollectorTable;
-        _viewToggleLabel.Text = GbcaLoc.T("ViewToggleLabel");
+        bool isTable = StormWiiUUiState.Instance.ActiveViewMode == WiiUViewMode.CollectorTable;
+        _viewToggleLabel.Text = WiiULoc.T("ViewToggleLabel");
         _cardsScrollViewer.IsVisible = !isTable;
         _romsWrapPanel.IsVisible = !isTable;
         _collectorTable.IsVisible = isTable;
@@ -614,9 +626,9 @@ public class BentoWorkspaceView : Grid
         {
             var emptyCard = new AuroraGlassCard { Margin = new Thickness(16), Padding = new Thickness(20), MinWidth = 420 };
             var es = new StackPanel { Spacing = 10, HorizontalAlignment = HorizontalAlignment.Center };
-            es.Children.Add(new TextBlock { Text = GbcaLoc.T("RaUiNoGames"), FontSize = 15, FontWeight = FontWeight.Bold, Foreground = StormThemeBrushes.BodyText, HorizontalAlignment = HorizontalAlignment.Center });
+            es.Children.Add(new TextBlock { Text = WiiULoc.T("RaUiNoGames"), FontSize = 15, FontWeight = FontWeight.Bold, Foreground = StormThemeBrushes.BodyText, HorizontalAlignment = HorizontalAlignment.Center });
             var addBtn = new AuroraVolumetricButton { IsHero = true, Height = 36, Padding = new Thickness(18, 0) };
-            addBtn.Content = new TextBlock { Text = GbcaLoc.T("BtnAddFolder"), FontWeight = FontWeight.Bold, Foreground = Brushes.White };
+            addBtn.Content = new TextBlock { Text = WiiULoc.T("BtnAddFolder"), FontWeight = FontWeight.Bold, Foreground = Brushes.White };
             addBtn.Click += async (_, _) => await PickAndScanFolderAsync();
             es.Children.Add(addBtn);
             var drvRow = new WrapPanel { Orientation = Orientation.Horizontal };

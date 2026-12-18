@@ -75,7 +75,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.documentfile.provider.DocumentFile
 import com.stormwiiu.emulator.R
-import com.stormwiiu.emulator.data.GbcaPrefs
+import com.stormwiiu.emulator.data.WiiUPrefs
 import com.stormwiiu.emulator.data.RetroArchShaderPreset
 import com.stormwiiu.emulator.data.ShaderRepository
 import com.stormwiiu.emulator.model.ConsoleSystem
@@ -250,7 +250,7 @@ private fun resolvePreviewEffect(filterMode: Int, slangpPath: String): PreviewEf
     }
 }
 
-private fun buildGbaSampleBitmap(): Bitmap {
+private fun buildSamplePreviewBitmap(): Bitmap {
     val w = 120
     val h = 80
     val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
@@ -336,7 +336,7 @@ private fun buildGbaSampleBitmap(): Bitmap {
                     r = 255; g = 255; b = 255
                 }
             }
-            // Crisp GBA HUD bar at bottom
+            // Crisp Wii U HUD bar at bottom
             if (y in 60..76 && x in 6..113) {
                 if (y == 60 || y == 76 || x == 6 || x == 113) {
                     r = 232; g = 240; b = 255
@@ -542,20 +542,52 @@ fun ShaderBeforeAfterPreviewCard(
     modifier: Modifier = Modifier,
 ) {
     val colors = watermelon
+    val context = LocalContext.current
     var previewMode by remember { mutableStateOf(ShaderPreviewMode.SPLIT) }
     var splitFraction by remember { mutableFloatStateOf(0.5f) }
 
     val sourceBitmap = remember(liveFrameBitmap) {
-        if (liveFrameBitmap != null && !liveFrameBitmap.isRecycled) liveFrameBitmap else buildGbaSampleBitmap()
+        if (liveFrameBitmap != null && !liveFrameBitmap.isRecycled && liveFrameBitmap.width >= 32 && liveFrameBitmap.height >= 24) {
+            liveFrameBitmap
+        } else {
+            buildSamplePreviewBitmap()
+        }
     }
     val effect = remember(filterMode, slangpPath) { resolvePreviewEffect(filterMode, slangpPath) }
 
     var beforeImg by remember(sourceBitmap) { mutableStateOf<ImageBitmap?>(null) }
-    var afterImg by remember(sourceBitmap, effect) { mutableStateOf<ImageBitmap?>(null) }
+    var afterImg by remember(sourceBitmap, effect, slangpPath) { mutableStateOf<ImageBitmap?>(null) }
 
-    LaunchedEffect(sourceBitmap, effect) {
+    LaunchedEffect(sourceBitmap, effect, slangpPath) {
         val (origBmp, procBmp) = withContext(Dispatchers.Default) {
-            sourceBitmap.asImageBitmap() to buildProcessedPreviewBitmap(sourceBitmap, effect).asImageBitmap()
+            var slangBitmap: Bitmap? = null
+            if (slangpPath.isNotBlank()) {
+                val resolved = runCatching { ShaderRepository.resolvePlayableSlangpPath(context, slangpPath) }.getOrDefault("")
+                if (resolved.isNotBlank()) {
+                    val normSrc = if (sourceBitmap.width > 240 || sourceBitmap.height > 160) {
+                        Bitmap.createScaledBitmap(sourceBitmap, 240, 135, false)
+                    } else {
+                        sourceBitmap
+                    }
+                    val sw = normSrc.width.coerceAtLeast(1)
+                    val sh = normSrc.height.coerceAtLeast(1)
+                    val outW = (sw * 2).coerceIn(240, 480)
+                    val outH = (sh * 2).coerceIn(135, 320)
+                    val srcArgbs = IntArray(sw * sh)
+                    normSrc.getPixels(srcArgbs, 0, sw, 0, 0, sw, sh)
+                    val dstArgbs = IntArray(outW * outH)
+                    val rc = runCatching {
+                        NativeCore.nativeRenderSlangPresetPreview(srcArgbs, sw, sh, resolved, dstArgbs, outW, outH, 0)
+                    }.getOrDefault(false)
+                    if (rc) {
+                        val freshBmp = Bitmap.createBitmap(outW, outH, Bitmap.Config.ARGB_8888)
+                        freshBmp.setPixels(dstArgbs, 0, outW, 0, 0, outW, outH)
+                        slangBitmap = freshBmp
+                    }
+                }
+            }
+            val finalProc = slangBitmap ?: buildProcessedPreviewBitmap(sourceBitmap, effect)
+            sourceBitmap.asImageBitmap() to finalProc.asImageBitmap()
         }
         beforeImg = origBmp
         afterImg = procBmp
@@ -812,10 +844,14 @@ fun StormShaderGalleryInlineContent(
         }
     }
 
-    val activeLabel = remember(stagedFilter, stagedSlangpPath, raPresets) {
-        if (stagedSlangpPath.isNotBlank()) {
-            raPresets.firstOrNull { it.path == stagedSlangpPath }?.displayName
-                ?: stagedSlangpPath.substringAfterLast('/').substringAfterLast('\\')
+    val normStagedSlangpPath = remember(stagedSlangpPath) {
+        ShaderRepository.normalizeShaderPath(stagedSlangpPath)
+    }
+    val activeLabel = remember(stagedFilter, normStagedSlangpPath, raPresets) {
+        if (normStagedSlangpPath.isNotBlank()) {
+            raPresets.firstOrNull {
+                ShaderRepository.normalizeShaderPath(it.path).equals(normStagedSlangpPath, ignoreCase = true)
+            }?.displayName ?: stagedSlangpPath.substringAfterLast('/').substringAfterLast('\\')
         } else {
             val def = BUILTIN_DISPLAY_FILTERS.firstOrNull { it.mode == stagedFilter }
             if (def != null) context.getString(def.titleRes) else context.getString(R.string.filter_nearest)
@@ -966,32 +1002,34 @@ fun StormShaderGalleryInlineContent(
             }
         }
 
-        // Category chips
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            ShaderGalleryCategory.entries.forEach { cat ->
-                val selected = activeCategory == cat
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(9.dp))
-                        .background(if (selected) colors.greenDim else colors.surface2)
-                        .border(1.dp, if (selected) colors.green else colors.line, RoundedCornerShape(9.dp))
-                        .clickable { activeCategory = cat }
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
-                ) {
-                    Text(
-                        text = stringResource(cat.labelRes),
-                        color = if (selected) colors.green else colors.text2,
-                        fontFamily = SpaceGrotesk,
-                        fontSize = 11.sp,
-                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                        maxLines = 1,
-                    )
-                }
+        // Category Dropdown (zero horizontal chip strips)
+        val catItems = ShaderGalleryCategory.entries.map { cat ->
+            StormDropdownItem(
+                value = cat,
+                label = stringResource(cat.labelRes),
+                iconRes = R.drawable.ic_plat_all,
+            )
+        }
+        StormIconDropdown(
+            items = catItems,
+            selectedValue = activeCategory,
+            onSelect = { activeCategory = it },
+            compact = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+
+        // Strict single-row selection resolved once by unique stableKey (never coarse legacyPresetId)
+        val selectedStableKey = remember(filteredEntries, normStagedSlangpPath, stagedFilter) {
+            if (normStagedSlangpPath.isNotBlank()) {
+                filteredEntries.firstOrNull { entry ->
+                    entry is GalleryEntry.SlangpPreset &&
+                        ShaderRepository.normalizeShaderPath(entry.preset.path)
+                            .equals(normStagedSlangpPath, ignoreCase = true)
+                }?.stableKey
+            } else {
+                filteredEntries.firstOrNull { entry ->
+                    entry is GalleryEntry.BuiltinFilter && entry.def.mode == stagedFilter
+                }?.stableKey
             }
         }
 
@@ -1021,11 +1059,11 @@ fun StormShaderGalleryInlineContent(
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 items(filteredEntries, key = { it.stableKey }) { entry ->
+                    val selected = entry.stableKey == selectedStableKey
                     when (entry) {
                         is GalleryEntry.BuiltinFilter -> {
                             val def = entry.def
                             val locked = def.mode == NativeCore.FILTER_FSR3 && isMaxPerformance
-                            val selected = stagedSlangpPath.isBlank() && stagedFilter == def.mode
                             ShaderGalleryItemRow(
                                 title = stringResource(def.titleRes),
                                 subtitle = stringResource(def.descRes),
@@ -1041,7 +1079,6 @@ fun StormShaderGalleryInlineContent(
                         }
                         is GalleryEntry.SlangpPreset -> {
                             val p = entry.preset
-                            val selected = stagedSlangpPath == p.path
                             val badgeText = if (p.isBuiltIn) ".slangp" else stringResource(R.string.shader_cat_custom_short)
                             ShaderGalleryItemRow(
                                 title = p.localizedName(),
@@ -1152,11 +1189,11 @@ fun StormShaderGalleryDialog(
     val context = LocalContext.current
 
     var activeSystem by remember(initialSystem) { mutableStateOf(initialSystem) }
-    val coreCfg = GbcaPrefs.coreConfigState.value
-    val isMaxPerf = GbcaPrefs.getEffectiveOptimizationProfile() == NativeCore.OPT_PERFORMANCE ||
+    val coreCfg = WiiUPrefs.coreConfigState.value
+    val isMaxPerf = WiiUPrefs.getEffectiveOptimizationProfile() == NativeCore.OPT_PERFORMANCE ||
         coreCfg.optimizationProfile == NativeCore.OPT_PERFORMANCE
 
-    val initialProfile = remember(activeSystem) { GbcaPrefs.getOverlayProfile(activeSystem) }
+    val initialProfile = remember(activeSystem) { WiiUPrefs.getOverlayProfile(activeSystem) }
     var stagedFilter by remember(activeSystem) {
         mutableIntStateOf(
             if (initialProfile.retroArchShaderPath.isBlank()) coreCfg.videoFilter else initialProfile.shaderOverlay,
@@ -1169,6 +1206,10 @@ fun StormShaderGalleryDialog(
         title = stringResource(R.string.shader_gallery_title),
         subtitle = activeSystem.label,
         icon = Icons.Filled.AutoFixHigh,
+        maxWidth = 980.dp,
+        maxHeightFraction = 0.96f,
+        fillHeight = true,
+        showBottomBackButton = true,
     ) {
         Column(
             modifier = Modifier
@@ -1177,32 +1218,12 @@ fun StormShaderGalleryDialog(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (showSystemTabs) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    ConsoleSystem.entries.forEach { sys ->
-                        val sel = activeSystem == sys
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(9.dp))
-                                .background(if (sel) colors.greenDim else colors.surface2)
-                                .border(1.dp, if (sel) colors.green else colors.line, RoundedCornerShape(9.dp))
-                                .clickable { activeSystem = sys }
-                                .padding(horizontal = 10.dp, vertical = 5.dp),
-                        ) {
-                            Text(
-                                text = sys.label,
-                                color = if (sel) colors.green else colors.text2,
-                                fontFamily = SpaceGrotesk,
-                                fontSize = 11.sp,
-                                fontWeight = if (sel) FontWeight.Bold else FontWeight.Medium,
-                            )
-                        }
-                    }
-                }
+                StormPlatformDropdown(
+                    selectedSystem = activeSystem,
+                    onSelectSystem = { activeSystem = it },
+                    compact = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
 
             Box(modifier = Modifier.weight(1f, fill = false)) {
@@ -1251,14 +1272,14 @@ fun StormShaderGalleryDialog(
                         .clip(RoundedCornerShape(12.dp))
                         .background(colors.green)
                         .clickable {
-                            GbcaPrefs.updateOverlayProfile(activeSystem) {
+                            WiiUPrefs.updateOverlayProfile(activeSystem) {
                                 it.copy(
                                     shaderOverlay = stagedFilter,
                                     retroArchShaderPath = stagedSlangpPath,
                                 )
                             }
                             if (stagedSlangpPath.isBlank()) {
-                                GbcaPrefs.updateCoreConfig { it.copy(videoFilter = stagedFilter) }
+                                WiiUPrefs.updateCoreConfig { it.copy(videoFilter = stagedFilter) }
                             }
                             val playable = ShaderRepository.resolvePlayableSlangpPath(context, stagedSlangpPath)
                             runCatching { NativeCore.nativeSetRetroArchShader(playable) }

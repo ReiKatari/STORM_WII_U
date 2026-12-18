@@ -27,18 +27,24 @@ object RomRepository {
         "CONSOLES/Nintendo Wii U",
         "CONSOLES/Nintendo Wii U (Shop)",
         "CONSOLES/Nintendo Wii U (Homebrew)",
+        "CONSOLES/Wii U (Shop)",
+        "CONSOLES/Wii U (Homebrew)",
         "CONSOLES/Nintendo Wii U eShop",
         "CONSOLES/Nintendo Wii U Homebrew",
         "CONSOLES/Wii U",
+        "Nintendo Wii U",
+        "Nintendo Wii U (Shop)",
+        "Nintendo Wii U (Homebrew)",
         "Wii U",
         "WiiU",
     )
 
-    private fun resolvePlatformFromPath(pathOrUri: String, detectedPlatform: Int): Int {
+    private fun resolvePlatformFromPath(pathOrUri: String, detectedPlatform: Int, isLoadiinePackage: Boolean = false): Int {
         val low = pathOrUri.lowercase()
         return when {
             "(shop)" in low || "eshop" in low || "wii u shop" in low -> NativeCore.PLATFORM_WII_U_ESHOP
-            "(homebrew)" in low || "homebrew" in low -> NativeCore.PLATFORM_WII_U_HOMEBREW
+            "(homebrew)" in low || "homebrew" in low || low.endsWith(".wuhb") || low.endsWith(".elf") -> NativeCore.PLATFORM_WII_U_HOMEBREW
+            isLoadiinePackage -> NativeCore.PLATFORM_WII_U
             "nintendo wii u" in low || "/wii u/" in low || "/wiiu/" in low -> NativeCore.PLATFORM_WII_U
             else -> detectedPlatform
         }
@@ -86,14 +92,14 @@ object RomRepository {
     }
 
     fun hasAnyScanSource(context: Context): Boolean =
-        GbcaPrefs.getRomFolders().isNotEmpty() ||
+        WiiUPrefs.getRomFolders().isNotEmpty() ||
             hasLocalFallbackRoms(context) ||
             getAutoDiscoveredDirs().isNotEmpty()
 
     suspend fun scanFolders(context: Context, forceRescan: Boolean = false): List<RomEntry> = withContext(Dispatchers.IO) {
-        val existingByUri = GbcaPrefs.getCachedRoms().associateBy { it.uriString }
+        val existingByUri = WiiUPrefs.getCachedRoms().associateBy { it.uriString }
         val result = mutableListOf<RomEntry>()
-        val folders = GbcaPrefs.getRomFolders()
+        val folders = WiiUPrefs.getRomFolders()
         val scannedLocalDirKeys = HashSet<String>()
 
         for (folderStr in folders) {
@@ -144,7 +150,7 @@ object RomRepository {
             if (physicalKey != null && !seenPhysicalKeys.add(physicalKey)) continue
             deduped.add(entry)
         }
-        GbcaPrefs.saveCachedRoms(deduped)
+        WiiUPrefs.saveCachedRoms(deduped)
         deduped
     }
 
@@ -174,6 +180,11 @@ object RomRepository {
         forceRescan: Boolean,
     ) {
         if (depth > 8) return
+        val loadiineEntry = tryInspectLocalLoadiineDir(dir, existingByUri)
+        if (loadiineEntry != null) {
+            out.add(loadiineEntry)
+            return
+        }
         val children = dir.listFiles() ?: return
         for (child in children) {
             if (child.isDirectory) {
@@ -222,6 +233,11 @@ object RomRepository {
     ) {
         if (depth > 8) return
         val children = dir.listFiles()
+        val loadiineDoc = tryInspectDocumentLoadiineDir(context, dir, children, existingByUri, forceRescan)
+        if (loadiineDoc != null) {
+            out.add(loadiineDoc)
+            return
+        }
         for (child in children) {
             val childName = child.name ?: continue
             if (child.isDirectory) {
@@ -306,22 +322,14 @@ object RomRepository {
                 NativeCore.inspectRomFile(localFile.absolutePath)
             } else if (ext !in ARCHIVE_EXTENSIONS) {
                 val head = context.contentResolver.openInputStream(uri)?.use { stream ->
-                    val buf = ByteArray(65536)
-                    var total = 0
-                    while (total < buf.size) {
-                        val read = stream.read(buf, total, buf.size - total)
-                        if (read <= 0) break
-                        total += read
-                    }
-                    if (total > 0) buf.copyOf(total) else ByteArray(0)
+                    readBoundedHeader(stream, 65536)
                 } ?: ByteArray(0)
                 if (head.isEmpty()) return@runCatching null
                 NativeCore.inspectRomBuffer(head, "${uri.path ?: ""}/$name")
             } else {
-                val romBytesPair = extractRomBytes(context, uri, name, ext) ?: return@runCatching null
-                val (bytes, innerName) = romBytesPair
-                if (bytes.isEmpty()) return@runCatching null
-                NativeCore.inspectRomBuffer(bytes, "${uri.path ?: ""}/$innerName")
+                val archiveHead = inspectArchiveHeader(context, uri, name, ext) ?: return@runCatching null
+                NativeCore.inspectRomBuffer(archiveHead.headerBytes, "${uri.path ?: ""}/${archiveHead.innerName}")
+                    ?.copy(romSize = archiveHead.uncompressedSize.takeIf { it > 0L } ?: archiveHead.headerBytes.size.toLong())
             }
         }.getOrNull() ?: return null
         if (info.platform == NativeCore.PLATFORM_NONE) return null
@@ -365,12 +373,8 @@ object RomRepository {
             } ?: return@withContext null
             return@withContext outFile
         }
-        val pair = runCatching { extractRomBytes(context, uri, rom.fileName, ext) }.getOrNull() ?: return@withContext null
-        val (bytes, innerName) = pair
-        val safeName = innerName.replace(Regex("[^A-Za-z0-9._-]"), "_")
-        val outFile = File(cacheDir, safeName)
-        FileOutputStream(outFile).use { it.write(bytes) }
-        outFile
+        val extracted = runCatching { extractArchiveRomToDir(context, uri, rom.fileName, ext, cacheDir) }.getOrNull()
+        extracted
     }
 
     suspend fun materializeUriToCache(context: Context, uri: Uri, prefix: String): File? = withContext(Dispatchers.IO) {
@@ -379,22 +383,95 @@ object RomRepository {
         val outFile = File(dir, name)
         runCatching {
             context.contentResolver.openInputStream(uri)?.use { input ->
-                FileOutputStream(outFile).use { output -> input.copyTo(output) }
+                FileOutputStream(outFile).use { output -> input.copyTo(output, bufferSize = 256 * 1024) }
             } ?: return@withContext null
             outFile
         }.getOrNull()
     }
 
-    private fun extractRomBytes(context: Context, uri: Uri, name: String, ext: String): Pair<ByteArray, String>? {
+    private data class ArchiveHeaderSample(
+        val headerBytes: ByteArray,
+        val innerName: String,
+        val uncompressedSize: Long,
+    )
+
+    private fun readBoundedHeader(stream: java.io.InputStream, maxBytes: Int): ByteArray {
+        val buf = ByteArray(maxBytes)
+        var total = 0
+        while (total < buf.size) {
+            val read = stream.read(buf, total, buf.size - total)
+            if (read <= 0) break
+            total += read
+        }
+        return if (total > 0) buf.copyOf(total) else ByteArray(0)
+    }
+
+    private fun inspectArchiveHeader(context: Context, uri: Uri, name: String, ext: String): ArchiveHeaderSample? {
         if (ext == "zip") {
             context.contentResolver.openInputStream(uri)?.use { stream ->
-                ZipInputStream(stream).use { zis ->
+                ZipInputStream(stream.buffered()).use { zis ->
                     while (true) {
                         val entry = zis.nextEntry ?: break
                         if (entry.isDirectory) continue
                         val eExt = entry.name.substringAfterLast('.', "").lowercase()
                         if (eExt in ROM_EXTENSIONS) {
-                            return zis.readBytes() to entry.name.substringAfterLast('/')
+                            val header = readBoundedHeader(zis, 65536)
+                            if (header.isEmpty()) return null
+                            return ArchiveHeaderSample(header, entry.name.substringAfterLast('/'), entry.size.coerceAtLeast(0L))
+                        }
+                    }
+                }
+            }
+            return null
+        }
+
+        if (ext == "7z") {
+            val tmpArchive = File.createTempFile("storm_wii_u_hdr_", ".7z", context.cacheDir)
+            try {
+                context.contentResolver.openInputStream(uri)?.use { input ->
+                    FileOutputStream(tmpArchive).use { output -> input.copyTo(output, bufferSize = 256 * 1024) }
+                } ?: return null
+                SevenZFile.builder().setFile(tmpArchive).get().use { sz ->
+                    while (true) {
+                        val entry = sz.nextEntry ?: break
+                        if (entry.isDirectory) continue
+                        val eExt = entry.name.substringAfterLast('.', "").lowercase()
+                        if (eExt in ROM_EXTENSIONS) {
+                            val targetCap = entry.size.coerceIn(0L, 65536L).toInt().takeIf { it > 0 } ?: 65536
+                            val buf = ByteArray(targetCap)
+                            var offset = 0
+                            while (offset < buf.size) {
+                                val rd = sz.read(buf, offset, buf.size - offset)
+                                if (rd <= 0) break
+                                offset += rd
+                            }
+                            if (offset <= 0) return null
+                            return ArchiveHeaderSample(buf.copyOf(offset), entry.name.substringAfterLast('/'), entry.size.coerceAtLeast(0L))
+                        }
+                    }
+                }
+            } finally {
+                tmpArchive.delete()
+            }
+            return null
+        }
+
+        return null
+    }
+
+    private fun extractArchiveRomToDir(context: Context, uri: Uri, name: String, ext: String, destDir: File): File? {
+        if (ext == "zip") {
+            context.contentResolver.openInputStream(uri)?.use { stream ->
+                ZipInputStream(stream.buffered()).use { zis ->
+                    while (true) {
+                        val entry = zis.nextEntry ?: break
+                        if (entry.isDirectory) continue
+                        val innerName = entry.name.substringAfterLast('/')
+                        val eExt = innerName.substringAfterLast('.', "").lowercase()
+                        if (eExt in ROM_EXTENSIONS) {
+                            val outFile = File(destDir, innerName.replace(Regex("[^A-Za-z0-9._-]"), "_"))
+                            FileOutputStream(outFile).use { output -> zis.copyTo(output, bufferSize = 256 * 1024) }
+                            return outFile
                         }
                     }
                 }
@@ -406,22 +483,25 @@ object RomRepository {
             val tmpArchive = File.createTempFile("storm_wii_u_", ".7z", context.cacheDir)
             try {
                 context.contentResolver.openInputStream(uri)?.use { input ->
-                    FileOutputStream(tmpArchive).use { output -> input.copyTo(output) }
+                    FileOutputStream(tmpArchive).use { output -> input.copyTo(output, bufferSize = 256 * 1024) }
                 } ?: return null
                 SevenZFile.builder().setFile(tmpArchive).get().use { sz ->
                     while (true) {
                         val entry = sz.nextEntry ?: break
                         if (entry.isDirectory) continue
-                        val eExt = entry.name.substringAfterLast('.', "").lowercase()
+                        val innerName = entry.name.substringAfterLast('/')
+                        val eExt = innerName.substringAfterLast('.', "").lowercase()
                         if (eExt in ROM_EXTENSIONS) {
-                            val bytes = ByteArray(entry.size.toInt())
-                            var offset = 0
-                            while (offset < bytes.size) {
-                                val rd = sz.read(bytes, offset, bytes.size - offset)
-                                if (rd <= 0) break
-                                offset += rd
+                            val outFile = File(destDir, innerName.replace(Regex("[^A-Za-z0-9._-]"), "_"))
+                            FileOutputStream(outFile).use { output ->
+                                val buf = ByteArray(256 * 1024)
+                                while (true) {
+                                    val rd = sz.read(buf)
+                                    if (rd <= 0) break
+                                    output.write(buf, 0, rd)
+                                }
                             }
-                            return bytes to entry.name.substringAfterLast('/')
+                            return outFile
                         }
                     }
                 }
@@ -431,8 +511,88 @@ object RomRepository {
             return null
         }
 
-        val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return null
-        return bytes to name
+        return null
+    }
+
+    private fun parseLoadiineMetaXml(xmlText: String): Triple<String, String, String>? {
+        fun extractTag(tag: String): String {
+            val m = Regex("""<$tag[^>]*>([^<]+)</$tag>""", RegexOption.IGNORE_CASE).find(xmlText)
+            return m?.groupValues?.getOrNull(1)?.trim().orEmpty()
+        }
+        val title = extractTag("longname_en")
+            .ifBlank { extractTag("shortname_en") }
+            .ifBlank { extractTag("longname_ru") }
+            .replace("\n", " ")
+            .replace(Regex("""\s+"""), " ")
+            .trim()
+        val productCode = extractTag("product_code")
+        val titleId = extractTag("title_id")
+        if (title.isBlank() && productCode.isBlank() && titleId.isBlank()) return null
+        return Triple(title, productCode, titleId)
+    }
+
+    private fun tryInspectLocalLoadiineDir(dir: File, existingByUri: Map<String, RomEntry>): RomEntry? {
+        val codeDir = File(dir, "code").takeIf { it.isDirectory && it.canRead() } ?: return null
+        val metaFile = File(File(dir, "meta"), "meta.xml").takeIf { it.isFile && it.canRead() } ?: return null
+        val rpxFile = codeDir.listFiles()?.firstOrNull { it.isFile && it.extension.equals("rpx", ignoreCase = true) } ?: return null
+        val uriStr = Uri.fromFile(rpxFile).toString()
+        val prev = existingByUri[uriStr]
+        val xml = runCatching { metaFile.readText() }.getOrDefault("")
+        val parsed = parseLoadiineMetaXml(xml)
+        val folderTitle = dir.name.ifBlank { rpxFile.nameWithoutExtension }
+        val resolvedTitle = parsed?.first?.takeIf { it.isNotBlank() } ?: folderTitle
+        val gameCode = parsed?.second?.ifBlank { parsed.third } ?: ""
+        val detectedPlat = resolvePlatformFromPath(dir.absolutePath, NativeCore.PLATFORM_WII_U, isLoadiinePackage = true)
+        val inspected = inspectFile(rpxFile, "$resolvedTitle.rpx") ?: return null
+        return inspected.copy(
+            internalTitle = resolvedTitle,
+            platform = detectedPlat,
+            gameCode = gameCode.ifBlank { inspected.gameCode },
+            isFavorite = prev?.isFavorite ?: false,
+            coreOverride = prev?.coreOverride ?: -1,
+            softPatchUri = prev?.softPatchUri.orEmpty(),
+            customName = prev?.customName.orEmpty(),
+            lastPlayedEpochMs = prev?.lastPlayedEpochMs ?: 0L,
+            totalPlaySeconds = prev?.totalPlaySeconds ?: 0L,
+        )
+    }
+
+    private fun tryInspectDocumentLoadiineDir(
+        context: Context,
+        dir: DocumentFile,
+        children: Array<DocumentFile>,
+        existingByUri: Map<String, RomEntry>,
+        forceRescan: Boolean,
+    ): RomEntry? {
+        val codeDoc = children.firstOrNull { it.isDirectory && it.name.equals("code", ignoreCase = true) } ?: return null
+        val metaDirDoc = children.firstOrNull { it.isDirectory && it.name.equals("meta", ignoreCase = true) } ?: return null
+        val metaXmlDoc = metaDirDoc.listFiles().firstOrNull { !it.isDirectory && it.name.equals("meta.xml", ignoreCase = true) } ?: return null
+        val rpxDoc = codeDoc.listFiles().firstOrNull { !it.isDirectory && it.name?.endsWith(".rpx", ignoreCase = true) == true } ?: return null
+        val uriStr = rpxDoc.uri.toString()
+        val prev = existingByUri[uriStr]
+        if (!forceRescan && prev != null && prev.platform in VALID_PLATFORMS && prev.md5.isNotBlank()) {
+            return prev
+        }
+        val xml = runCatching {
+            context.contentResolver.openInputStream(metaXmlDoc.uri)?.bufferedReader()?.use { it.readText() }
+        }.getOrNull().orEmpty()
+        val parsed = parseLoadiineMetaXml(xml)
+        val folderTitle = dir.name?.takeIf { it.isNotBlank() } ?: (rpxDoc.name?.substringBeforeLast('.') ?: "Wii U Title")
+        val resolvedTitle = parsed?.first?.takeIf { it.isNotBlank() } ?: folderTitle
+        val gameCode = parsed?.second?.ifBlank { parsed.third } ?: ""
+        val inspected = inspectUri(context, rpxDoc.uri, "$resolvedTitle.rpx") ?: return null
+        val detectedPlat = resolvePlatformFromPath("${dir.name.orEmpty()}/${rpxDoc.uri}", NativeCore.PLATFORM_WII_U, isLoadiinePackage = true)
+        return inspected.copy(
+            internalTitle = resolvedTitle,
+            platform = detectedPlat,
+            gameCode = gameCode.ifBlank { inspected.gameCode },
+            isFavorite = prev?.isFavorite ?: false,
+            coreOverride = prev?.coreOverride ?: -1,
+            softPatchUri = prev?.softPatchUri.orEmpty(),
+            customName = prev?.customName.orEmpty(),
+            lastPlayedEpochMs = prev?.lastPlayedEpochMs ?: 0L,
+            totalPlaySeconds = prev?.totalPlaySeconds ?: 0L,
+        )
     }
 
     fun getRomStorageKey(rom: RomEntry): String {
@@ -457,11 +617,11 @@ object RomRepository {
         File(getStateDir(context), "${getRomStorageKey(rom)}_slot$slot.png")
 
     fun updateRomInCache(uriString: String, transform: (RomEntry) -> RomEntry): List<RomEntry> {
-        val current = GbcaPrefs.getCachedRoms()
+        val current = WiiUPrefs.getCachedRoms()
         val updated = current.map { entry ->
             if (entry.uriString == uriString) transform(entry) else entry
         }
-        GbcaPrefs.saveCachedRoms(updated)
+        WiiUPrefs.saveCachedRoms(updated)
         return updated
     }
 

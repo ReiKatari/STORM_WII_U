@@ -27,11 +27,11 @@ using StormWiiU.UI.Views.Emulation;
 namespace StormWiiU.UI.Views.Settings;
 
 /// <summary>
-/// Full Settings View covering Unified Core (BIOS + ROM Folders + Run-Ahead + Rewind),
-/// Video (7-mode Color Correction + 28 DMG Palettes + Pokemon Mini Palettes + SGB Borders + LCD Ghosting + Filters),
-/// Audio (48kHz + High-Pass + Hermite + DRC + 6-Channel Mixer),
-/// Per-System 3D Skins & Overlays, Input (Keyboard with theme-aware 3D keycaps + XInput),
-/// RetroAchievements, and 9 STORM Themes / 13 Accents / 10 Fonts / 11 Languages / Dual-Mirror Updater.
+/// Full Settings View covering Unified Core (Keys + ROM Folders + Run-Ahead + Rewind),
+/// Video (Shaders + AMD FSR 3.1 + 3D Depth + Frame Generation),
+/// Audio (48kHz + High-Pass + Hermite + DRC + Mixer),
+/// Per-System 3D Skins & Overlays, Input (P1 + P2 Keyboard + XInput + Hotkeys),
+/// RetroAchievements, and 9 STORM Themes / 13 Accents / 10 Fonts / 12 Languages / Dual-Mirror Updater.
 /// </summary>
 public class SettingsView : Grid
 {
@@ -48,6 +48,7 @@ public class SettingsView : Grid
     private int _activeTabIndex;
     private string _filterQuery = string.Empty;
     private string? _listeningActionKey;
+    private int _listeningPlayer = 1;
     private bool _pendingDebouncedBanner;
     private bool _isCompactLayout;
     private bool _isWideInputCols = true;
@@ -86,7 +87,7 @@ public class SettingsView : Grid
 
         _searchBox = new AuroraSearchBox
         {
-            PlaceholderText = GbcaLoc.T("SearchSettingsPlaceholder"),
+            PlaceholderText = WiiULoc.T("SearchSettingsPlaceholder"),
             HotkeyHint = "Ctrl+F",
             Height = 36,
             HorizontalAlignment = HorizontalAlignment.Stretch
@@ -130,7 +131,7 @@ public class SettingsView : Grid
         spStack.Children.Add(new AuroraVectorIcon { Kind = AuroraIconKind.CheckSuccess, Size = 14, VerticalAlignment = VerticalAlignment.Center });
         _savePillLabel = new TextBlock
         {
-            Text = GbcaLoc.T("SaveSettingsBtn"),
+            Text = WiiULoc.T("SaveSettingsBtn"),
             FontSize = 11.5,
             FontWeight = FontWeight.Bold,
             Foreground = GetSuccessTextBrush(),
@@ -179,13 +180,13 @@ public class SettingsView : Grid
 
         KeyDown += OnKeyCaptureKeyDown;
         SizeChanged += (_, e) => UpdateResponsiveLayout(e.NewSize.Width);
-        GbcaLoc.LanguageChanged += _ => Dispatcher.UIThread.Post(() => RefreshTabLabelsAndContent(force: false));
+        WiiULoc.LanguageChanged += _ => Dispatcher.UIThread.Post(() => RefreshTabLabelsAndContent(force: false));
         StormThemeBrushes.BindTheme(this, () => RefreshTabLabelsAndContent(force: false));
         SkiaLcdViewportControl.RendererInfoDetected += info =>
         {
             if (_videoRendererTitle != null)
             {
-                _videoRendererTitle.Text = $"{GbcaLoc.T("GpuRendererLabel")} {info}";
+                _videoRendererTitle.Text = $"{WiiULoc.T("GpuRendererLabel")} {info}";
             }
         };
     }
@@ -270,7 +271,7 @@ public class SettingsView : Grid
         _pendingDebouncedBanner = false;
         StormWiiUUiState.Instance.SaveSettings(showBanner);
         _savedFeedbackText.Foreground = GetSuccessTextBrush();
-        _savedFeedbackText.Text = GbcaLoc.T("SettingsSavedMsg");
+        _savedFeedbackText.Text = WiiULoc.T("SettingsSavedMsg");
         _savedFeedbackText.IsVisible = true;
         DispatcherTimer.RunOnce(() => _savedFeedbackText.IsVisible = false, TimeSpan.FromSeconds(2));
     }
@@ -285,15 +286,15 @@ public class SettingsView : Grid
     private void RefreshTabLabelsAndContent(bool force)
     {
         var theme = AuroraThemeManager.Instance.CurrentTheme;
-        string signature = $"{theme.Id}|{AuroraThemeManager.Instance.CurrentAccentOverride}|{AuroraThemeManager.Instance.CurrentTypography}|{GbcaLoc.CurrentLanguage}";
+        string signature = $"{theme.Id}|{AuroraThemeManager.Instance.CurrentAccentOverride}|{AuroraThemeManager.Instance.CurrentTypography}|{WiiULoc.CurrentLanguage}";
         if (!force && string.Equals(_lastRefreshSignature, signature, StringComparison.Ordinal))
         {
             return;
         }
         _lastRefreshSignature = signature;
 
-        _searchBox.PlaceholderText = GbcaLoc.T("SearchSettingsPlaceholder");
-        _savePillLabel.Text = GbcaLoc.T("SaveSettingsBtn");
+        _searchBox.PlaceholderText = WiiULoc.T("SearchSettingsPlaceholder");
+        _savePillLabel.Text = WiiULoc.T("SaveSettingsBtn");
         _savePillLabel.Foreground = GetSuccessTextBrush();
         _savedFeedbackText.Foreground = GetSuccessTextBrush();
 
@@ -301,7 +302,7 @@ public class SettingsView : Grid
         {
             if (item.Button.Child is Grid g && g.Children.Count > 1 && g.Children[1] is TextBlock tb)
             {
-                tb.Text = GbcaLoc.T(item.Title);
+                tb.Text = WiiULoc.T(item.Title);
             }
         }
         LoadTab(_activeTabIndex, preserveScroll: true);
@@ -331,7 +332,7 @@ public class SettingsView : Grid
         };
         var row = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*") };
         row.Children.Add(new AuroraVectorIcon { Kind = icon, Size = 18, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) });
-        var tb = new TextBlock { Text = GbcaLoc.T(title), FontSize = 12, FontWeight = FontWeight.Medium, VerticalAlignment = VerticalAlignment.Center };
+        var tb = new TextBlock { Text = WiiULoc.T(title), FontSize = 12, FontWeight = FontWeight.Medium, VerticalAlignment = VerticalAlignment.Center };
         row.Children.Add(tb);
         Grid.SetColumn(tb, 1);
         btn.Child = row;
@@ -394,7 +395,7 @@ public class SettingsView : Grid
             }
             if (container.Children.Count == 0)
             {
-                container.Children.Add(new TextBlock { Text = GbcaLoc.Format("SetSearchNotFoundFmt", q), FontSize = 12, Foreground = StormThemeBrushes.SecondaryText });
+                container.Children.Add(new TextBlock { Text = WiiULoc.Format("SetSearchNotFoundFmt", q), FontSize = 12, Foreground = StormThemeBrushes.SecondaryText });
             }
         }
         else
@@ -447,7 +448,7 @@ public class SettingsView : Grid
         string compBrand = string.IsNullOrWhiteSpace(caps.GetCompilerName()) ? "STORM COMPILER" : caps.GetCompilerName();
         string simdBackend = string.IsNullOrWhiteSpace(caps.GetSimdBackend()) ? "SSE2" : caps.GetSimdBackend();
 
-        p.Children.Add(CreateSectionTitle(GbcaLoc.T("SetSecStormCoreCompiler")));
+        p.Children.Add(CreateSectionTitle(WiiULoc.T("SetSecStormCoreCompiler")));
         var coreStatusCard = new Border
         {
             Padding = new Thickness(12, 9),
@@ -470,7 +471,7 @@ public class SettingsView : Grid
         {
             Text = caps.fastmem_hits > 0
                 ? $"FastMem: {caps.fastmem_hits} | Zero-Copy: {caps.zero_copy_frames} | Frame: {caps.avg_frame_time_us:0.1} us"
-                : GbcaLoc.Format("SetCpuCoresInfoFmt", Environment.ProcessorCount, Environment.Is64BitOperatingSystem, Environment.ProcessorCount <= 4 ? GbcaLoc.T("OptLite") : GbcaLoc.T("OptBalanced")),
+                : WiiULoc.Format("SetCpuCoresInfoFmt", Environment.ProcessorCount, Environment.Is64BitOperatingSystem, Environment.ProcessorCount <= 4 ? WiiULoc.T("OptLite") : WiiULoc.T("OptBalanced")),
             FontSize = 11,
             Foreground = StormThemeBrushes.SecondaryText,
             TextWrapping = TextWrapping.Wrap
@@ -479,7 +480,7 @@ public class SettingsView : Grid
         p.Children.Add(coreStatusCard);
 
         Grid? compilerCombo = null;
-        p.Children.Add(CreateCheck(GbcaLoc.T("SetEnableStormCompiler"), s.EnableStormCompiler, v =>
+        p.Children.Add(CreateCheck(WiiULoc.T("SetEnableStormCompiler"), s.EnableStormCompiler, v =>
         {
             s.EnableStormCompiler = v;
             if (v && s.StormCompilerMode == 0) s.StormCompilerMode = 5;
@@ -495,22 +496,22 @@ public class SettingsView : Grid
             : Array.IndexOf(compilerProfileValues, Math.Clamp(s.StormCompilerMode, 0, 5));
         if (initialCompilerIdx < 0) initialCompilerIdx = 0;
         compilerCombo = CreateComboWithDesc(
-            GbcaLoc.T("SetStormCompilerModeLabel"),
+            WiiULoc.T("SetStormCompilerModeLabel"),
             [
-                GbcaLoc.T("StormCompilerModeAuto"),
-                GbcaLoc.T("StormCompilerModeCompatibility"),
-                GbcaLoc.T("StormCompilerModeBalanced"),
-                GbcaLoc.T("StormCompilerModePerformance"),
-                GbcaLoc.T("StormCompilerModeUltra"),
-                GbcaLoc.T("StormCompilerModeLowLatency")
+                WiiULoc.T("StormCompilerModeAuto"),
+                WiiULoc.T("StormCompilerModeCompatibility"),
+                WiiULoc.T("StormCompilerModeBalanced"),
+                WiiULoc.T("StormCompilerModePerformance"),
+                WiiULoc.T("StormCompilerModeUltra"),
+                WiiULoc.T("StormCompilerModeLowLatency")
             ],
             [
-                GbcaLoc.T("StormCompilerModeAutoDesc"),
-                GbcaLoc.T("StormCompilerModeCompatibilityDesc"),
-                GbcaLoc.T("StormCompilerModeBalancedDesc"),
-                GbcaLoc.T("StormCompilerModePerformanceDesc"),
-                GbcaLoc.T("StormCompilerModeUltraDesc"),
-                GbcaLoc.T("StormCompilerModeLowLatencyDesc")
+                WiiULoc.T("StormCompilerModeAutoDesc"),
+                WiiULoc.T("StormCompilerModeCompatibilityDesc"),
+                WiiULoc.T("StormCompilerModeBalancedDesc"),
+                WiiULoc.T("StormCompilerModePerformanceDesc"),
+                WiiULoc.T("StormCompilerModeUltraDesc"),
+                WiiULoc.T("StormCompilerModeLowLatencyDesc")
             ],
             initialCompilerIdx,
             i =>
@@ -523,19 +524,19 @@ public class SettingsView : Grid
         compilerCombo.Opacity = s.EnableStormCompiler ? 1.0 : 0.5;
         p.Children.Add(compilerCombo);
 
-        p.Children.Add(CreateSectionTitle(GbcaLoc.T("OptProfileTitle")));
-        p.Children.Add(CreateComboWithDesc(GbcaLoc.T("OptProfileTitle") + ":",
+        p.Children.Add(CreateSectionTitle(WiiULoc.T("OptProfileTitle")));
+        p.Children.Add(CreateComboWithDesc(WiiULoc.T("OptProfileTitle") + ":",
         [
-            GbcaLoc.T("OptLite"),
-            GbcaLoc.T("OptBalanced"),
-            GbcaLoc.T("OptPerformance"),
-            GbcaLoc.T("OptAccuracy")
+            WiiULoc.T("OptLite"),
+            WiiULoc.T("OptBalanced"),
+            WiiULoc.T("OptPerformance"),
+            WiiULoc.T("OptAccuracy")
         ],
         [
-            GbcaLoc.T("OptLiteDesc"),
-            GbcaLoc.T("OptBalancedDesc"),
-            GbcaLoc.T("OptPerformanceDesc"),
-            GbcaLoc.T("OptAccuracyDesc")
+            WiiULoc.T("OptLiteDesc"),
+            WiiULoc.T("OptBalancedDesc"),
+            WiiULoc.T("OptPerformanceDesc"),
+            WiiULoc.T("OptAccuracyDesc")
         ],
         (int)s.OptimizationProfile, i =>
         {
@@ -569,9 +570,9 @@ public class SettingsView : Grid
             }
         }, reloadAfter: true));
 
-        p.Children.Add(CreateSectionTitle(GbcaLoc.T("SetSecPerformanceTiming")));
+        p.Children.Add(CreateSectionTitle(WiiULoc.T("SetSecPerformanceTiming")));
         bool hcCore = StormWiiUUiState.Instance.IsEmulationActive && StormWiiUUiState.Instance.Emulator.IsHardcoreMode;
-        var ocSlider = CreateSlider(hcCore ? GbcaLoc.T("SetCpuOverclockHardcore") : GbcaLoc.T("SetCpuOverclockLabel"), 50, 400, hcCore ? 100 : s.CpuOverclockPct, "%", v =>
+        var ocSlider = CreateSlider(hcCore ? WiiULoc.T("SetCpuOverclockHardcore") : WiiULoc.T("SetCpuOverclockLabel"), 50, 400, hcCore ? 100 : s.CpuOverclockPct, "%", v =>
         {
             if (!hcCore) s.CpuOverclockPct = Math.Clamp((int)v, 50, 400);
         }, v => Math.Clamp(Math.Round(v / 25.0) * 25.0, 50, 400));
@@ -581,38 +582,42 @@ public class SettingsView : Grid
             ocSlider.Opacity = 0.5;
         }
         p.Children.Add(ocSlider);
-        p.Children.Add(CreateCombo(GbcaLoc.T("SetFrameSkipLabel"), [GbcaLoc.T("SetFrameSkip0"), GbcaLoc.T("SetFrameSkip1"), GbcaLoc.T("SetFrameSkip2"), GbcaLoc.T("SetFrameSkip3"), GbcaLoc.T("SetFrameSkip4")], Math.Clamp(s.FrameSkip, 0, 4), i => s.FrameSkip = i));
-        p.Children.Add(CreateSlider(GbcaLoc.T("SetRunAheadLabel"), 0, 2, s.RunAheadFrames, GbcaLoc.T("UnitFrames"), v => s.RunAheadFrames = (int)v));
-        var rwCheck = CreateCheck(hcCore ? GbcaLoc.T("SetRewindBlocked") : GbcaLoc.T("SetRewindEnable"), hcCore ? false : s.RewindEnabled, v => { if (!hcCore) s.RewindEnabled = v; });
+        p.Children.Add(CreateCombo(WiiULoc.T("SetFrameSkipLabel"), [WiiULoc.T("SetFrameSkip0"), WiiULoc.T("SetFrameSkip1"), WiiULoc.T("SetFrameSkip2"), WiiULoc.T("SetFrameSkip3"), WiiULoc.T("SetFrameSkip4")], Math.Clamp(s.FrameSkip, 0, 4), i => s.FrameSkip = i));
+        p.Children.Add(CreateSlider(WiiULoc.T("SetRunAheadLabel"), 0, 2, s.RunAheadFrames, WiiULoc.T("UnitFrames"), v => s.RunAheadFrames = (int)v));
+        var rwCheck = CreateCheck(hcCore ? WiiULoc.T("SetRewindBlocked") : WiiULoc.T("SetRewindEnable"), hcCore ? false : s.RewindEnabled, v => { if (!hcCore) s.RewindEnabled = v; });
         if (hcCore)
         {
             rwCheck.IsEnabled = false;
             rwCheck.Opacity = 0.5;
         }
         p.Children.Add(rwCheck);
-        p.Children.Add(CreateSlider(GbcaLoc.T("SetRewindBufLabel"), 8, 64, s.RewindBufferMb, GbcaLoc.T("UnitMb"), v => s.RewindBufferMb = (int)v));
-        p.Children.Add(CreateSlider(GbcaLoc.T("SetFastForwardLabel"), 1, 8, s.FastForwardMultiplier, "x", v => s.FastForwardMultiplier = (float)v));
-        p.Children.Add(CreateCombo(GbcaLoc.T("SetFfModeLabel"), [GbcaLoc.T("FfModeToggle"), GbcaLoc.T("FfModeHold")], string.Equals(s.FastForwardMode, "hold", StringComparison.OrdinalIgnoreCase) ? 1 : 0, i => s.FastForwardMode = i == 1 ? "hold" : "toggle"));
-        p.Children.Add(CreateCheck(GbcaLoc.T("SetShowTouchTitle"), s.ShowTouchControls, v => { s.ShowTouchControls = v; StormWiiUUiState.Instance.NotifySkinOrOverlayChanged(); }));
-        p.Children.Add(CreateCheck(GbcaLoc.T("SetHideTouchGamepadTitle"), s.HideTouchOnGamepad, v => { s.HideTouchOnGamepad = v; StormWiiUUiState.Instance.NotifySkinOrOverlayChanged(); }));
-        p.Children.Add(CreateCheck(GbcaLoc.T("KeyLockScreenView"), s.ScreenViewLocked, v => { s.ScreenViewLocked = v; StormWiiUUiState.Instance.NotifySkinOrOverlayChanged(); }));
+        p.Children.Add(CreateSlider(WiiULoc.T("SetRewindBufLabel"), 8, 64, s.RewindBufferMb, WiiULoc.T("UnitMb"), v => s.RewindBufferMb = (int)v));
+        float[] rwSpeeds = [0.5f, 0.75f, 1.0f, 1.5f, 2.0f, 3.0f, 4.0f];
+        string[] rwLabels = ["0.5x", "0.75x", "1x", "1.5x", "2x", "3x", "4x"];
+        int curRwIdx = Array.FindIndex(rwSpeeds, x => Math.Abs(x - s.RewindSpeed) < 0.12f);
+        p.Children.Add(CreateCombo(WiiULoc.T("SetRewindSpeedLabel"), rwLabels, curRwIdx >= 0 ? curRwIdx : 2, i => s.RewindSpeed = rwSpeeds[i]));
+        p.Children.Add(CreateSlider(WiiULoc.T("SetFastForwardLabel"), 1, 8, s.FastForwardMultiplier, "x", v => s.FastForwardMultiplier = (float)v));
+        p.Children.Add(CreateCombo(WiiULoc.T("SetFfModeLabel"), [WiiULoc.T("FfModeToggle"), WiiULoc.T("FfModeHold")], string.Equals(s.FastForwardMode, "hold", StringComparison.OrdinalIgnoreCase) ? 1 : 0, i => s.FastForwardMode = i == 1 ? "hold" : "toggle"));
+        p.Children.Add(CreateCheck(WiiULoc.T("SetShowTouchTitle"), s.ShowTouchControls, v => { s.ShowTouchControls = v; StormWiiUUiState.Instance.NotifySkinOrOverlayChanged(); }));
+        p.Children.Add(CreateCheck(WiiULoc.T("SetHideTouchGamepadTitle"), s.HideTouchOnGamepad, v => { s.HideTouchOnGamepad = v; StormWiiUUiState.Instance.NotifySkinOrOverlayChanged(); }));
+        p.Children.Add(CreateCheck(WiiULoc.T("KeyLockScreenView"), s.ScreenViewLocked, v => { s.ScreenViewLocked = v; StormWiiUUiState.Instance.NotifySkinOrOverlayChanged(); }));
         p.Children.Add(CreateSectionTitle("Nintendo Wii U System & DRC"));
-        p.Children.Add(CreateCombo(GbcaLoc.T("SetNesRegionLabel"), [GbcaLoc.T("RegionAuto"), "USA", "EUR", "JPN"], Math.Clamp((int)s.RegionMode, 0, 3), i => s.RegionMode = (StormWiiURegion)i));
-        p.Children.Add(CreateCombo(GbcaLoc.T("TvResolutionLabel"), ["720p (Native)", "1080p (HD)", "1440p (QHD)"], Math.Clamp(s.TvResolutionMode, 0, 2), i => s.TvResolutionMode = i));
-        p.Children.Add(CreateCombo(GbcaLoc.T("DisplayModeLabel"),
+        p.Children.Add(CreateCombo(WiiULoc.T("SetNesRegionLabel"), [WiiULoc.T("RegionAuto"), "USA", "EUR", "JPN"], Math.Clamp((int)s.RegionMode, 0, 3), i => s.RegionMode = (StormWiiURegion)i));
+        p.Children.Add(CreateCombo(WiiULoc.T("TvResolutionLabel"), ["720p (Native)", "1080p (HD)", "1440p (QHD)"], Math.Clamp(s.TvResolutionMode, 0, 2), i => s.TvResolutionMode = i));
+        p.Children.Add(CreateCombo(WiiULoc.T("DisplayModeLabel"),
         [
-            GbcaLoc.T("DisplayModeToggle"),
+            WiiULoc.T("DisplayModeToggle"),
             "GamePad (DRC) Only",
-            GbcaLoc.T("DisplayModePip"),
-            GbcaLoc.T("DisplayModeSplit"),
-            GbcaLoc.T("DisplayModeTwoWindow")
+            WiiULoc.T("DisplayModePip"),
+            WiiULoc.T("DisplayModeSplit"),
+            WiiULoc.T("DisplayModeTwoWindow")
         ], Math.Clamp((int)s.DisplayMode, 0, 4), i => s.DisplayMode = (StormWiiUDisplayMode)i));
-        p.Children.Add(CreateCheck(GbcaLoc.T("AsyncShaderCompileLabel"), s.AsyncShaderCompile, v => s.AsyncShaderCompile = v));
-        p.Children.Add(CreateCheck(GbcaLoc.T("DrcBridgeToggle"), s.EnableDrcCompanionRelay, v => s.EnableDrcCompanionRelay = v));
+        p.Children.Add(CreateCheck(WiiULoc.T("AsyncShaderCompileLabel"), s.AsyncShaderCompile, v => s.AsyncShaderCompile = v));
+        p.Children.Add(CreateCheck(WiiULoc.T("DrcBridgeToggle"), s.EnableDrcCompanionRelay, v => s.EnableDrcCompanionRelay = v));
         p.Children.Add(CreatePathRow("Wii U Keys (keys.txt):", s.WiiUKeysPath, ["*.txt"], t => { s.WiiUKeysPath = t; ScheduleDebouncedSave(); }, tImmediate => { s.WiiUKeysPath = tImmediate; CommitSave(); }));
     }
 
-    private Border BuildRomFoldersCard(GbcaAppSettings s)
+    private Border BuildRomFoldersCard(WiiUAppSettings s)
     {
         var card = new Border
         {
@@ -625,7 +630,7 @@ public class SettingsView : Grid
         var col = new StackPanel { Spacing = 8 };
         col.Children.Add(new TextBlock
         {
-            Text = $"{GbcaLoc.T("RomFoldersDesc")} ({StormWiiUPaths.RomsDirectory})",
+            Text = $"{WiiULoc.T("RomFoldersDesc")} ({StormWiiUPaths.RomsDirectory})",
             FontSize = 11,
             Foreground = StormThemeBrushes.SecondaryText,
             TextWrapping = TextWrapping.Wrap
@@ -635,7 +640,7 @@ public class SettingsView : Grid
         {
             col.Children.Add(new TextBlock
             {
-                Text = GbcaLoc.T("RomFoldersEmpty"),
+                Text = WiiULoc.T("RomFoldersEmpty"),
                 FontSize = 11.5,
                 Foreground = StormThemeBrushes.SecondaryText
             });
@@ -670,7 +675,7 @@ public class SettingsView : Grid
                 };
                 removeBtn.Content = new TextBlock
                 {
-                    Text = GbcaLoc.T("BtnRemoveFolder"),
+                    Text = WiiULoc.T("BtnRemoveFolder"),
                     FontSize = 11,
                     FontWeight = FontWeight.SemiBold,
                     Foreground = StormThemeBrushes.PrimaryText,
@@ -699,7 +704,7 @@ public class SettingsView : Grid
         };
         addBtn.Content = new TextBlock
         {
-            Text = GbcaLoc.T("BtnAddFolder"),
+            Text = WiiULoc.T("BtnAddFolder"),
             FontSize = 11.5,
             FontWeight = FontWeight.SemiBold,
             Foreground = StormThemeBrushes.PrimaryText,
@@ -711,7 +716,7 @@ public class SettingsView : Grid
             if (top?.StorageProvider == null) return;
             var folders = await top.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
             {
-                Title = GbcaLoc.T("MenuScanFolder"),
+                Title = WiiULoc.T("MenuScanFolder"),
                 AllowMultiple = false
             });
             string? folder = folders.Count > 0 ? folders[0].TryGetLocalPath() : null;
@@ -736,7 +741,7 @@ public class SettingsView : Grid
         };
         rescanBtn.Content = new TextBlock
         {
-            Text = GbcaLoc.T("MenuRescanLibrary"),
+            Text = WiiULoc.T("MenuRescanLibrary"),
             FontSize = 11.5,
             FontWeight = FontWeight.SemiBold,
             Foreground = StormThemeBrushes.PrimaryText,
@@ -745,7 +750,7 @@ public class SettingsView : Grid
         rescanBtn.Click += (_, _) =>
         {
             _ = StormWiiUUiState.Instance.Library.RescanAsync(s.RomDirectories);
-            StormWiiUUiState.Instance.NotifyStatus(GbcaLoc.T("MenuRescanLibrary"));
+            StormWiiUUiState.Instance.NotifyStatus(WiiULoc.T("MenuRescanLibrary"));
         };
         actions.Children.Add(rescanBtn);
         col.Children.Add(actions);
@@ -770,7 +775,7 @@ public class SettingsView : Grid
         var gpuRow = new StackPanel { Spacing = 3 };
         var rendererTitle = new TextBlock
         {
-            Text = $"{GbcaLoc.T("GpuRendererLabel")} {SkiaLcdViewportControl.ActiveRendererInfo}",
+            Text = $"{WiiULoc.T("GpuRendererLabel")} {SkiaLcdViewportControl.ActiveRendererInfo}",
             FontSize = 12,
             FontWeight = FontWeight.SemiBold,
             Foreground = StormThemeBrushes.Accent,
@@ -782,7 +787,7 @@ public class SettingsView : Grid
         gpuRow.Children.Add(rendererTitle);
         gpuRow.Children.Add(new TextBlock
         {
-            Text = string.Format(GbcaLoc.T("RendererApiInfoFormat"), vkVer, glVer),
+            Text = string.Format(WiiULoc.T("RendererApiInfoFormat"), vkVer, glVer),
             FontSize = 11,
             Foreground = StormThemeBrushes.SecondaryText,
             TextWrapping = TextWrapping.Wrap
@@ -792,19 +797,19 @@ public class SettingsView : Grid
         p.Children.Add(gpuCard);
 
         p.Children.Add(CreateComboWithDesc(
-            GbcaLoc.T("GpuRendererLabel"),
+            WiiULoc.T("GpuRendererLabel"),
             ["OpenGL", "Vulkan"],
-            [GbcaLoc.T("RendererOpenGlDesc"), GbcaLoc.T("RendererVulkanDesc")],
+            [WiiULoc.T("RendererOpenGlDesc"), WiiULoc.T("RendererVulkanDesc")],
             Math.Clamp(s.GraphicsBackend, 0, 1),
             i => s.GraphicsBackend = Math.Clamp(i, 0, 1)));
 
-        p.Children.Add(CreateSectionTitle(GbcaLoc.T("SetSecVidScale")));
-        p.Children.Add(CreateCombo(GbcaLoc.T("SetVidInternalScale"),
+        p.Children.Add(CreateSectionTitle(WiiULoc.T("SetSecVidScale")));
+        p.Children.Add(CreateCombo(WiiULoc.T("SetVidInternalScale"),
         [
-            GbcaLoc.T("SetScale1xLong"),
-            GbcaLoc.T("SetScale2xLong"),
-            GbcaLoc.T("SetScale3xLong"),
-            GbcaLoc.T("SetScale4xLong")
+            WiiULoc.T("SetScale1xLong"),
+            WiiULoc.T("SetScale2xLong"),
+            WiiULoc.T("SetScale3xLong"),
+            WiiULoc.T("SetScale4xLong")
         ], Math.Clamp(s.ResolutionScale - 1, 0, 3), i =>
         {
             s.ResolutionScale = i + 1;
@@ -814,14 +819,14 @@ public class SettingsView : Grid
             }
         }, reloadAfter: true));
 
-        p.Children.Add(CreateCombo(GbcaLoc.T("UpscalingAlgorithmLabel"),
+        p.Children.Add(CreateCombo(WiiULoc.T("UpscalingAlgorithmLabel"),
         [
-            GbcaLoc.T("SetUpscalerNearestDesc"),
-            GbcaLoc.T("SetUpscalerXbrzDesc"),
-            GbcaLoc.T("SetUpscalerScale2xDesc"),
-            GbcaLoc.T("SetUpscalerMmpxDesc"),
-            GbcaLoc.T("SetUpscalerLcdDesc"),
-            GbcaLoc.T("SetUpscalerCrtDesc")
+            WiiULoc.T("SetUpscalerNearestDesc"),
+            WiiULoc.T("SetUpscalerXbrzDesc"),
+            WiiULoc.T("SetUpscalerScale2xDesc"),
+            WiiULoc.T("SetUpscalerMmpxDesc"),
+            WiiULoc.T("SetUpscalerLcdDesc"),
+            WiiULoc.T("SetUpscalerCrtDesc")
         ], (int)s.UpscaleMode, i =>
         {
             s.UpscaleMode = (StormUpscaleMode)i;
@@ -834,28 +839,28 @@ public class SettingsView : Grid
                 s.ResolutionScale = 2;
             }
         }, reloadAfter: true));
-        p.Children.Add(CreateSectionTitle(GbcaLoc.T("SetSecVidColor")));
-        p.Children.Add(CreateCombo(GbcaLoc.T("SetColorModesLabel"),
+        p.Children.Add(CreateSectionTitle(WiiULoc.T("SetSecVidColor")));
+        p.Children.Add(CreateCombo(WiiULoc.T("SetColorModesLabel"),
         [
-            GbcaLoc.T("SetColorOff"),
-            GbcaLoc.T("SetColorCurves"),
-            GbcaLoc.T("SetColorModBal"),
-            GbcaLoc.T("SetColorModBoost"),
-            GbcaLoc.T("SetColorReduce"),
-            GbcaLoc.T("SetColorLow"),
-            GbcaLoc.T("SetColorModAcc")
+            WiiULoc.T("SetColorOff"),
+            WiiULoc.T("SetColorCurves"),
+            WiiULoc.T("SetColorModBal"),
+            WiiULoc.T("SetColorModBoost"),
+            WiiULoc.T("SetColorReduce"),
+            WiiULoc.T("SetColorLow"),
+            WiiULoc.T("SetColorModAcc")
         ], Math.Clamp((int)s.ColorCorrectionMode, 0, 6), i => s.ColorCorrectionMode = (StormColorCorrectionMode)i));
 
-        p.Children.Add(CreateCombo(GbcaLoc.T("Fsr31TierLabel"),
+        p.Children.Add(CreateCombo(WiiULoc.T("Fsr31TierLabel"),
         [
             "Off",
-            GbcaLoc.T("Fsr31UltraPerformance"),
-            GbcaLoc.T("Fsr31Performance"),
-            GbcaLoc.T("Fsr31Balanced"),
-            GbcaLoc.T("Fsr31Quality"),
-            GbcaLoc.T("Fsr31SuperQuality")
+            WiiULoc.T("Fsr31UltraPerformance"),
+            WiiULoc.T("Fsr31Performance"),
+            WiiULoc.T("Fsr31Balanced"),
+            WiiULoc.T("Fsr31Quality"),
+            WiiULoc.T("Fsr31SuperQuality")
         ], Math.Clamp((int)s.Fsr31QualityTier, 0, 5), i => s.Fsr31QualityTier = (StormFsr31Tier)i));
-        p.Children.Add(CreateCheck(GbcaLoc.T("AsyncShaderCompileLabel"), s.AsyncShaderCompile, v => s.AsyncShaderCompile = v));
+        p.Children.Add(CreateCheck(WiiULoc.T("AsyncShaderCompileLabel"), s.AsyncShaderCompile, v => s.AsyncShaderCompile = v));
 
         bool isLiteProfile = s.OptimizationProfile == StormOptimizationProfile.Lite;
         if (isLiteProfile)
@@ -876,31 +881,31 @@ public class SettingsView : Grid
         p.Children.Add(BuildVideoInterlockBanner(s, isLiteProfile, activeShaderPath, canTuneFsr, out var interlockBannerText));
 
         string fsr3OptionLabel = isLiteProfile
-            ? $"{GbcaLoc.T("FilterFsr3")} [{GbcaLoc.T("FsrInterlockLockedTag")}]"
-            : GbcaLoc.T("FilterFsr3");
+            ? $"{WiiULoc.T("FilterFsr3")} [{WiiULoc.T("FsrInterlockLockedTag")}]"
+            : WiiULoc.T("FilterFsr3");
 
-        p.Children.Add(CreateComboWithDesc(GbcaLoc.T("SetVideoFilterLabel"),
+        p.Children.Add(CreateComboWithDesc(WiiULoc.T("SetVideoFilterLabel"),
         [
-            GbcaLoc.T("FilterNearest"),
-            GbcaLoc.T("FilterBilinear"),
-            GbcaLoc.T("FilterLcdGrid"),
-            GbcaLoc.T("FilterRgbSubpixel"),
-            GbcaLoc.T("FilterXbrzLite"),
-            GbcaLoc.T("FilterCrtScanlines"),
-            GbcaLoc.T("FilterSharpBilinear"),
-            GbcaLoc.T("FilterFsr1"),
+            WiiULoc.T("FilterNearest"),
+            WiiULoc.T("FilterBilinear"),
+            WiiULoc.T("FilterLcdGrid"),
+            WiiULoc.T("FilterRgbSubpixel"),
+            WiiULoc.T("FilterXbrzLite"),
+            WiiULoc.T("FilterCrtScanlines"),
+            WiiULoc.T("FilterSharpBilinear"),
+            WiiULoc.T("FilterFsr1"),
             fsr3OptionLabel
         ],
         [
-            GbcaLoc.T("FilterNearestDesc"),
-            GbcaLoc.T("FilterBilinearDesc"),
-            GbcaLoc.T("FilterLcdGridDesc"),
-            GbcaLoc.T("FilterRgbSubpixelDesc"),
-            GbcaLoc.T("FilterXbrzLiteDesc"),
-            GbcaLoc.T("FilterCrtScanlinesDesc"),
-            GbcaLoc.T("FilterSharpBilinearDesc"),
-            GbcaLoc.T("FilterFsr1Desc"),
-            GbcaLoc.T("FilterFsr3Desc")
+            WiiULoc.T("FilterNearestDesc"),
+            WiiULoc.T("FilterBilinearDesc"),
+            WiiULoc.T("FilterLcdGridDesc"),
+            WiiULoc.T("FilterRgbSubpixelDesc"),
+            WiiULoc.T("FilterXbrzLiteDesc"),
+            WiiULoc.T("FilterCrtScanlinesDesc"),
+            WiiULoc.T("FilterSharpBilinearDesc"),
+            WiiULoc.T("FilterFsr1Desc"),
+            WiiULoc.T("FilterFsr3Desc")
         ],
         (int)s.VideoFilter, i =>
         {
@@ -924,7 +929,7 @@ public class SettingsView : Grid
         {
             p.Children.Add(new TextBlock
             {
-                Text = _fsr3BlockedNotice ? GbcaLoc.T("FsrInterlockFsr3RejectedMsg") : GbcaLoc.T("FsrInterlockFsr3LockHint"),
+                Text = _fsr3BlockedNotice ? WiiULoc.T("FsrInterlockFsr3RejectedMsg") : WiiULoc.T("FsrInterlockFsr3LockHint"),
                 FontSize = 10.5,
                 FontWeight = _fsr3BlockedNotice ? FontWeight.SemiBold : FontWeight.Normal,
                 Foreground = GetWarningTextBrush(),
@@ -933,22 +938,22 @@ public class SettingsView : Grid
             });
         }
 
-        var fsrQualityRow = CreateComboWithDesc(GbcaLoc.T("FsrQualityLabel"),
+        var fsrQualityRow = CreateComboWithDesc(WiiULoc.T("FsrQualityLabel"),
         [
-            GbcaLoc.T("FsrQuality0"),
-            GbcaLoc.T("FsrQuality1"),
-            GbcaLoc.T("FsrQuality2"),
-            GbcaLoc.T("FsrQuality3"),
-            GbcaLoc.T("FsrQuality4"),
-            GbcaLoc.T("FsrQuality5")
+            WiiULoc.T("FsrQuality0"),
+            WiiULoc.T("FsrQuality1"),
+            WiiULoc.T("FsrQuality2"),
+            WiiULoc.T("FsrQuality3"),
+            WiiULoc.T("FsrQuality4"),
+            WiiULoc.T("FsrQuality5")
         ],
         [
-            GbcaLoc.T("FsrQuality0Desc"),
-            GbcaLoc.T("FsrQuality1Desc"),
-            GbcaLoc.T("FsrQuality2Desc"),
-            GbcaLoc.T("FsrQuality3Desc"),
-            GbcaLoc.T("FsrQuality4Desc"),
-            GbcaLoc.T("FsrQuality5Desc")
+            WiiULoc.T("FsrQuality0Desc"),
+            WiiULoc.T("FsrQuality1Desc"),
+            WiiULoc.T("FsrQuality2Desc"),
+            WiiULoc.T("FsrQuality3Desc"),
+            WiiULoc.T("FsrQuality4Desc"),
+            WiiULoc.T("FsrQuality5Desc")
         ],
         Math.Clamp(s.FsrQualityMode, 0, 5), i =>
         {
@@ -962,7 +967,7 @@ public class SettingsView : Grid
         fsrQualityRow.Opacity = canTuneFsr ? 1.0 : 0.48;
         p.Children.Add(fsrQualityRow);
 
-        var fsrSharpnessRow = CreateSlider(GbcaLoc.T("FsrSharpnessLabel"), 0, 100, s.FsrSharpness, "%", v =>
+        var fsrSharpnessRow = CreateSlider(WiiULoc.T("FsrSharpnessLabel"), 0, 100, s.FsrSharpness, "%", v =>
         {
             s.FsrSharpness = Math.Clamp((int)Math.Round(v), 0, 100);
             if (canTuneFsr && interlockBannerText != null)
@@ -978,7 +983,7 @@ public class SettingsView : Grid
         {
             p.Children.Add(new TextBlock
             {
-                Text = hasCustomShader ? GbcaLoc.T("FsrInterlockControlsShaderDisabled") : GbcaLoc.T("FsrInterlockRequiresFsrHint"),
+                Text = hasCustomShader ? WiiULoc.T("FsrInterlockControlsShaderDisabled") : WiiULoc.T("FsrInterlockRequiresFsrHint"),
                 FontSize = 10.5,
                 Foreground = hasCustomShader ? GetWarningTextBrush() : StormThemeBrushes.SecondaryText,
                 TextWrapping = TextWrapping.Wrap,
@@ -986,7 +991,7 @@ public class SettingsView : Grid
             });
         }
 
-        var fgCheck = CreateCheck(GbcaLoc.T("FrameGenToggle"), !isLiteProfile && s.FrameGeneration, v =>
+        var fgCheck = CreateCheck(WiiULoc.T("FrameGenToggle"), !isLiteProfile && s.FrameGeneration, v =>
         {
             if (s.OptimizationProfile == StormOptimizationProfile.Lite)
             {
@@ -1004,7 +1009,7 @@ public class SettingsView : Grid
         {
             p.Children.Add(new TextBlock
             {
-                Text = GbcaLoc.T("FsrInterlockFrameGenLockReason"),
+                Text = WiiULoc.T("FsrInterlockFrameGenLockReason"),
                 FontSize = 10.5,
                 FontWeight = FontWeight.SemiBold,
                 Foreground = GetWarningTextBrush(),
@@ -1014,26 +1019,26 @@ public class SettingsView : Grid
         }
         p.Children.Add(new TextBlock
         {
-            Text = GbcaLoc.T("FrameGenNote"),
+            Text = WiiULoc.T("FrameGenNote"),
             FontSize = 10.5,
             Foreground = StormThemeBrushes.SecondaryText,
             TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(24, 0, 0, 6)
         });
-        p.Children.Add(CreateSectionTitle(GbcaLoc.T("Depth3dSection")));
+        p.Children.Add(CreateSectionTitle(WiiULoc.T("Depth3dSection")));
         p.Children.Add(CreateComboWithDesc(
-            GbcaLoc.T("Depth3dModeLabel"),
+            WiiULoc.T("Depth3dModeLabel"),
             [
-                GbcaLoc.T("Depth3dMode0"),
-                GbcaLoc.T("Depth3dMode1"),
-                GbcaLoc.T("Depth3dMode2"),
-                GbcaLoc.T("Depth3dMode3")
+                WiiULoc.T("Depth3dMode0"),
+                WiiULoc.T("Depth3dMode1"),
+                WiiULoc.T("Depth3dMode2"),
+                WiiULoc.T("Depth3dMode3")
             ],
             [
-                GbcaLoc.T("Depth3dMode0Desc"),
-                GbcaLoc.T("Depth3dMode1Desc"),
-                GbcaLoc.T("Depth3dMode2Desc"),
-                GbcaLoc.T("Depth3dMode3Desc")
+                WiiULoc.T("Depth3dMode0Desc"),
+                WiiULoc.T("Depth3dMode1Desc"),
+                WiiULoc.T("Depth3dMode2Desc"),
+                WiiULoc.T("Depth3dMode3Desc")
             ],
             Math.Clamp(s.Depth3dMode, 0, 3),
             i =>
@@ -1048,7 +1053,7 @@ public class SettingsView : Grid
         int curDepthStrengthIdx = Array.IndexOf(depthStrengthValues, s.Depth3dStrength);
         if (curDepthStrengthIdx < 0) curDepthStrengthIdx = 1;
         var depthStrengthRow = CreateCombo(
-            GbcaLoc.T("Depth3dStrengthLabel"),
+            WiiULoc.T("Depth3dStrengthLabel"),
             ["25%", "50%", "75%", "100%"],
             curDepthStrengthIdx,
             i =>
@@ -1062,25 +1067,25 @@ public class SettingsView : Grid
         p.Children.Add(depthStrengthRow);
 
         p.Children.Add(CreateComboWithDesc(
-            GbcaLoc.T("SetAspectModeLabel"),
-            [GbcaLoc.T("SetAspectKeep"), GbcaLoc.T("SetAspectInt"), GbcaLoc.T("SetAspectStretch")],
-            [GbcaLoc.T("SetAspectKeepDesc"), GbcaLoc.T("SetAspectIntDesc"), GbcaLoc.T("SetAspectStretchDesc")],
+            WiiULoc.T("SetAspectModeLabel"),
+            [WiiULoc.T("SetAspectKeep"), WiiULoc.T("SetAspectInt"), WiiULoc.T("SetAspectStretch")],
+            [WiiULoc.T("SetAspectKeepDesc"), WiiULoc.T("SetAspectIntDesc"), WiiULoc.T("SetAspectStretchDesc")],
             (int)s.ScaleMode,
             i =>
             {
-                s.ScaleMode = (GbcaScaleMode)i;
+                s.ScaleMode = (WiiUScaleMode)i;
                 StormWiiUUiState.Instance.NotifySkinOrOverlayChanged();
             }));
 
-        p.Children.Add(CreateCheck(GbcaLoc.T("SetBoot3dCheck"), s.Show3DBootSplash, v => s.Show3DBootSplash = v));
-        p.Children.Add(CreateCheck(GbcaLoc.T("SetShowFpsOverlayChk"), s.ShowFpsOverlay, v =>
+        p.Children.Add(CreateCheck(WiiULoc.T("SetBoot3dCheck"), s.Show3DBootSplash, v => s.Show3DBootSplash = v));
+        p.Children.Add(CreateCheck(WiiULoc.T("SetShowFpsOverlayChk"), s.ShowFpsOverlay, v =>
         {
             s.ShowFpsOverlay = v;
             StormWiiUUiState.Instance.NotifySkinOrOverlayChanged();
         }));
 
         // Interactive Shader Gallery + Categories + Search + Before/After Live Skia Preview + Apply/Cancel
-        p.Children.Add(CreateSectionTitle(GbcaLoc.T("ShaderGalleryTitle")));
+        p.Children.Add(CreateSectionTitle(WiiULoc.T("ShaderGalleryTitle")));
         var shaderPanel = new StackPanel { Spacing = 8 };
         var shaderAccent = StormThemeBrushes.AccentPrimaryColor;
         StormVideoFilter stagedFilter = s.VideoFilter;
@@ -1108,8 +1113,8 @@ public class SettingsView : Grid
             BorderThickness = new Thickness(1),
             Child = new TextBlock { Text = text, FontSize = 10, FontWeight = FontWeight.Bold, Foreground = Brushes.White }
         };
-        previewOverlayGrid.Children.Add(BuildPreviewTag(GbcaLoc.T("ShaderPreviewBefore"), HorizontalAlignment.Left));
-        previewOverlayGrid.Children.Add(BuildPreviewTag(GbcaLoc.T("ShaderPreviewAfter"), HorizontalAlignment.Right));
+        previewOverlayGrid.Children.Add(BuildPreviewTag(WiiULoc.T("ShaderPreviewBefore"), HorizontalAlignment.Left));
+        previewOverlayGrid.Children.Add(BuildPreviewTag(WiiULoc.T("ShaderPreviewAfter"), HorizontalAlignment.Right));
         var previewBox = new Border
         {
             CornerRadius = new CornerRadius(12),
@@ -1122,31 +1127,41 @@ public class SettingsView : Grid
 
         var activeShaderLabel = new TextBlock { FontSize = 11, Foreground = StormThemeBrushes.SecondaryText, TextWrapping = TextWrapping.Wrap };
         var applyShaderBtn = new AuroraVolumetricButton { IsHero = true, Height = 32, Padding = new Thickness(14, 0) };
-        applyShaderBtn.Content = new TextBlock { Text = GbcaLoc.T("ShaderApplyBtn"), FontSize = 11.5, FontWeight = FontWeight.Bold, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center };
+        applyShaderBtn.Content = new TextBlock { Text = WiiULoc.T("ShaderApplyBtn"), FontSize = 11.5, FontWeight = FontWeight.Bold, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center };
         var cancelShaderBtn = new AuroraVolumetricButton { Height = 32, Padding = new Thickness(14, 0) };
-        cancelShaderBtn.Content = new TextBlock { Text = GbcaLoc.T("ActionCancel"), FontSize = 11.5, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.PrimaryText, VerticalAlignment = VerticalAlignment.Center };
+        cancelShaderBtn.Content = new TextBlock { Text = WiiULoc.T("ActionCancel"), FontSize = 11.5, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.PrimaryText, VerticalAlignment = VerticalAlignment.Center };
 
         var catRow = new WrapPanel { Orientation = Orientation.Horizontal };
-        var shaderSearchBox = new AuroraSearchBox { PlaceholderText = GbcaLoc.T("ShaderSearchHint"), HorizontalAlignment = HorizontalAlignment.Stretch };
+        var shaderSearchBox = new AuroraSearchBox { PlaceholderText = WiiULoc.T("ShaderSearchHint"), HorizontalAlignment = HorizontalAlignment.Stretch };
         var shaderCardsHost = new StackPanel { Spacing = 4 };
         var shaderScroll = new ScrollViewer { MaxHeight = 160, Content = shaderCardsHost };
 
         var catalogEntries = new List<(string Id, string Category, string Title, string Desc, StormVideoFilter Filter, string CustomPath)>
         {
-            ("nearest", "pixel", GbcaLoc.T("FilterNearest"), GbcaLoc.T("FilterNearestDesc"), StormVideoFilter.Nearest, string.Empty),
-            ("bilinear", "upscale", GbcaLoc.T("FilterBilinear"), GbcaLoc.T("FilterBilinearDesc"), StormVideoFilter.Bilinear, string.Empty),
-            ("lcd_grid", "handheld", GbcaLoc.T("FilterLcdGrid"), GbcaLoc.T("FilterLcdGridDesc"), StormVideoFilter.LcdGrid, string.Empty),
-            ("rgb_subpixel", "handheld", GbcaLoc.T("FilterRgbSubpixel"), GbcaLoc.T("FilterRgbSubpixelDesc"), StormVideoFilter.RgbSubpixel, string.Empty),
-            ("xbrz_lite", "upscale", GbcaLoc.T("FilterXbrzLite"), GbcaLoc.T("FilterXbrzLiteDesc"), StormVideoFilter.XbrzLite, string.Empty),
-            ("crt_scanlines", "crt", GbcaLoc.T("FilterCrtScanlines"), GbcaLoc.T("FilterCrtScanlinesDesc"), StormVideoFilter.CrtScanlines, string.Empty),
-            ("sharp_bilinear", "pixel", GbcaLoc.T("FilterSharpBilinear"), GbcaLoc.T("FilterSharpBilinearDesc"), StormVideoFilter.SharpBilinear, string.Empty),
-            ("fsr1", "upscale", GbcaLoc.T("FilterFsr1"), GbcaLoc.T("FilterFsr1Desc"), StormVideoFilter.Fsr1, string.Empty),
-            ("fsr3", "upscale", GbcaLoc.T("FilterFsr3"), GbcaLoc.T("FilterFsr3Desc"), StormVideoFilter.Fsr3, string.Empty),
+            ("nearest", "pixel", WiiULoc.T("FilterNearest"), WiiULoc.T("FilterNearestDesc"), StormVideoFilter.Nearest, string.Empty),
+            ("bilinear", "upscale", WiiULoc.T("FilterBilinear"), WiiULoc.T("FilterBilinearDesc"), StormVideoFilter.Bilinear, string.Empty),
+            ("lcd_grid", "handheld", WiiULoc.T("FilterLcdGrid"), WiiULoc.T("FilterLcdGridDesc"), StormVideoFilter.LcdGrid, string.Empty),
+            ("rgb_subpixel", "handheld", WiiULoc.T("FilterRgbSubpixel"), WiiULoc.T("FilterRgbSubpixelDesc"), StormVideoFilter.RgbSubpixel, string.Empty),
+            ("xbrz_lite", "upscale", WiiULoc.T("FilterXbrzLite"), WiiULoc.T("FilterXbrzLiteDesc"), StormVideoFilter.XbrzLite, string.Empty),
+            ("crt_scanlines", "crt", WiiULoc.T("FilterCrtScanlines"), WiiULoc.T("FilterCrtScanlinesDesc"), StormVideoFilter.CrtScanlines, string.Empty),
+            ("sharp_bilinear", "pixel", WiiULoc.T("FilterSharpBilinear"), WiiULoc.T("FilterSharpBilinearDesc"), StormVideoFilter.SharpBilinear, string.Empty),
+            ("fsr1", "upscale", WiiULoc.T("FilterFsr1"), WiiULoc.T("FilterFsr1Desc"), StormVideoFilter.Fsr1, string.Empty),
+            ("fsr3", "upscale", WiiULoc.T("FilterFsr3"), WiiULoc.T("FilterFsr3Desc"), StormVideoFilter.Fsr3, string.Empty),
         };
+        var seenCatalogIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var seenShaderPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var entry in catalogEntries)
+        {
+            seenCatalogIds.Add(entry.Id);
+        }
         foreach (var shPath in RetroArchSkslShaderEngine.DiscoverAllShaders())
         {
+            string normPath = RetroArchSkslShaderEngine.NormalizeShaderPath(shPath);
+            if (string.IsNullOrEmpty(normPath) || !seenShaderPaths.Add(normPath)) continue;
+            string entryId = "custom:" + normPath;
+            if (!seenCatalogIds.Add(entryId)) continue;
             catalogEntries.Add((
-                "custom:" + shPath,
+                entryId,
                 "custom",
                 Path.GetFileNameWithoutExtension(shPath),
                 Path.GetFileName(shPath),
@@ -1158,7 +1173,9 @@ public class SettingsView : Grid
         {
             string modeKey = StormShaderPreviewControl.ResolveModeFromPath(stagedCustomShader, stagedFilter.ToString());
             previewControl.SetPreviewState(modeKey, stagedCustomShader, shaderAccent);
-            bool hasPending = stagedFilter != s.VideoFilter || !string.Equals(stagedCustomShader, activeShaderPath, StringComparison.OrdinalIgnoreCase);
+            string normStaged = RetroArchSkslShaderEngine.NormalizeShaderPath(stagedCustomShader);
+            string normActive = RetroArchSkslShaderEngine.NormalizeShaderPath(activeShaderPath);
+            bool hasPending = stagedFilter != s.VideoFilter || !string.Equals(normStaged, normActive, StringComparison.OrdinalIgnoreCase);
             applyShaderBtn.IsEnabled = hasPending;
             applyShaderBtn.Opacity = hasPending ? 1.0 : 0.48;
             cancelShaderBtn.IsEnabled = hasPending;
@@ -1167,17 +1184,17 @@ public class SettingsView : Grid
             string stagedName = !string.IsNullOrWhiteSpace(stagedCustomShader)
                 ? Path.GetFileName(stagedCustomShader)
                 : (catalogEntries.FirstOrDefault(e => string.IsNullOrEmpty(e.CustomPath) && e.Filter == stagedFilter).Title ?? stagedFilter.ToString());
-            activeShaderLabel.Text = $"{GbcaLoc.T("SetVideoFilterLabel")} {stagedName}";
+            activeShaderLabel.Text = $"{WiiULoc.T("SetVideoFilterLabel")} {stagedName}";
 
             catRow.Children.Clear();
             (string Key, string Label)[] cats =
             [
-                ("all", GbcaLoc.T("ShaderCatAll")),
-                ("handheld", GbcaLoc.T("ShaderCatHandheld")),
-                ("crt", GbcaLoc.T("ShaderCatCrt")),
-                ("pixel", GbcaLoc.T("ShaderCatPixel")),
-                ("upscale", GbcaLoc.T("ShaderCatUpscale")),
-                ("custom", GbcaLoc.T("ShaderCatCustom")),
+                ("all", WiiULoc.T("ShaderCatAll")),
+                ("handheld", WiiULoc.T("ShaderCatHandheld")),
+                ("crt", WiiULoc.T("ShaderCatCrt")),
+                ("pixel", WiiULoc.T("ShaderCatPixel")),
+                ("upscale", WiiULoc.T("ShaderCatUpscale")),
+                ("custom", WiiULoc.T("ShaderCatCustom")),
             ];
             foreach (var (catKey, catLabel) in cats)
             {
@@ -1199,13 +1216,20 @@ public class SettingsView : Grid
 
             shaderCardsHost.Children.Clear();
             string q = shaderQuery.Trim();
-            foreach (var entry in catalogEntries)
+            var filteredCatalog = catalogEntries.Where(entry =>
+                (activeCategory == "all" || string.Equals(entry.Category, activeCategory, StringComparison.Ordinal)) &&
+                (string.IsNullOrEmpty(q) || entry.Title.Contains(q, StringComparison.OrdinalIgnoreCase) || entry.Desc.Contains(q, StringComparison.OrdinalIgnoreCase)))
+                .ToList();
+            string? selectedEntryId = !string.IsNullOrEmpty(normStaged)
+                ? filteredCatalog.FirstOrDefault(e =>
+                    !string.IsNullOrWhiteSpace(e.CustomPath) &&
+                    string.Equals(RetroArchSkslShaderEngine.NormalizeShaderPath(e.CustomPath), normStaged, StringComparison.OrdinalIgnoreCase)).Id
+                : filteredCatalog.FirstOrDefault(e =>
+                    string.IsNullOrWhiteSpace(e.CustomPath) && e.Filter == stagedFilter).Id;
+
+            foreach (var entry in filteredCatalog)
             {
-                if (activeCategory != "all" && !string.Equals(entry.Category, activeCategory, StringComparison.Ordinal)) continue;
-                if (!string.IsNullOrEmpty(q) && !entry.Title.Contains(q, StringComparison.OrdinalIgnoreCase) && !entry.Desc.Contains(q, StringComparison.OrdinalIgnoreCase)) continue;
-                bool selected = !string.IsNullOrWhiteSpace(entry.CustomPath)
-                    ? string.Equals(stagedCustomShader, entry.CustomPath, StringComparison.OrdinalIgnoreCase)
-                    : (string.IsNullOrWhiteSpace(stagedCustomShader) && stagedFilter == entry.Filter);
+                bool selected = string.Equals(entry.Id, selectedEntryId, StringComparison.Ordinal);
                 var card = new Border
                 {
                     Padding = new Thickness(10, 6),
@@ -1283,7 +1307,7 @@ public class SettingsView : Grid
         p.Children.Add(shaderPanel);
     }
 
-    private static string GetActiveRetroArchShaderPath(GbcaAppSettings s)
+    private static string GetActiveRetroArchShaderPath(WiiUAppSettings s)
     {
         if (StormWiiUUiState.Instance.IsEmulationActive)
         {
@@ -1296,19 +1320,19 @@ public class SettingsView : Grid
         return string.Empty;
     }
 
-    private static string FormatActiveFsrBanner(GbcaAppSettings s)
+    private static string FormatActiveFsrBanner(WiiUAppSettings s)
     {
         string baseText = s.VideoFilter == StormVideoFilter.Fsr3
-            ? GbcaLoc.T("FsrInterlockActiveFsr3")
-            : GbcaLoc.T("FsrInterlockActiveFsr1");
-        string qualityLabel = GbcaLoc.T($"FsrQuality{Math.Clamp(s.FsrQualityMode, 0, 5)}");
+            ? WiiULoc.T("FsrInterlockActiveFsr3")
+            : WiiULoc.T("FsrInterlockActiveFsr1");
+        string qualityLabel = WiiULoc.T($"FsrQuality{Math.Clamp(s.FsrQualityMode, 0, 5)}");
         string summary = $"{baseText} | {qualityLabel} | {s.FsrSharpness}%";
         return s.FrameGeneration
-            ? $"{summary} + {GbcaLoc.T("FsrInterlockFrameGenActive")}"
+            ? $"{summary} + {WiiULoc.T("FsrInterlockFrameGenActive")}"
             : summary;
     }
 
-    private Border BuildVideoInterlockBanner(GbcaAppSettings s, bool isLiteProfile, string activeShaderPath, bool canTuneFsr, out TextBlock? bannerText)
+    private Border BuildVideoInterlockBanner(WiiUAppSettings s, bool isLiteProfile, string activeShaderPath, bool canTuneFsr, out TextBlock? bannerText)
     {
         bannerText = null;
         bool hasCustomShader = !string.IsNullOrWhiteSpace(activeShaderPath);
@@ -1324,8 +1348,8 @@ public class SettingsView : Grid
             borderColor = Color.Parse("#F59E0B");
             bgColor = Color.FromArgb(42, 245, 158, 11);
             textBrush = GetWarningTextBrush();
-            message = GbcaLoc.T("FsrInterlockLiteBanner");
-            actionLabel = GbcaLoc.T("FsrInterlockSwitchBalancedBtn");
+            message = WiiULoc.T("FsrInterlockLiteBanner");
+            actionLabel = WiiULoc.T("FsrInterlockSwitchBalancedBtn");
             actionCallback = () =>
             {
                 s.OptimizationProfile = StormOptimizationProfile.Balanced;
@@ -1341,8 +1365,8 @@ public class SettingsView : Grid
             borderColor = Color.Parse("#F59E0B");
             bgColor = Color.FromArgb(42, 245, 158, 11);
             textBrush = GetWarningTextBrush();
-            message = string.Format(GbcaLoc.T("FsrInterlockShaderBanner"), Path.GetFileName(activeShaderPath));
-            actionLabel = GbcaLoc.T("FsrInterlockResetShaderBtn");
+            message = string.Format(WiiULoc.T("FsrInterlockShaderBanner"), Path.GetFileName(activeShaderPath));
+            actionLabel = WiiULoc.T("FsrInterlockResetShaderBtn");
             actionCallback = () =>
             {
                 if (StormWiiUUiState.Instance.IsEmulationActive)
@@ -1378,7 +1402,7 @@ public class SettingsView : Grid
                 BorderThickness = new Thickness(1),
                 Child = new TextBlock
                 {
-                    Text = GbcaLoc.T("FsrInterlockSelectFsrHint"),
+                    Text = WiiULoc.T("FsrInterlockSelectFsrHint"),
                     FontSize = 11,
                     Foreground = StormThemeBrushes.SecondaryText,
                     TextWrapping = TextWrapping.Wrap
@@ -1434,26 +1458,35 @@ public class SettingsView : Grid
     {
         var s = StormWiiUUiState.Instance.Settings;
         var lib = StormWiiUUiState.Instance.Library;
-        p.Children.Add(CreateSectionTitle(GbcaLoc.T("RomFoldersTitle")));
+        p.Children.Add(CreateSectionTitle(WiiULoc.T("RomFoldersTitle")));
         p.Children.Add(BuildRomFoldersCard(s));
-        p.Children.Add(CreateSectionTitle(GbcaLoc.T("SecCoversTitle")));
-        p.Children.Add(CreateCheck(GbcaLoc.T("OptLibretroCovers"), s.ShowLibretroCovers, v =>
+        p.Children.Add(CreateSectionTitle(WiiULoc.T("SecCoversTitle")));
+        p.Children.Add(CreateCheck(WiiULoc.T("OptLibretroCovers"), s.ShowLibretroCovers, v =>
         {
             s.ShowLibretroCovers = v;
             s.AutoFetchCovers = v;
             lib.ConfigureCoverSources(s.ShowLibretroCovers, s.ShowRaCovers, s.RetroAchievementsUsername, s.RetroAchievementsToken);
             if (v) _ = lib.PreloadAllMissingCoversAsync(s);
         }));
-        p.Children.Add(CreateCheck(GbcaLoc.T("OptRaCovers"), s.ShowRaCovers, v =>
+        p.Children.Add(CreateCheck(WiiULoc.T("OptRaCovers"), s.ShowRaCovers, v =>
         {
             s.ShowRaCovers = v;
             lib.ConfigureCoverSources(s.ShowLibretroCovers, s.ShowRaCovers, s.RetroAchievementsUsername, s.RetroAchievementsToken);
             if (v) _ = lib.PreloadAllMissingCoversAsync(s);
         }));
+        p.Children.Add(CreateCheck(WiiULoc.T("SgwDirectPlayTitle"), s.SgwDirectPlayEnabled, v => { s.SgwDirectPlayEnabled = v; }));
+        p.Children.Add(new TextBlock
+        {
+            Text = WiiULoc.T("SgwDirectPlayDesc"),
+            FontSize = 11,
+            Foreground = StormThemeBrushes.SecondaryText,
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(0, 0, 0, 6)
+        });
 
         var covActions = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 4) };
         var fetchBtn = new AuroraVolumetricButton { IsHero = true, Height = 34, Padding = new Thickness(14, 0), Margin = new Thickness(0, 0, 10, 4) };
-        fetchBtn.Content = new TextBlock { Text = GbcaLoc.T("BtnFetchCoversNow"), FontSize = 11.5, FontWeight = FontWeight.Bold, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center };
+        fetchBtn.Content = new TextBlock { Text = WiiULoc.T("BtnFetchCoversNow"), FontSize = 11.5, FontWeight = FontWeight.Bold, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center };
         fetchBtn.Click += (_, _) =>
         {
             if (!s.ShowLibretroCovers && !s.ShowRaCovers)
@@ -1464,27 +1497,27 @@ public class SettingsView : Grid
             lib.ConfigureCoverSources(s.ShowLibretroCovers, s.ShowRaCovers, s.RetroAchievementsUsername, s.RetroAchievementsToken);
             CommitSave();
             _ = lib.PreloadAllMissingCoversAsync(s);
-            StormWiiUUiState.Instance.NotifyStatus(GbcaLoc.T("SetDownloadingCovers"));
+            StormWiiUUiState.Instance.NotifyStatus(WiiULoc.T("SetDownloadingCovers"));
             LoadTab(_activeTabIndex);
         };
         covActions.Children.Add(fetchBtn);
 
         var clearBtn = new AuroraVolumetricButton { Height = 34, Padding = new Thickness(14, 0), Margin = new Thickness(0, 0, 0, 4) };
-        clearBtn.Content = new TextBlock { Text = GbcaLoc.T("BtnClearCoverCache"), FontSize = 11.5, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.PrimaryText, VerticalAlignment = VerticalAlignment.Center };
+        clearBtn.Content = new TextBlock { Text = WiiULoc.T("BtnClearCoverCache"), FontSize = 11.5, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.PrimaryText, VerticalAlignment = VerticalAlignment.Center };
         clearBtn.Click += (_, _) =>
         {
             int removed = lib.ClearCoverCache();
-            StormWiiUUiState.Instance.NotifyStatus(GbcaLoc.Format("SetCoverCacheClearedFmt", removed));
+            StormWiiUUiState.Instance.NotifyStatus(WiiULoc.Format("SetCoverCacheClearedFmt", removed));
             CommitSave();
         };
         covActions.Children.Add(clearBtn);
         p.Children.Add(covActions);
 
-        p.Children.Add(CreateSectionTitle(GbcaLoc.T("SecBadgesTitle")));
-        p.Children.Add(CreateCheck(GbcaLoc.T("OptPlatformBadge"), s.ShowPlatformBadge, v => s.ShowPlatformBadge = v));
-        p.Children.Add(CreateCheck(GbcaLoc.T("OptRegionBadge"), s.ShowRegionBadge, v => s.ShowRegionBadge = v));
-        p.Children.Add(CreateCheck(GbcaLoc.T("OptHardwareBadges"), s.ShowHardwareBadges, v => s.ShowHardwareBadges = v));
-        p.Children.Add(CreateCheck(GbcaLoc.T("OptRaBadge"), s.ShowRaBadge, v => s.ShowRaBadge = v));
+        p.Children.Add(CreateSectionTitle(WiiULoc.T("SecBadgesTitle")));
+        p.Children.Add(CreateCheck(WiiULoc.T("OptPlatformBadge"), s.ShowPlatformBadge, v => s.ShowPlatformBadge = v));
+        p.Children.Add(CreateCheck(WiiULoc.T("OptRegionBadge"), s.ShowRegionBadge, v => s.ShowRegionBadge = v));
+        p.Children.Add(CreateCheck(WiiULoc.T("OptHardwareBadges"), s.ShowHardwareBadges, v => s.ShowHardwareBadges = v));
+        p.Children.Add(CreateCheck(WiiULoc.T("OptRaBadge"), s.ShowRaBadge, v => s.ShowRaBadge = v));
     }
 
     private void BuildMultiplayerTab(StackPanel p)
@@ -1492,27 +1525,27 @@ public class SettingsView : Grid
         var s = StormWiiUUiState.Instance.Settings;
         var emu = StormWiiUUiState.Instance.Emulator;
 
-        p.Children.Add(CreateSectionTitle(GbcaLoc.T("MpSectionTitle")));
+        p.Children.Add(CreateSectionTitle(WiiULoc.T("MpSectionTitle")));
         p.Children.Add(new TextBlock
         {
-            Text = GbcaLoc.T("MpUiBannerDesc"),
+            Text = WiiULoc.T("MpUiBannerDesc"),
             FontSize = 11.5,
             Foreground = StormThemeBrushes.SecondaryText,
             TextWrapping = TextWrapping.Wrap
         });
 
-        p.Children.Add(CreateSectionTitle(GbcaLoc.T("DisplayModeLabel")));
-        p.Children.Add(CreateCombo(GbcaLoc.T("DisplayModeLabel"),
+        p.Children.Add(CreateSectionTitle(WiiULoc.T("DisplayModeLabel")));
+        p.Children.Add(CreateCombo(WiiULoc.T("DisplayModeLabel"),
         [
-            GbcaLoc.T("DisplayModeToggle"),
+            WiiULoc.T("DisplayModeToggle"),
             "GamePad (DRC) Only",
-            GbcaLoc.T("DisplayModePip"),
-            GbcaLoc.T("DisplayModeSplit"),
-            GbcaLoc.T("DisplayModeTwoWindow")
+            WiiULoc.T("DisplayModePip"),
+            WiiULoc.T("DisplayModeSplit"),
+            WiiULoc.T("DisplayModeTwoWindow")
         ], Math.Clamp((int)s.DisplayMode, 0, 4), i => { s.DisplayMode = (StormWiiUDisplayMode)i; emu.ApplySettings(s); }));
         var swapBtn = new AuroraVolumetricButton { IsHero = true, Height = 34, Padding = new Thickness(14, 0), Margin = new Thickness(0, 6, 8, 6), HorizontalAlignment = HorizontalAlignment.Left };
-        swapBtn.Content = new TextBlock { Text = GbcaLoc.T("SwapTvDrcBtn"), FontSize = 11.5, FontWeight = FontWeight.Bold, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center };
-        swapBtn.Click += (_, _) => { emu.SetDrcSwap(!emu.IsDrcSwappedOnTv); _mpFeedback = GbcaLoc.T("SwapTvDrcBtn"); LoadTab(_activeTabIndex); };
+        swapBtn.Content = new TextBlock { Text = WiiULoc.T("SwapTvDrcBtn"), FontSize = 11.5, FontWeight = FontWeight.Bold, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center };
+        swapBtn.Click += (_, _) => { emu.SetDrcSwap(!emu.IsDrcSwappedOnTv); _mpFeedback = WiiULoc.T("SwapTvDrcBtn"); LoadTab(_activeTabIndex); };
         p.Children.Add(swapBtn);
 
         if (!string.IsNullOrWhiteSpace(_mpFeedback))
@@ -1524,22 +1557,22 @@ public class SettingsView : Grid
     private void BuildAudioTab(StackPanel p)
     {
         var s = StormWiiUUiState.Instance.Settings;
-        p.Children.Add(CreateSectionTitle(GbcaLoc.T("AudSecDsp")));
-        p.Children.Add(CreateCombo(GbcaLoc.T("AudHpLabel"), [GbcaLoc.T("AudHpOff"), GbcaLoc.T("AudHpAcc"), GbcaLoc.T("AudHpDc")], (int)s.AudioHighpassMode, i => s.AudioHighpassMode = (StormAudioHighpassMode)i));
-        p.Children.Add(CreateCombo(GbcaLoc.T("AudInterpLabel"), [GbcaLoc.T("AudInterpNear"), GbcaLoc.T("AudInterpLin"), GbcaLoc.T("AudInterpHerm")], (int)s.AudioInterpMode, i => s.AudioInterpMode = (StormAudioInterpMode)i));
-        p.Children.Add(CreateCheck(GbcaLoc.T("AudDrcLabel"), s.DynamicRateControl, v => s.DynamicRateControl = v));
-        p.Children.Add(CreateCheck(GbcaLoc.T("AudMuteLabel"), s.AudioMuted, v => s.AudioMuted = v));
-        p.Children.Add(CreateCheck(GbcaLoc.T("AudMuteFfLabel"), s.MuteAudioOnFastForward, v => s.MuteAudioOnFastForward = v));
-        p.Children.Add(CreateSlider(GbcaLoc.T("AudMasterVolLabel"), 0.0, 2.0, s.MasterVolume, "x", v => s.MasterVolume = (float)v));
+        p.Children.Add(CreateSectionTitle(WiiULoc.T("AudSecDsp")));
+        p.Children.Add(CreateCombo(WiiULoc.T("AudHpLabel"), [WiiULoc.T("AudHpOff"), WiiULoc.T("AudHpAcc"), WiiULoc.T("AudHpDc")], (int)s.AudioHighpassMode, i => s.AudioHighpassMode = (StormAudioHighpassMode)i));
+        p.Children.Add(CreateCombo(WiiULoc.T("AudInterpLabel"), [WiiULoc.T("AudInterpNear"), WiiULoc.T("AudInterpLin"), WiiULoc.T("AudInterpHerm")], (int)s.AudioInterpMode, i => s.AudioInterpMode = (StormAudioInterpMode)i));
+        p.Children.Add(CreateCheck(WiiULoc.T("AudDrcLabel"), s.DynamicRateControl, v => s.DynamicRateControl = v));
+        p.Children.Add(CreateCheck(WiiULoc.T("AudMuteLabel"), s.AudioMuted, v => s.AudioMuted = v));
+        p.Children.Add(CreateCheck(WiiULoc.T("AudMuteFfLabel"), s.MuteAudioOnFastForward, v => s.MuteAudioOnFastForward = v));
+        p.Children.Add(CreateSlider(WiiULoc.T("AudMasterVolLabel"), 0.0, 2.0, s.MasterVolume, "x", v => s.MasterVolume = (float)v));
 
-        string[] chLabels = [GbcaLoc.T("AudCh1"), GbcaLoc.T("AudCh2"), GbcaLoc.T("AudCh3"), GbcaLoc.T("AudCh4"), GbcaLoc.T("AudCh5"), GbcaLoc.T("AudCh6")];
+        string[] chLabels = [WiiULoc.T("AudCh1"), WiiULoc.T("AudCh2"), WiiULoc.T("AudCh3"), WiiULoc.T("AudCh4"), WiiULoc.T("AudCh5"), WiiULoc.T("AudCh6")];
         for (int i = 0; i < 6; i++)
         {
             int idx = i;
             p.Children.Add(CreateSlider(chLabels[idx], 0.0, 1.5, s.ChannelVolumes[idx], "x", v => s.ChannelVolumes[idx] = (float)v));
         }
 
-        p.Children.Add(CreateCheck(GbcaLoc.T("AudUiSoundsLabel"), s.UiTactileAudioEnabled, v =>
+        p.Children.Add(CreateCheck(WiiULoc.T("AudUiSoundsLabel"), s.UiTactileAudioEnabled, v =>
         {
             s.UiTactileAudioEnabled = v;
             AuroraTactileFeedbackService.Instance.Enabled = v;
@@ -1549,27 +1582,27 @@ public class SettingsView : Grid
     private void BuildSkinsSummaryTab(StackPanel p)
     {
         var s = StormWiiUUiState.Instance.Settings;
-        p.Children.Add(CreateSectionTitle(GbcaLoc.T("SetSecSkins")));
-        p.Children.Add(CreateCheck(GbcaLoc.T("SetSkinEnable3d"), s.ConsoleSkinEnabled, v => { s.ConsoleSkinEnabled = v; if (v) { s.GetOverlayProfileForPlatform(StormPlatform.None).BezelTheme = SystemBezelTheme.None; } StormWiiUUiState.Instance.NotifySkinOrOverlayChanged(); }));
-        p.Children.Add(CreateCombo("Wii U Console Skin:", Enum.GetNames<WiiUConsoleSkin>().Select(n => n == "None" ? GbcaLoc.T("SkinNoneLabel") : n).ToArray(), (int)s.WiiUConsoleSkin, i => { s.WiiUConsoleSkin = (WiiUConsoleSkin)i; if (i != 0) s.ConsoleSkinEnabled = true; StormWiiUUiState.Instance.NotifySkinOrOverlayChanged(); }));
-        p.Children.Add(CreateCombo("Nintendo Wii U (Shop) Skin:", Enum.GetNames<WiiUeShopConsoleSkin>().Select(n => n == "None" ? GbcaLoc.T("SkinNoneLabel") : n).ToArray(), (int)s.WiiUeShopConsoleSkin, i => { s.WiiUeShopConsoleSkin = (WiiUeShopConsoleSkin)i; if (i != 0) s.ConsoleSkinEnabled = true; StormWiiUUiState.Instance.NotifySkinOrOverlayChanged(); }));
-        p.Children.Add(CreateCombo("Nintendo Wii U (Homebrew) Skin:", Enum.GetNames<WiiUHomebrewConsoleSkin>().Select(n => n == "None" ? GbcaLoc.T("SkinNoneLabel") : n).ToArray(), (int)s.WiiUHomebrewConsoleSkin, i => { s.WiiUHomebrewConsoleSkin = (WiiUHomebrewConsoleSkin)i; if (i != 0) s.ConsoleSkinEnabled = true; StormWiiUUiState.Instance.NotifySkinOrOverlayChanged(); }));
-        p.Children.Add(CreateCheck(GbcaLoc.T("SetSkinDimLabel"), s.SkinNightDimming, v => { s.SkinNightDimming = v; StormWiiUUiState.Instance.NotifySkinOrOverlayChanged(); }));
+        p.Children.Add(CreateSectionTitle(WiiULoc.T("SetSecSkins")));
+        p.Children.Add(CreateCheck(WiiULoc.T("SetSkinEnable3d"), s.ConsoleSkinEnabled, v => { s.ConsoleSkinEnabled = v; if (v) { s.GetOverlayProfileForPlatform(StormPlatform.None).BezelTheme = SystemBezelTheme.None; } StormWiiUUiState.Instance.NotifySkinOrOverlayChanged(); }));
+        p.Children.Add(CreateCombo("Wii U Console Skin:", Enum.GetNames<WiiUConsoleSkin>().Select(n => n == "None" ? WiiULoc.T("SkinNoneLabel") : n).ToArray(), (int)s.WiiUConsoleSkin, i => { s.WiiUConsoleSkin = (WiiUConsoleSkin)i; if (i != 0) s.ConsoleSkinEnabled = true; StormWiiUUiState.Instance.NotifySkinOrOverlayChanged(); }));
+        p.Children.Add(CreateCombo("Nintendo Wii U (Shop) Skin:", Enum.GetNames<WiiUeShopConsoleSkin>().Select(n => n == "None" ? WiiULoc.T("SkinNoneLabel") : n).ToArray(), (int)s.WiiUeShopConsoleSkin, i => { s.WiiUeShopConsoleSkin = (WiiUeShopConsoleSkin)i; if (i != 0) s.ConsoleSkinEnabled = true; StormWiiUUiState.Instance.NotifySkinOrOverlayChanged(); }));
+        p.Children.Add(CreateCombo("Nintendo Wii U (Homebrew) Skin:", Enum.GetNames<WiiUHomebrewConsoleSkin>().Select(n => n == "None" ? WiiULoc.T("SkinNoneLabel") : n).ToArray(), (int)s.WiiUHomebrewConsoleSkin, i => { s.WiiUHomebrewConsoleSkin = (WiiUHomebrewConsoleSkin)i; if (i != 0) s.ConsoleSkinEnabled = true; StormWiiUUiState.Instance.NotifySkinOrOverlayChanged(); }));
+        p.Children.Add(CreateCheck(WiiULoc.T("SetSkinDimLabel"), s.SkinNightDimming, v => { s.SkinNightDimming = v; StormWiiUUiState.Instance.NotifySkinOrOverlayChanged(); }));
 
-        p.Children.Add(CreateSectionTitle(GbcaLoc.T("BezelSectionTitle")));
+        p.Children.Add(CreateSectionTitle(WiiULoc.T("BezelSectionTitle")));
         string[] bezelNames =
         [
-            GbcaLoc.T("BezelStyleNone"),
-            GbcaLoc.T("BezelStyleHardwareArt"),
-            GbcaLoc.T("BezelStyleCartridge"),
-            GbcaLoc.T("BezelStyleSuperBorder"),
-            GbcaLoc.T("BezelStyleCyberArcade"),
-            GbcaLoc.T("BezelStyleMuseumDark"),
-            GbcaLoc.T("BezelStyleRetroMagazine"),
-            GbcaLoc.T("BezelStyleCustom")
+            WiiULoc.T("BezelStyleNone"),
+            WiiULoc.T("BezelStyleHardwareArt"),
+            WiiULoc.T("BezelStyleCartridge"),
+            WiiULoc.T("BezelStyleSuperBorder"),
+            WiiULoc.T("BezelStyleCyberArcade"),
+            WiiULoc.T("BezelStyleMuseumDark"),
+            WiiULoc.T("BezelStyleRetroMagazine"),
+            WiiULoc.T("BezelStyleCustom")
         ];
         var activeProf = s.GetOverlayProfileForPlatform(StormWiiUUiState.Instance.Emulator.ActivePlatform == StormPlatform.None ? StormPlatform.WiiU : StormWiiUUiState.Instance.Emulator.ActivePlatform);
-        p.Children.Add(CreateCombo(GbcaLoc.T("BezelThemeLabel"), bezelNames, (int)activeProf.BezelTheme, i =>
+        p.Children.Add(CreateCombo(WiiULoc.T("BezelThemeLabel"), bezelNames, (int)activeProf.BezelTheme, i =>
         {
             var theme = (SystemBezelTheme)i;
             if (theme != SystemBezelTheme.None) { s.ConsoleSkinEnabled = false; }
@@ -1581,7 +1614,7 @@ public class SettingsView : Grid
         }));
 
         var openStudioBtn = new AuroraVolumetricButton { IsHero = true, Height = 38, Padding = new Thickness(18, 0), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 6, 0, 0) };
-        openStudioBtn.Content = new TextBlock { Text = GbcaLoc.T("SetOpenStudioBtn"), FontSize = 12, FontWeight = FontWeight.Bold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        openStudioBtn.Content = new TextBlock { Text = WiiULoc.T("SetOpenStudioBtn"), FontSize = 12, FontWeight = FontWeight.Bold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         openStudioBtn.Click += (_, _) => StormWiiUUiState.Instance.SetNavSection(NavSectionKind.SkinsAndOverlays);
         p.Children.Add(openStudioBtn);
     }
@@ -1589,18 +1622,18 @@ public class SettingsView : Grid
     private void BuildInputTab(StackPanel p)
     {
         var s = StormWiiUUiState.Instance.Settings;
-        p.Children.Add(CreateSectionTitle(GbcaLoc.T("SetSecKeyboard")));
+        p.Children.Add(CreateSectionTitle(WiiULoc.T("SetSecKeyboard")));
 
         var grid = new UniformGrid { Columns = _isWideInputCols ? 2 : 1 };
         _inputBindingsGrid = grid;
         (string Key, string Label)[] bindings =
         [
-            ("Up", GbcaLoc.T("KeyUpLabel")),
-            ("Down", GbcaLoc.T("KeyDownLabel")),
-            ("Left", GbcaLoc.T("KeyLeftLabel")),
-            ("Right", GbcaLoc.T("KeyRightLabel")),
-            ("A", GbcaLoc.T("KeyALabel")),
-            ("B", GbcaLoc.T("KeyBLabel")),
+            ("Up", WiiULoc.T("KeyUpLabel")),
+            ("Down", WiiULoc.T("KeyDownLabel")),
+            ("Left", WiiULoc.T("KeyLeftLabel")),
+            ("Right", WiiULoc.T("KeyRightLabel")),
+            ("A", WiiULoc.T("KeyALabel")),
+            ("B", WiiULoc.T("KeyBLabel")),
             ("X", "X"),
             ("Y", "Y"),
             ("L", "L"),
@@ -1609,21 +1642,21 @@ public class SettingsView : Grid
             ("ZR", "ZR"),
             ("Plus", "+ (Start)"),
             ("Minus", "- (Select)"),
-            ("DrcSwap", GbcaLoc.T("SwapTvDrcBtn")),
-            ("OpenMenu", GbcaLoc.T("KeyOpenMenu")),
-            ("FastForward", GbcaLoc.T("KeyFfLabel")),
-            ("HoldFastForward", GbcaLoc.T("KeyHoldFastForward")),
-            ("ToggleTouchControls", GbcaLoc.T("KeyToggleTouch")),
-            ("LockScreenView", GbcaLoc.T("KeyLockScreenView")),
-            ("Rewind", GbcaLoc.T("KeyRewindLabel")),
-            ("QuickSave", GbcaLoc.T("MenuQuickSave")),
-            ("QuickLoad", GbcaLoc.T("MenuQuickLoad"))
+            ("DrcSwap", WiiULoc.T("SwapTvDrcBtn")),
+            ("OpenMenu", WiiULoc.T("KeyOpenMenu")),
+            ("FastForward", WiiULoc.T("KeyFfLabel")),
+            ("HoldFastForward", WiiULoc.T("KeyHoldFastForward")),
+            ("ToggleTouchControls", WiiULoc.T("KeyToggleTouch")),
+            ("LockScreenView", WiiULoc.T("KeyLockScreenView")),
+            ("Rewind", WiiULoc.T("KeyRewindLabel")),
+            ("QuickSave", WiiULoc.T("MenuQuickSave")),
+            ("QuickLoad", WiiULoc.T("MenuQuickLoad"))
         ];
 
         foreach (var b in bindings)
         {
             string currentKey = s.KeyBindings.TryGetValue(b.Key, out string? k) ? k : "-";
-            bool listening = _listeningActionKey == b.Key;
+            bool listening = _listeningActionKey == b.Key && _listeningPlayer == 1;
 
             var row = new Border
             {
@@ -1646,7 +1679,7 @@ public class SettingsView : Grid
                 Margin = new Thickness(0, 0, 8, 0)
             });
 
-            var keyCap = Create3DPhysicalKeyBadge(listening ? GbcaLoc.T("SetPressKeyWait") : currentKey, listening);
+            var keyCap = Create3DPhysicalKeyBadge(listening ? WiiULoc.T("SetPressKeyWait") : currentKey, listening);
             rg.Children.Add(keyCap);
             Grid.SetColumn(keyCap, 1);
 
@@ -1654,6 +1687,7 @@ public class SettingsView : Grid
             row.PointerPressed += (_, _) =>
             {
                 AuroraTactileFeedbackService.Instance.PlayClick();
+                _listeningPlayer = 1;
                 _listeningActionKey = b.Key;
                 Focus();
                 ReloadActiveTabPreservingScroll();
@@ -1662,12 +1696,74 @@ public class SettingsView : Grid
         }
         p.Children.Add(grid);
 
+        p.Children.Add(CreateSectionTitle(WiiULoc.T("SetP2BindingsHeader")));
+        var gridP2 = new UniformGrid { Columns = _isWideInputCols ? 2 : 1 };
+        (string Key, string Label)[] p2Bindings =
+        [
+            ("Up", WiiULoc.T("KeyUpLabel")),
+            ("Down", WiiULoc.T("KeyDownLabel")),
+            ("Left", WiiULoc.T("KeyLeftLabel")),
+            ("Right", WiiULoc.T("KeyRightLabel")),
+            ("A", WiiULoc.T("KeyALabel")),
+            ("B", WiiULoc.T("KeyBLabel")),
+            ("X", "X"),
+            ("Y", "Y"),
+            ("L", "L"),
+            ("R", "R"),
+            ("ZL", "ZL"),
+            ("ZR", "ZR"),
+            ("Plus", "+ (Start)"),
+            ("Minus", "- (Select)")
+        ];
+        foreach (var b in p2Bindings)
+        {
+            string currentKey = s.KeyBindingsP2 != null && s.KeyBindingsP2.TryGetValue(b.Key, out string? k) ? k : "-";
+            bool listening = _listeningActionKey == b.Key && _listeningPlayer == 2;
+
+            var row = new Border
+            {
+                Margin = new Thickness(0, 3, 8, 3),
+                Padding = new Thickness(10, 6),
+                CornerRadius = new CornerRadius(10),
+                Background = StormThemeBrushes.RowSurface,
+                BorderBrush = listening ? StormThemeBrushes.Accent : StormThemeBrushes.SubtleBorder,
+                BorderThickness = new Thickness(1),
+                Cursor = new Cursor(StandardCursorType.Hand)
+            };
+            var rg = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
+            rg.Children.Add(new TextBlock
+            {
+                Text = b.Label,
+                FontSize = 11.5,
+                Foreground = StormThemeBrushes.BodyText,
+                VerticalAlignment = VerticalAlignment.Center,
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(0, 0, 8, 0)
+            });
+
+            var keyCap = Create3DPhysicalKeyBadge(listening ? WiiULoc.T("SetPressKeyWait") : currentKey, listening);
+            rg.Children.Add(keyCap);
+            Grid.SetColumn(keyCap, 1);
+
+            row.Child = rg;
+            row.PointerPressed += (_, _) =>
+            {
+                AuroraTactileFeedbackService.Instance.PlayClick();
+                _listeningPlayer = 2;
+                _listeningActionKey = b.Key;
+                Focus();
+                ReloadActiveTabPreservingScroll();
+            };
+            gridP2.Children.Add(row);
+        }
+        p.Children.Add(gridP2);
+
         var resetKeysBtn = new AuroraVolumetricButton { Height = 32, Width = 240, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 6, 0, 4) };
-        resetKeysBtn.Content = new TextBlock { Text = GbcaLoc.T("SetResetKeysDefaultBtn"), FontSize = 11.5, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.PrimaryText, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        resetKeysBtn.Content = new TextBlock { Text = WiiULoc.T("SetResetKeysDefaultBtn"), FontSize = 11.5, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.PrimaryText, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         resetKeysBtn.Click += (_, _) =>
         {
             AuroraTactileFeedbackService.Instance.PlayClick();
-            var defaults = new GbcaAppSettings().KeyBindings;
+            var defaults = new WiiUAppSettings().KeyBindings;
             s.KeyBindings.Clear();
             foreach (var kv in defaults) s.KeyBindings[kv.Key] = kv.Value;
             _listeningActionKey = null;
@@ -1676,37 +1772,66 @@ public class SettingsView : Grid
         };
         p.Children.Add(resetKeysBtn);
 
-        p.Children.Add(CreateSectionTitle(GbcaLoc.T("SetSecXinput")));
+        p.Children.Add(CreateSectionTitle(WiiULoc.T("SetSecXinput")));
         p.Children.Add(new TextBlock
         {
-            Text = $"{GbcaLoc.T("SetXinputStatusLabel")} {(StormWiiUUiState.Instance.Emulator.Gamepad.IsSupported ? GbcaLoc.T("SetXinputActive") : GbcaLoc.T("SetXinputUnavail"))}",
+            Text = $"{WiiULoc.T("SetXinputStatusLabel")} {(StormWiiUUiState.Instance.Emulator.Gamepad.IsSupported ? WiiULoc.T("SetXinputActive") : WiiULoc.T("SetXinputUnavail"))}",
             FontSize = 11.5,
             Foreground = StormThemeBrushes.SecondaryText,
             TextWrapping = TextWrapping.Wrap
         });
-        p.Children.Add(CreateCheck(GbcaLoc.T("SetXinputXyTurbo"), s.XInputXYAsTurbo, v => { s.XInputXYAsTurbo = v; StormWiiUUiState.Instance.Emulator.ApplySettings(s); }));
-        p.Children.Add(CreateSlider(GbcaLoc.T("SetTurboRateLabel"), 5, 30, s.TurboRateHz, "Hz", v => { s.TurboRateHz = (int)Math.Round(v); StormWiiUUiState.Instance.Emulator.ApplySettings(s); }));
+        p.Children.Add(CreateCheck(WiiULoc.T("SetSwapP1P2Gamepad"), s.SwapP1P2Gamepad, v => { s.SwapP1P2Gamepad = v; StormWiiUUiState.Instance.Emulator.ApplySettings(s); }));
+        p.Children.Add(CreateCheck(WiiULoc.T("SetXinputXyTurbo"), s.XInputXYAsTurbo, v => { s.XInputXYAsTurbo = v; StormWiiUUiState.Instance.Emulator.ApplySettings(s); }));
+        p.Children.Add(CreateSlider(WiiULoc.T("SetTurboRateLabel"), 5, 30, s.TurboRateHz, "Hz", v => { s.TurboRateHz = (int)Math.Round(v); StormWiiUUiState.Instance.Emulator.ApplySettings(s); }));
 
-        p.Children.Add(CreateSectionTitle(GbcaLoc.T("SetRightStickSection")));
+        p.Children.Add(CreateSectionTitle(WiiULoc.T("SetXinputHotkeysHeader")));
+        string[] xTokenChoices = ["None", "Back", "Start", "LS", "RS", "LB", "RB", "LT", "RT", "Back+Start", "Back+A", "Back+B", "Back+X", "Back+Y", "Back+LB", "Back+RB", "Back+LT", "Back+RT", "Back+Left", "Back+Right", "Back+Up", "Back+Down", "LB+RB", "RStickLeft", "RStickRight", "RStickUp", "RStickDown"];
+        (string Action, string Label)[] xHotkeys =
+        [
+            ("Pause", WiiULoc.T("KeyOpenMenu")),
+            ("FastForward", WiiULoc.T("KeyFfLabel")),
+            ("SlowMotion", WiiULoc.T("HudSlowMotionOn")),
+            ("FrameAdvance", WiiULoc.T("HudFrameAdvance")),
+            ("QuickSave", WiiULoc.T("MenuQuickSave")),
+            ("QuickLoad", WiiULoc.T("MenuQuickLoad")),
+            ("SaveSlotPrev", WiiULoc.T("PauseTabSlots") + " -"),
+            ("SaveSlotNext", WiiULoc.T("PauseTabSlots") + " +"),
+            ("Screenshot", WiiULoc.T("HudScreenshotBtn")),
+            ("MuteAudio", WiiULoc.T("HudAudioMuted")),
+            ("DrcSwap", WiiULoc.T("SwapTvDrcBtn")),
+        ];
+        s.XInputHotkeyBindings ??= new Dictionary<string, string>();
+        foreach (var hk in xHotkeys)
+        {
+            string curTok = s.XInputHotkeyBindings.TryGetValue(hk.Action, out var tv) ? tv : "None";
+            int tokIdx = Array.FindIndex(xTokenChoices, x => string.Equals(x, curTok, StringComparison.OrdinalIgnoreCase));
+            p.Children.Add(CreateCombo(hk.Label, xTokenChoices, tokIdx >= 0 ? tokIdx : 0, i =>
+            {
+                s.XInputHotkeyBindings[hk.Action] = xTokenChoices[i];
+                StormWiiUUiState.Instance.Emulator.ApplySettings(s);
+            }));
+        }
+
+        p.Children.Add(CreateSectionTitle(WiiULoc.T("SetRightStickSection")));
         string[] rsActionKeys = ["None", "Rewind", "FastForward", "QuickSave", "QuickLoad", "TurboA", "TurboB", "A", "B", "X", "Y"];
         string[] rsActionLabels =
         [
-            GbcaLoc.T("RsActNone"),
-            GbcaLoc.T("KeyRewindLabel"),
-            GbcaLoc.T("KeyFfLabel"),
-            GbcaLoc.T("MenuQuickSave"),
-            GbcaLoc.T("MenuQuickLoad"),
-            GbcaLoc.T("KeyTurboALabel"),
-            GbcaLoc.T("KeyTurboBLabel"),
-            GbcaLoc.T("KeyALabel"),
-            GbcaLoc.T("KeyBLabel"),
+            WiiULoc.T("RsActNone"),
+            WiiULoc.T("KeyRewindLabel"),
+            WiiULoc.T("KeyFfLabel"),
+            WiiULoc.T("MenuQuickSave"),
+            WiiULoc.T("MenuQuickLoad"),
+            WiiULoc.T("KeyTurboALabel"),
+            WiiULoc.T("KeyTurboBLabel"),
+            WiiULoc.T("KeyALabel"),
+            WiiULoc.T("KeyBLabel"),
             "X",
             "Y"
         ];
-        p.Children.Add(CreateCombo(GbcaLoc.T("SetRsLeft"), rsActionLabels, Math.Max(0, Array.IndexOf(rsActionKeys, s.RightStickLeftAction)), i => { s.RightStickLeftAction = rsActionKeys[i]; StormWiiUUiState.Instance.Emulator.ApplySettings(s); }));
-        p.Children.Add(CreateCombo(GbcaLoc.T("SetRsRight"), rsActionLabels, Math.Max(0, Array.IndexOf(rsActionKeys, s.RightStickRightAction)), i => { s.RightStickRightAction = rsActionKeys[i]; StormWiiUUiState.Instance.Emulator.ApplySettings(s); }));
-        p.Children.Add(CreateCombo(GbcaLoc.T("SetRsUp"), rsActionLabels, Math.Max(0, Array.IndexOf(rsActionKeys, s.RightStickUpAction)), i => { s.RightStickUpAction = rsActionKeys[i]; StormWiiUUiState.Instance.Emulator.ApplySettings(s); }));
-        p.Children.Add(CreateCombo(GbcaLoc.T("SetRsDown"), rsActionLabels, Math.Max(0, Array.IndexOf(rsActionKeys, s.RightStickDownAction)), i => { s.RightStickDownAction = rsActionKeys[i]; StormWiiUUiState.Instance.Emulator.ApplySettings(s); }));
+        p.Children.Add(CreateCombo(WiiULoc.T("SetRsLeft"), rsActionLabels, Math.Max(0, Array.IndexOf(rsActionKeys, s.RightStickLeftAction)), i => { s.RightStickLeftAction = rsActionKeys[i]; StormWiiUUiState.Instance.Emulator.ApplySettings(s); }));
+        p.Children.Add(CreateCombo(WiiULoc.T("SetRsRight"), rsActionLabels, Math.Max(0, Array.IndexOf(rsActionKeys, s.RightStickRightAction)), i => { s.RightStickRightAction = rsActionKeys[i]; StormWiiUUiState.Instance.Emulator.ApplySettings(s); }));
+        p.Children.Add(CreateCombo(WiiULoc.T("SetRsUp"), rsActionLabels, Math.Max(0, Array.IndexOf(rsActionKeys, s.RightStickUpAction)), i => { s.RightStickUpAction = rsActionKeys[i]; StormWiiUUiState.Instance.Emulator.ApplySettings(s); }));
+        p.Children.Add(CreateCombo(WiiULoc.T("SetRsDown"), rsActionLabels, Math.Max(0, Array.IndexOf(rsActionKeys, s.RightStickDownAction)), i => { s.RightStickDownAction = rsActionKeys[i]; StormWiiUUiState.Instance.Emulator.ApplySettings(s); }));
     }
 
     private static Border Create3DPhysicalKeyBadge(string keyName, bool highlighted)
@@ -1769,7 +1894,15 @@ public class SettingsView : Grid
         if (string.IsNullOrWhiteSpace(_listeningActionKey)) return;
         if (e.Key != Key.Escape)
         {
-            StormWiiUUiState.Instance.Settings.KeyBindings[_listeningActionKey] = e.Key.ToString();
+            if (_listeningPlayer == 2)
+            {
+                StormWiiUUiState.Instance.Settings.KeyBindingsP2 ??= new Dictionary<string, string>();
+                StormWiiUUiState.Instance.Settings.KeyBindingsP2[_listeningActionKey] = e.Key.ToString();
+            }
+            else
+            {
+                StormWiiUUiState.Instance.Settings.KeyBindings[_listeningActionKey] = e.Key.ToString();
+            }
             CommitSave();
         }
         _listeningActionKey = null;
@@ -1781,7 +1914,7 @@ public class SettingsView : Grid
     {
         var s = StormWiiUUiState.Instance.Settings;
         var ra = StormWiiUUiState.Instance.RetroAchievements;
-        p.Children.Add(CreateSectionTitle(GbcaLoc.T("SetSecRaAccount")));
+        p.Children.Add(CreateSectionTitle(WiiULoc.T("SetSecRaAccount")));
 
         var statusBanner = new Border
         {
@@ -1796,7 +1929,7 @@ public class SettingsView : Grid
         var statusCol = new StackPanel { Spacing = 4 };
         var statusTitle = new TextBlock
         {
-            Text = ra.IsLoggedIn ? GbcaLoc.Format("RaUiConnectedFmt", ra.Username) : GbcaLoc.T("SetRaNotLinked"),
+            Text = ra.IsLoggedIn ? WiiULoc.Format("RaUiConnectedFmt", ra.Username) : WiiULoc.T("SetRaNotLinked"),
             FontSize = 13.5,
             FontWeight = FontWeight.Bold,
             Foreground = ra.IsLoggedIn ? GetSuccessTextBrush() : StormThemeBrushes.PrimaryText,
@@ -1805,8 +1938,8 @@ public class SettingsView : Grid
         var statusSub = new TextBlock
         {
             Text = ra.IsLoggedIn
-                ? $"Hardcore: {ra.Points} {GbcaLoc.T("UnitPts")}  |  Casual: {ra.SoftcorePoints} {GbcaLoc.T("UnitPts")}{(ra.Rank > 0 ? $"  |  {GbcaLoc.T("SetRaRankWord")} #{ra.Rank}" : "")}"
-                : GbcaLoc.T("SetRaLoginDesc"),
+                ? $"Hardcore: {ra.Points} {WiiULoc.T("UnitPts")}  |  Casual: {ra.SoftcorePoints} {WiiULoc.T("UnitPts")}{(ra.Rank > 0 ? $"  |  {WiiULoc.T("SetRaRankWord")} #{ra.Rank}" : "")}"
+                : WiiULoc.T("SetRaLoginDesc"),
             FontSize = 11.5,
             Foreground = StormThemeBrushes.SecondaryText,
             TextWrapping = TextWrapping.Wrap
@@ -1816,19 +1949,19 @@ public class SettingsView : Grid
         statusBanner.Child = statusCol;
         p.Children.Add(statusBanner);
 
-        p.Children.Add(CreateTextRow(GbcaLoc.T("SetRaUserLabel"), s.RetroAchievementsUsername, t => s.RetroAchievementsUsername = t));
+        p.Children.Add(CreateTextRow(WiiULoc.T("SetRaUserLabel"), s.RetroAchievementsUsername, t => s.RetroAchievementsUsername = t));
 
         var passGrid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,210"), Margin = new Thickness(0, 4) };
         passGrid.Children.Add(new TextBlock
         {
-            Text = GbcaLoc.T("SetRaPassLabel"),
+            Text = WiiULoc.T("SetRaPassLabel"),
             FontSize = 11.5,
             Foreground = StormThemeBrushes.BodyText,
             VerticalAlignment = VerticalAlignment.Center,
             TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(0, 0, 12, 0)
         });
-        var passBox = new TextBox { PlaceholderText = GbcaLoc.T("SetRaPassHint"), PasswordChar = '*', Height = 32, MinWidth = 0 };
+        var passBox = new TextBox { PlaceholderText = WiiULoc.T("SetRaPassHint"), PasswordChar = '*', Height = 32, MinWidth = 0 };
         passGrid.Children.Add(passBox);
         Grid.SetColumn(passBox, 1);
         p.Children.Add(passGrid);
@@ -1838,10 +1971,10 @@ public class SettingsView : Grid
         var btnRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Margin = new Thickness(0, 4) };
 
         var loginBtn = new AuroraVolumetricButton { IsHero = true, Height = 34, Padding = new Thickness(16, 0) };
-        loginBtn.Content = new TextBlock { Text = GbcaLoc.T("SetRaBtnSignIn"), FontSize = 12, FontWeight = FontWeight.Bold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        loginBtn.Content = new TextBlock { Text = WiiULoc.T("SetRaBtnSignIn"), FontSize = 12, FontWeight = FontWeight.Bold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         loginBtn.Click += async (_, _) =>
         {
-            statusTxt.Text = GbcaLoc.T("SetRaAuthorizing");
+            statusTxt.Text = WiiULoc.T("SetRaAuthorizing");
             var res = await ra.LoginAsync(s.RetroAchievementsUsername, passBox.Text ?? string.Empty);
             await Dispatcher.UIThread.InvokeAsync(() =>
             {
@@ -1867,7 +2000,7 @@ public class SettingsView : Grid
         if (ra.IsLoggedIn)
         {
             var logoutBtn = new AuroraVolumetricButton { Height = 34, Padding = new Thickness(14, 0) };
-            logoutBtn.Content = new TextBlock { Text = GbcaLoc.T("SetRaBtnSignOut"), FontSize = 11.5, FontWeight = FontWeight.SemiBold, Foreground = GetDangerTextBrush(), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            logoutBtn.Content = new TextBlock { Text = WiiULoc.T("SetRaBtnSignOut"), FontSize = 11.5, FontWeight = FontWeight.SemiBold, Foreground = GetDangerTextBrush(), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
             logoutBtn.Click += (_, _) =>
             {
                 ra.Logout();
@@ -1889,7 +2022,7 @@ public class SettingsView : Grid
 
         var hcCheck = new AuroraNeonCheckBox
         {
-            Label = GbcaLoc.T("SetRaHardcoreLong"),
+            Label = WiiULoc.T("SetRaHardcoreLong"),
             IsChecked = s.RetroAchievementsHardcoreMode,
             Margin = new Thickness(0, 2)
         };
@@ -1920,7 +2053,7 @@ public class SettingsView : Grid
             var cCol = new StackPanel { Spacing = 8 };
             cCol.Children.Add(new TextBlock
             {
-                Text = GbcaLoc.T("SetRaConfirmTitleMsg"),
+                Text = WiiULoc.T("SetRaConfirmTitleMsg"),
                 FontSize = 11.5,
                 FontWeight = FontWeight.SemiBold,
                 Foreground = StormThemeBrushes.PrimaryText,
@@ -1928,7 +2061,7 @@ public class SettingsView : Grid
             });
             var cBtns = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
             var okBtn = new AuroraVolumetricButton { IsHero = true, Height = 30, Padding = new Thickness(12, 0) };
-            okBtn.Content = new TextBlock { Text = GbcaLoc.T("SetBtnConfirmRestart"), FontSize = 11, FontWeight = FontWeight.Bold, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center };
+            okBtn.Content = new TextBlock { Text = WiiULoc.T("SetBtnConfirmRestart"), FontSize = 11, FontWeight = FontWeight.Bold, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center };
             okBtn.Click += (_, _) =>
             {
                 _pendingHardcoreConfirm = false;
@@ -1936,7 +2069,7 @@ public class SettingsView : Grid
                 LoadTab(_activeTabIndex);
             };
             var cancelBtn = new AuroraVolumetricButton { Height = 30, Padding = new Thickness(12, 0) };
-            cancelBtn.Content = new TextBlock { Text = GbcaLoc.T("ActionCancel"), FontSize = 11, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.PrimaryText, VerticalAlignment = VerticalAlignment.Center };
+            cancelBtn.Content = new TextBlock { Text = WiiULoc.T("ActionCancel"), FontSize = 11, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.PrimaryText, VerticalAlignment = VerticalAlignment.Center };
             cancelBtn.Click += (_, _) =>
             {
                 _pendingHardcoreConfirm = false;
@@ -1950,29 +2083,29 @@ public class SettingsView : Grid
         }
 
         bool isHardcore = s.RetroAchievementsHardcoreMode;
-        var rpCheck = CreateCheck(GbcaLoc.T("SetRaRichPres"), isHardcore || s.RetroAchievementsRichPresence, v => s.RetroAchievementsRichPresence = v);
+        var rpCheck = CreateCheck(WiiULoc.T("SetRaRichPres"), isHardcore || s.RetroAchievementsRichPresence, v => s.RetroAchievementsRichPresence = v);
         rpCheck.IsEnabled = !isHardcore;
         rpCheck.Opacity = isHardcore ? 0.55 : 1.0;
         p.Children.Add(rpCheck);
-        p.Children.Add(CreateCheck(GbcaLoc.T("SetRaEnableChk"), s.RetroAchievementsEnabled, v => s.RetroAchievementsEnabled = v));
-        p.Children.Add(CreateCheck(GbcaLoc.T("SetRaEncoreChk"), s.RetroAchievementsEncoreMode, v => s.RetroAchievementsEncoreMode = v));
-        var unoffCheck = CreateCheck(GbcaLoc.T("SetRaUnofficialChk"), !isHardcore && s.RetroAchievementsUnofficial, v => s.RetroAchievementsUnofficial = v);
+        p.Children.Add(CreateCheck(WiiULoc.T("SetRaEnableChk"), s.RetroAchievementsEnabled, v => s.RetroAchievementsEnabled = v));
+        p.Children.Add(CreateCheck(WiiULoc.T("SetRaEncoreChk"), s.RetroAchievementsEncoreMode, v => s.RetroAchievementsEncoreMode = v));
+        var unoffCheck = CreateCheck(WiiULoc.T("SetRaUnofficialChk"), !isHardcore && s.RetroAchievementsUnofficial, v => s.RetroAchievementsUnofficial = v);
         unoffCheck.IsEnabled = !isHardcore;
         unoffCheck.Opacity = isHardcore ? 0.55 : 1.0;
         p.Children.Add(unoffCheck);
-        p.Children.Add(CreateCheck(GbcaLoc.T("SetRaNotifPopupsChk"), s.RetroAchievementsNotifications, v => s.RetroAchievementsNotifications = v));
-        var lbCheck = CreateCheck(GbcaLoc.T("SetRaLbEvalChk"), isHardcore || s.RetroAchievementsLeaderboards, v => s.RetroAchievementsLeaderboards = v);
+        p.Children.Add(CreateCheck(WiiULoc.T("SetRaNotifPopupsChk"), s.RetroAchievementsNotifications, v => s.RetroAchievementsNotifications = v));
+        var lbCheck = CreateCheck(WiiULoc.T("SetRaLbEvalChk"), isHardcore || s.RetroAchievementsLeaderboards, v => s.RetroAchievementsLeaderboards = v);
         lbCheck.IsEnabled = !isHardcore;
         lbCheck.Opacity = isHardcore ? 0.55 : 1.0;
         p.Children.Add(lbCheck);
-        p.Children.Add(CreateCheck(GbcaLoc.T("SetRaLbPopupsChk"), s.RetroAchievementsShowLeaderboardPopups, v => s.RetroAchievementsShowLeaderboardPopups = v));
-        p.Children.Add(CreateCheck(GbcaLoc.T("SetRaChallengeIndChk"), s.RetroAchievementsProgressIndicators, v => { s.RetroAchievementsProgressIndicators = v; s.RetroAchievementsChallengeIndicators = v; }));
+        p.Children.Add(CreateCheck(WiiULoc.T("SetRaLbPopupsChk"), s.RetroAchievementsShowLeaderboardPopups, v => s.RetroAchievementsShowLeaderboardPopups = v));
+        p.Children.Add(CreateCheck(WiiULoc.T("SetRaChallengeIndChk"), s.RetroAchievementsProgressIndicators, v => { s.RetroAchievementsProgressIndicators = v; s.RetroAchievementsChallengeIndicators = v; }));
 
         var testBtn = new AuroraVolumetricButton { Height = 34, Padding = new Thickness(16, 0), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 6, 0, 0) };
-        testBtn.Content = new TextBlock { Text = GbcaLoc.T("RaTestConn"), FontSize = 11.5, FontWeight = FontWeight.Bold, Foreground = StormThemeBrushes.PrimaryText, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        testBtn.Content = new TextBlock { Text = WiiULoc.T("RaTestConn"), FontSize = 11.5, FontWeight = FontWeight.Bold, Foreground = StormThemeBrushes.PrimaryText, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         testBtn.Click += async (_, _) =>
         {
-            statusTxt.Text = GbcaLoc.T("RaUiTestingServer");
+            statusTxt.Text = WiiULoc.T("RaUiTestingServer");
             var (ok, _, details) = await ra.TestConnectionAsync();
             await Dispatcher.UIThread.InvokeAsync(() => statusTxt.Text = (ok ? "[OK] " : "[FAIL] ") + details);
         };
@@ -1982,19 +2115,19 @@ public class SettingsView : Grid
     private void BuildThemesTab(StackPanel p)
     {
         var s = StormWiiUUiState.Instance.Settings;
-        p.Children.Add(CreateSectionTitle(GbcaLoc.T("SetSecThemes9")));
+        p.Children.Add(CreateSectionTitle(WiiULoc.T("SetSecThemes9")));
 
         (string Id, string Title, string Sub)[] themes =
         [
-            ("MIDNIGHT", "STORM MIDNIGHT", GbcaLoc.T("ThemeSubMidnight")),
-            ("NIGHT", "STORM NIGHT", GbcaLoc.T("ThemeSubNight")),
-            ("DARK", "STORM DARK", GbcaLoc.T("ThemeSubDark")),
-            ("DAY", "STORM DAY", GbcaLoc.T("ThemeSubDay")),
-            ("FANTASY", "STORM FANTASY", GbcaLoc.T("ThemeSubFantasy")),
-            ("CYBERPUNK", "STORM CYBERPUNK", GbcaLoc.T("ThemeSubCyberpunk")),
-            ("WARHAMMER 40K", "STORM WARHAMMER 40K", GbcaLoc.T("ThemeSubWh40k")),
-            ("ELEMENTAL", "STORM ELEMENTAL", GbcaLoc.T("ThemeSubElemental")),
-            ("STORM", "STORM AURORA", GbcaLoc.T("ThemeSubStorm"))
+            ("MIDNIGHT", "STORM MIDNIGHT", WiiULoc.T("ThemeSubMidnight")),
+            ("NIGHT", "STORM NIGHT", WiiULoc.T("ThemeSubNight")),
+            ("DARK", "STORM DARK", WiiULoc.T("ThemeSubDark")),
+            ("DAY", "STORM DAY", WiiULoc.T("ThemeSubDay")),
+            ("FANTASY", "STORM FANTASY", WiiULoc.T("ThemeSubFantasy")),
+            ("CYBERPUNK", "STORM CYBERPUNK", WiiULoc.T("ThemeSubCyberpunk")),
+            ("WARHAMMER 40K", "STORM WARHAMMER 40K", WiiULoc.T("ThemeSubWh40k")),
+            ("ELEMENTAL", "STORM ELEMENTAL", WiiULoc.T("ThemeSubElemental")),
+            ("STORM", "STORM AURORA", WiiULoc.T("ThemeSubStorm"))
         ];
 
         var themesGrid = new UniformGrid { Columns = 3 };
@@ -2027,7 +2160,7 @@ public class SettingsView : Grid
         }
         p.Children.Add(themesGrid);
 
-        p.Children.Add(CreateSectionTitle(GbcaLoc.T("SetSecAccents13")));
+        p.Children.Add(CreateSectionTitle(WiiULoc.T("SetSecAccents13")));
         var accentsWrap = new WrapPanel { Orientation = Orientation.Horizontal };
         foreach (var kind in Enum.GetValues<AuroraAccentKind>())
         {
@@ -2045,7 +2178,7 @@ public class SettingsView : Grid
             };
             var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, VerticalAlignment = VerticalAlignment.Center };
             row.Children.Add(new Border { Width = 12, Height = 12, CornerRadius = new CornerRadius(6), Background = new SolidColorBrush(swatchColor) });
-            row.Children.Add(new TextBlock { Text = kind == AuroraAccentKind.DefaultThemeAccent ? GbcaLoc.T("SetAccentByTheme") : kind.ToString(), FontSize = 10.5, Foreground = StormThemeBrushes.PrimaryText });
+            row.Children.Add(new TextBlock { Text = kind == AuroraAccentKind.DefaultThemeAccent ? WiiULoc.T("SetAccentByTheme") : kind.ToString(), FontSize = 10.5, Foreground = StormThemeBrushes.PrimaryText });
             swatchBtn.Content = row;
             swatchBtn.Click += (_, _) =>
             {
@@ -2058,7 +2191,7 @@ public class SettingsView : Grid
         }
         p.Children.Add(accentsWrap);
 
-        p.Children.Add(CreateSectionTitle(GbcaLoc.T("SetSecFonts10")));
+        p.Children.Add(CreateSectionTitle(WiiULoc.T("SetSecFonts10")));
         var fontsGrid = new UniformGrid { Columns = 2 };
         foreach (var preset in Enum.GetValues<AuroraTypographyPreset>())
         {
@@ -2086,11 +2219,11 @@ public class SettingsView : Grid
         }
         p.Children.Add(fontsGrid);
 
-        p.Children.Add(CreateSectionTitle(GbcaLoc.T("SetSecLangUpdater")));
+        p.Children.Add(CreateSectionTitle(WiiULoc.T("SetSecLangUpdater")));
         var langGrid = new UniformGrid { Columns = 4 };
-        foreach (var l in GbcaLoc.SupportedLanguages)
+        foreach (var l in WiiULoc.SupportedLanguages)
         {
-            bool activeLang = string.Equals(GbcaLoc.CurrentLanguage, l.Code, StringComparison.OrdinalIgnoreCase);
+            bool activeLang = string.Equals(WiiULoc.CurrentLanguage, l.Code, StringComparison.OrdinalIgnoreCase);
             var lBtn = new Button
             {
                 Margin = new Thickness(3),
@@ -2113,7 +2246,7 @@ public class SettingsView : Grid
             lBtn.Click += (_, _) =>
             {
                 AuroraTactileFeedbackService.Instance.PlayClick();
-                GbcaLoc.CurrentLanguage = l.Code;
+                WiiULoc.CurrentLanguage = l.Code;
                 s.Language = l.Code;
                 CommitSave();
                 LoadTab(_activeTabIndex);
@@ -2133,36 +2266,36 @@ public class SettingsView : Grid
         var uStack = new StackPanel { Spacing = 8 };
         uStack.Children.Add(new TextBlock
         {
-            Text = GbcaLoc.Format("SetUpdateMirrorStatusFmt", GbcaLoc.AppVersion),
+            Text = WiiULoc.Format("SetUpdateMirrorStatusFmt", WiiULoc.AppVersion),
             FontSize = 11.5,
             Foreground = StormThemeBrushes.BodyText,
             TextWrapping = TextWrapping.Wrap
         });
-        uStack.Children.Add(CreateCheck(GbcaLoc.T("SetAutoCheckUpdatesChk"), s.AutoCheckUpdates, v => s.AutoCheckUpdates = v));
+        uStack.Children.Add(CreateCheck(WiiULoc.T("SetAutoCheckUpdatesChk"), s.AutoCheckUpdates, v => s.AutoCheckUpdates = v));
         uStack.Children.Add(CreateCombo(
-            GbcaLoc.T("DefaultUpdateSourceSetting"),
-            [GbcaLoc.T("UpdateSourceAsk"), "STORM GAMES WORLD", "GitHub"],
+            WiiULoc.T("DefaultUpdateSourceSetting"),
+            [WiiULoc.T("UpdateSourceAsk"), "STORM GAMES WORLD", "GitHub"],
             Math.Clamp(s.DefaultUpdateSourceSetting, 0, 2),
             idx => s.DefaultUpdateSourceSetting = Math.Clamp(idx, 0, 2)));
-        uStack.Children.Add(CreateCheck(GbcaLoc.T("AutoCheckGameUpdatesSetting"), s.AutoCheckGameUpdates, v =>
+        uStack.Children.Add(CreateCheck(WiiULoc.T("AutoCheckGameUpdatesSetting"), s.AutoCheckGameUpdates, v =>
         {
             s.AutoCheckGameUpdates = v;
             if (v) _ = StormWiiUUiState.Instance.RefreshCatalogAndUpdatesAsync(forceRefresh: false);
         }));
-        uStack.Children.Add(CreateCheck(GbcaLoc.T("SetCloseToTrayChk"), s.MinimizeToTrayOnClose, v => s.MinimizeToTrayOnClose = v));
-        uStack.Children.Add(CreateCheck(GbcaLoc.T("SetShowTranslateBtnChk"), s.ShowTranslateButton, v => { s.ShowTranslateButton = v; StormWiiUUiState.Instance.NotifySkinOrOverlayChanged(); }));
+        uStack.Children.Add(CreateCheck(WiiULoc.T("SetCloseToTrayChk"), s.MinimizeToTrayOnClose, v => s.MinimizeToTrayOnClose = v));
+        uStack.Children.Add(CreateCheck(WiiULoc.T("SetShowTranslateBtnChk"), s.ShowTranslateButton, v => { s.ShowTranslateButton = v; StormWiiUUiState.Instance.NotifySkinOrOverlayChanged(); }));
 
         var updBtn = new AuroraVolumetricButton { Height = 32, Padding = new Thickness(16, 0), HorizontalAlignment = HorizontalAlignment.Left };
         var updStack = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         updStack.Children.Add(new AuroraVectorIcon { Kind = AuroraIconKind.UpdateRocket, Size = 14, VerticalAlignment = VerticalAlignment.Center });
-        updStack.Children.Add(new TextBlock { Text = GbcaLoc.T("SetBtnCheckUpdatesNow"), FontSize = 11.5, FontWeight = FontWeight.Bold, Foreground = StormThemeBrushes.PrimaryText, VerticalAlignment = VerticalAlignment.Center });
+        updStack.Children.Add(new TextBlock { Text = WiiULoc.T("SetBtnCheckUpdatesNow"), FontSize = 11.5, FontWeight = FontWeight.Bold, Foreground = StormThemeBrushes.PrimaryText, VerticalAlignment = VerticalAlignment.Center });
         updBtn.Content = updStack;
         updBtn.Click += (_, _) => StormWiiUUiState.Instance.RequestUpdateCheck(true);
         uStack.Children.Add(updBtn);
         updateCard.Child = uStack;
         p.Children.Add(updateCard);
 
-        p.Children.Add(CreateSectionTitle(GbcaLoc.T("SetSecAboutOpenSource")));
+        p.Children.Add(CreateSectionTitle(WiiULoc.T("SetSecAboutOpenSource")));
         var aboutCard = new Border
         {
             Padding = new Thickness(14, 10),
@@ -2174,7 +2307,7 @@ public class SettingsView : Grid
         var aboutCol = new StackPanel { Spacing = 8 };
         aboutCol.Children.Add(new TextBlock
         {
-            Text = GbcaLoc.Format("SetAboutMplDescFmt", GbcaLoc.AppVersion),
+            Text = WiiULoc.Format("SetAboutMplDescFmt", WiiULoc.AppVersion),
             FontSize = 11.5,
             Foreground = StormThemeBrushes.BodyText,
             TextWrapping = TextWrapping.Wrap
@@ -2182,7 +2315,7 @@ public class SettingsView : Grid
         var (aboutVkVer, aboutGlVer) = SkiaLcdViewportControl.ProbeGraphicsApiVersions();
         aboutCol.Children.Add(new TextBlock
         {
-            Text = $"{SkiaLcdViewportControl.ActiveRendererInfo} | {string.Format(GbcaLoc.T("RendererApiInfoFormat"), aboutVkVer, aboutGlVer)}",
+            Text = $"{SkiaLcdViewportControl.ActiveRendererInfo} | {string.Format(WiiULoc.T("RendererApiInfoFormat"), aboutVkVer, aboutGlVer)}",
             FontSize = 11,
             Foreground = StormThemeBrushes.SecondaryText,
             TextWrapping = TextWrapping.Wrap
@@ -2190,7 +2323,7 @@ public class SettingsView : Grid
         var copyDiagBtn = new AuroraVolumetricButton { Height = 30, Padding = new Thickness(12, 0), HorizontalAlignment = HorizontalAlignment.Left };
         var copyDiagLbl = new TextBlock
         {
-            Text = GbcaLoc.T("AboutDiagnosticsCopyBtn"),
+            Text = WiiULoc.T("AboutDiagnosticsCopyBtn"),
             FontSize = 11,
             FontWeight = FontWeight.SemiBold,
             Foreground = StormThemeBrushes.PrimaryText,
@@ -2200,7 +2333,7 @@ public class SettingsView : Grid
         copyDiagBtn.Click += async (_, _) =>
         {
             string diag = string.Join("\n",
-                $"App: STORM WII U {GbcaLoc.AppVersion}",
+                $"App: STORM WII U {WiiULoc.AppVersion}",
                 $"OS: {Environment.OSVersion}",
                 $"CPU Cores: {Environment.ProcessorCount} (64-bit: {Environment.Is64BitOperatingSystem})",
                 $"Active Backend: {SkiaLcdViewportControl.ActiveRendererInfo}",
@@ -2211,14 +2344,14 @@ public class SettingsView : Grid
             if (clip != null)
             {
                 await clip.SetTextAsync(diag);
-                StormWiiUUiState.Instance.NotifyStatus(GbcaLoc.T("AboutDiagnosticsCopied"));
+                StormWiiUUiState.Instance.NotifyStatus(WiiULoc.T("AboutDiagnosticsCopied"));
             }
         };
         aboutCol.Children.Add(copyDiagBtn);
         var linksWrap = new WrapPanel { Orientation = Orientation.Horizontal };
-        linksWrap.Children.Add(CreateExternalLinkBtn($"{GbcaLoc.T("PrivacyPolicyLink")} (PRIVACY_POLICY.md)", "https://github.com/ReiKatari/STORM_WII_U/blob/main/PRIVACY_POLICY.md"));
-        linksWrap.Children.Add(CreateExternalLinkBtn($"{GbcaLoc.T("ThirdPartyLicensesLink")} (THIRD_PARTY_LICENSES.md)", "https://github.com/ReiKatari/STORM_WII_U/blob/main/THIRD_PARTY_LICENSES.md"));
-        linksWrap.Children.Add(CreateExternalLinkBtn(GbcaLoc.T("SetGithubSourceBtn"), "https://github.com/ReiKatari/STORM_WII_U"));
+        linksWrap.Children.Add(CreateExternalLinkBtn($"{WiiULoc.T("PrivacyPolicyLink")} (PRIVACY_POLICY.md)", "https://github.com/ReiKatari/STORM_WII_U/blob/main/PRIVACY_POLICY.md"));
+        linksWrap.Children.Add(CreateExternalLinkBtn($"{WiiULoc.T("ThirdPartyLicensesLink")} (THIRD_PARTY_LICENSES.md)", "https://github.com/ReiKatari/STORM_WII_U/blob/main/THIRD_PARTY_LICENSES.md"));
+        linksWrap.Children.Add(CreateExternalLinkBtn(WiiULoc.T("SetGithubSourceBtn"), "https://github.com/ReiKatari/STORM_WII_U"));
         linksWrap.Children.Add(CreateExternalLinkBtn("STORM GAMES WORLD", "https://stormgamesworld.ru/programs?repo=STORM_NEW"));
         aboutCol.Children.Add(linksWrap);
         aboutCard.Child = aboutCol;
