@@ -69,8 +69,8 @@ android {
         applicationId = "com.stormwiiu.emulator"
         minSdk = 26
         targetSdk = 36
-        versionCode = 135
-        versionName = "1.3.5"
+        versionCode = 136
+        versionName = "1.3.6"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         ndk {

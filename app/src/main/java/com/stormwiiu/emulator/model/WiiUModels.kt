@@ -335,7 +335,12 @@ data class RomEntry(
 
     val displayTitle: String get() {
         val base = fileName.substringBeforeLast('.').replace('_', ' ').replace(Regex("""\s+"""), " ").trim()
-        return if (base.isNotBlank()) base else internalTitle.ifBlank { fileName.replace('_', ' ') }
+        if (base.isNotBlank() && !com.stormwiiu.emulator.data.RomRepository.isGenericRomTitle(base)) return base
+        val cleanInternal = internalTitle.trim()
+        if (cleanInternal.isNotBlank() && !com.stormwiiu.emulator.data.RomRepository.isGenericRomTitle(cleanInternal)) {
+            return cleanInternal
+        }
+        return base.ifBlank { cleanInternal.ifBlank { fileName.replace('_', ' ') } }
     }
 
     val cleanTitleBeforeYear: String get() {

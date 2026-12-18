@@ -1313,7 +1313,7 @@ private fun FilterChipsRow(
     totalModCount: Int = 0,
     modOptions: List<RomModFilterOption> = emptyList(),
     onModFilterSelected: (RomModFilter) -> Unit = {},
-    contentPadding: PaddingValues = PaddingValues(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 6.dp),
+    contentPadding: PaddingValues = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 6.dp),
 ) {
     val allLabel = stringResource(R.string.rom_filter_all)
     val allShortLabel = stringResource(R.string.filter_all)
@@ -1380,27 +1380,25 @@ private fun FilterChipsRow(
             iconOnlyTrigger = true,
             modifier = Modifier.weight(1f),
         )
-        if (modOptions.isNotEmpty()) {
-            val allModsLabel = stringResource(R.string.rom_filter_mods_all)
-            val modDropdownItems = buildList {
-                add(StormDropdownItem<RomModFilter>(RomModFilter.NONE, allModsLabel, iconRes = R.drawable.ic_mod_all, badge = totalModCount.toString()))
-                modOptions.forEach { opt ->
-                    add(StormDropdownItem<RomModFilter>(RomModFilter.SPECIFIC(opt.tag), opt.tag, iconRes = modTagIconRes(opt.tag), badge = opt.count.toString()))
-                }
+        val allModsLabel = stringResource(R.string.rom_filter_mods_all)
+        val modDropdownItems = buildList {
+            add(StormDropdownItem<RomModFilter>(RomModFilter.NONE, "$allModsLabel ($totalModCount)", iconRes = R.drawable.ic_mod_all))
+            modOptions.forEach { opt ->
+                add(StormDropdownItem<RomModFilter>(RomModFilter.SPECIFIC(opt.tag), opt.tag, iconRes = modTagIconRes(opt.tag), badge = opt.count.toString()))
             }
-            val activeModKey: RomModFilter = when (modSelected) {
-                is RomModFilter.SPECIFIC -> modOptions.firstOrNull { it.tag.equals(modSelected.tag, ignoreCase = true) }?.let { RomModFilter.SPECIFIC(it.tag) } ?: RomModFilter.NONE
-                else -> RomModFilter.NONE
-            }
-            StormIconDropdown(
-                items = modDropdownItems,
-                selectedValue = activeModKey,
-                onSelect = { chosen -> if (chosen != modSelected) onModFilterSelected(chosen) },
-                compact = true,
-                iconOnlyTrigger = true,
-                modifier = Modifier.weight(1f),
-            )
         }
+        val activeModKey: RomModFilter = when (modSelected) {
+            is RomModFilter.SPECIFIC -> modOptions.firstOrNull { it.tag.equals(modSelected.tag, ignoreCase = true) }?.let { RomModFilter.SPECIFIC(it.tag) } ?: RomModFilter.NONE
+            else -> RomModFilter.NONE
+        }
+        StormIconDropdown(
+            items = modDropdownItems,
+            selectedValue = activeModKey,
+            onSelect = { chosen -> if (chosen != modSelected) onModFilterSelected(chosen) },
+            compact = true,
+            iconOnlyTrigger = true,
+            modifier = Modifier.weight(1f),
+        )
     }
 }
 

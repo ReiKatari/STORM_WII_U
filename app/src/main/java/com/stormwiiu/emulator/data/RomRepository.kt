@@ -18,6 +18,7 @@ import ru.stormgames.wiiu.NativeCore
 import java.io.File
 import java.io.FileOutputStream
 import java.security.MessageDigest
+import java.util.Locale
 import java.util.zip.ZipInputStream
 
 object RomRepository {
@@ -75,6 +76,89 @@ object RomRepository {
         NativeCore.PLATFORM_WII_U_ESHOP,
         NativeCore.PLATFORM_WII_U_HOMEBREW,
     )
+
+    private val GENERIC_ROM_BASENAMES = setOf(
+        "disc", "disk", "cd", "cd1", "cd2", "cd3", "cd4",
+        "disc1", "disc2", "disc3", "disc4", "disc 1", "disc 2", "disc 3", "disc 4",
+        "disk1", "disk2", "disk3", "disk4", "disk 1", "disk 2", "disk 3", "disk 4",
+        "game", "rom", "image", "iso", "wud", "wux", "wua", "wuhb", "rpx", "elf",
+        "track", "track01", "track 01", "track1", "track 1",
+        "title", "boot", "eboot", "main", "start", "launch", "default", "data", "content",
+    )
+
+    private val GENERIC_PARENT_FOLDERS = setOf(
+        "nintendo wii u", "nintendo wii u (shop)", "nintendo wii u (homebrew)",
+        "wii u (shop)", "wii u (homebrew)", "nintendo wii u eshop", "nintendo wii u homebrew",
+        "wii u", "wiiu", "eshop", "homebrew", "shop",
+        "roms", "games", "consoles", "arcades", "handhelds", "personal computers",
+        "downloads", "download", "primary", "sdcard", "storage", "emulated", "0", "storm wii u",
+        "code", "content", "meta", "data", "sys", "files",
+    )
+
+    fun isGenericRomTitle(raw: String?): Boolean {
+        val t = raw?.trim().orEmpty()
+        if (t.isEmpty()) return true
+        val clean = t.substringAfterLast('/').substringAfterLast('\\')
+            .lowercase(Locale.ROOT)
+            .replace(Regex("""\.(?:wud|wux|wua|wuhb|rpx|elf|iso|tmd|cue|chd|gdi|zip|7z)$"""), "")
+            .replace('_', ' ')
+            .replace('-', ' ')
+            .replace(Regex("""\s+"""), " ")
+            .trim()
+        if (clean.isEmpty() || clean in GENERIC_ROM_BASENAMES) return true
+        return Regex("""^(?:disc|disk|cd|track)\s*0*\d*$""").matches(clean)
+    }
+
+    private fun isGenericParentFolder(folder: String?): Boolean {
+        val rawLow = folder?.trim()?.lowercase(Locale.ROOT).orEmpty()
+        val clean = rawLow.replace('_', ' ').replace(Regex("""\s+"""), " ").trim()
+        return clean.isEmpty() || clean in GENERIC_PARENT_FOLDERS || rawLow in GENERIC_PARENT_FOLDERS
+    }
+
+    private fun extractParentFolderFromUri(uri: Uri, fileName: String): String? {
+        if (uri.scheme == "file" && !uri.path.isNullOrBlank()) {
+            var dir: File? = File(uri.path!!).parentFile
+            var steps = 0
+            while (dir != null && steps < 4) {
+                val n = dir.name.trim()
+                if (n.isNotBlank() && !isGenericParentFolder(n)) return n
+                dir = dir.parentFile
+                steps++
+            }
+            return File(uri.path!!).parentFile?.name
+        }
+        val decoded = runCatching { Uri.decode(uri.lastPathSegment ?: uri.toString()) }.getOrNull().orEmpty()
+        val normalized = decoded.substringAfterLast(':').replace('\\', '/')
+        val parts = normalized.split('/').filter { it.isNotBlank() }
+        if (parts.isEmpty()) return null
+        val startIdx = if (parts.last().equals(fileName, ignoreCase = true)) parts.size - 2 else parts.size - 1
+        var checked = 0
+        for (idx in startIdx downTo 0) {
+            if (checked >= 4) break
+            val seg = parts[idx].trim()
+            if (seg.isNotBlank() && !isGenericParentFolder(seg)) return seg
+            checked++
+        }
+        return if (startIdx >= 0) parts[startIdx].takeIf { it.isNotBlank() } else null
+    }
+
+    fun resolveGenericRomTitle(
+        uri: Uri,
+        fileName: String,
+        candidateTitle: String?,
+        parentFolderHint: String? = null,
+    ): String {
+        val trimmedCandidate = candidateTitle?.trim().orEmpty()
+        if (!isGenericRomTitle(trimmedCandidate) && !isGenericRomTitle(fileName)) {
+            return trimmedCandidate
+        }
+        val fromHint = parentFolderHint?.trim()?.takeIf { !isGenericParentFolder(it) }
+        if (fromHint != null) return fromHint
+        val fromUri = extractParentFolderFromUri(uri, fileName)?.trim()?.takeIf { !isGenericParentFolder(it) }
+        if (fromUri != null) return fromUri
+        if (!isGenericRomTitle(trimmedCandidate)) return trimmedCandidate
+        return fileName.substringBeforeLast('.').replace('_', ' ').replace(Regex("""\s+"""), " ").trim().ifBlank { fileName }
+    }
 
     fun getDefaultFallbackRomsDir(context: Context): File =
         File(context.getExternalFilesDir(null) ?: context.filesDir, "roms").apply { mkdirs() }
@@ -168,29 +252,49 @@ object RomRepository {
 
         val seenUris = HashSet<String>(result.size)
         val seenPhysicalKeys = HashSet<String>(result.size)
+        val seenLogicalKeys = HashSet<String>(result.size)
         val deduped = ArrayList<RomEntry>(result.size)
         for (entry in result) {
             if (!seenUris.add(entry.uriString)) continue
-            val physicalKey = resolvePhysicalPathKey(entry.uriString)
+            val physicalKey = resolvePhysicalPathKey(context, entry.uriString)
             if (physicalKey != null && !seenPhysicalKeys.add(physicalKey)) continue
+            val logicalKey = if (entry.md5.isNotBlank()) {
+                "${entry.platform}|${entry.fileName.lowercase(Locale.ROOT)}|${entry.md5.lowercase(Locale.ROOT)}"
+            } else if (entry.romSize > 0L) {
+                "${entry.platform}|${entry.fileName.lowercase(Locale.ROOT)}|${entry.romSize}"
+            } else {
+                null
+            }
+            if (logicalKey != null && !seenLogicalKeys.add(logicalKey)) continue
             deduped.add(entry)
         }
         WiiUPrefs.saveCachedRoms(deduped)
         deduped
     }
 
-    private fun resolvePhysicalPathKey(uriString: String): String? {
+    private fun resolvePhysicalPathKey(context: Context, uriString: String): String? {
         val uri = runCatching { Uri.parse(uriString) }.getOrNull() ?: return null
         if (uri.scheme == "file") {
             val p = uri.path ?: return null
-            return runCatching { File(p).canonicalPath }.getOrDefault(p)
+            return runCatching { File(p).canonicalPath }.getOrDefault(p).lowercase(Locale.ROOT)
         }
         if (uri.scheme == "content" && uri.authority == "com.android.externalstorage.documents") {
-            val docId = runCatching { DocumentsContract.getDocumentId(uri) }.getOrNull() ?: return null
-            if (docId.startsWith("primary:")) {
-                val rel = docId.removePrefix("primary:").trimStart('/')
-                val f = File("/storage/emulated/0", rel)
-                return runCatching { f.canonicalPath }.getOrDefault(f.absolutePath)
+            val docId = runCatching { DocumentsContract.getDocumentId(uri) }.getOrNull()
+                ?: runCatching { DocumentsContract.getTreeDocumentId(uri) }.getOrNull()
+                ?: return null
+            val colonIdx = docId.indexOf(':')
+            if (colonIdx > 0) {
+                val vol = docId.substring(0, colonIdx)
+                val rel = docId.substring(colonIdx + 1).trimStart('/')
+                val rootPath = if (vol.equals("primary", ignoreCase = true)) {
+                    runCatching { Environment.getExternalStorageDirectory()?.absolutePath }.getOrNull()
+                        ?.takeIf { it.isNotBlank() } ?: "/storage/emulated/0"
+                } else {
+                    com.stormwiiu.emulator.utils.RemovableStorageHelper.getRemovableStoragePath(context, vol)
+                        ?: "/storage/$vol"
+                }
+                val f = if (rel.isEmpty()) File(rootPath) else File(rootPath, rel)
+                return runCatching { f.canonicalPath }.getOrDefault(f.absolutePath).lowercase(Locale.ROOT)
             }
         }
         return null
@@ -225,12 +329,12 @@ object RomRepository {
             val isArchive = ext in ARCHIVE_EXTENSIONS
             val childSize = child.length()
             val prev = existingByUri[uriStr]
-            if (!forceRescan && prev != null && prev.platform in VALID_PLATFORMS && prev.md5.isNotBlank() && (isArchive || childSize <= 0L || prev.romSize == childSize)) {
+            if (!forceRescan && prev != null && prev.platform in VALID_PLATFORMS && prev.md5.isNotBlank() && !isGenericRomTitle(prev.internalTitle) && (isArchive || childSize <= 0L || prev.romSize == childSize)) {
                 val fixedPlat = resolvePlatformFromPath(prev.uriString, prev.platform, formatType = prev.prgKb)
                 out.add(if (fixedPlat != prev.platform) prev.copy(platform = fixedPlat) else prev)
                 continue
             }
-            val inspected = inspectUri(context, uri, name)?.let { fresh ->
+            val inspected = inspectUri(context, uri, name, parentFolderHint = dir.name)?.let { fresh ->
                 if (prev != null) {
                     fresh.copy(
                         isFavorite = prev.isFavorite,
@@ -279,13 +383,13 @@ object RomRepository {
             val isArchive = ext in ARCHIVE_EXTENSIONS
             val childSize = child.length()
             val prev = existingByUri[uriStr]
-            if (!forceRescan && prev != null && prev.platform in VALID_PLATFORMS && prev.md5.isNotBlank() && (isArchive || childSize <= 0L || prev.romSize == childSize)) {
+            if (!forceRescan && prev != null && prev.platform in VALID_PLATFORMS && prev.md5.isNotBlank() && !isGenericRomTitle(prev.internalTitle) && (isArchive || childSize <= 0L || prev.romSize == childSize)) {
                 val fixedPlat = resolvePlatformFromPath(prev.uriString, prev.platform, formatType = prev.prgKb)
                 out.add(if (fixedPlat != prev.platform) prev.copy(platform = fixedPlat) else prev)
                 continue
             }
 
-            val inspected = inspectUri(context, child.uri, childName)?.let { fresh ->
+            val inspected = inspectUri(context, child.uri, childName, parentFolderHint = dir.name)?.let { fresh ->
                 if (prev != null) {
                     fresh.copy(
                         isFavorite = prev.isFavorite,
@@ -319,10 +423,17 @@ object RomRepository {
         if (info.platform == NativeCore.PLATFORM_NONE) return null
 
         val fileLen = file.length()
-        return RomEntry(
-            uriString = Uri.fromFile(file).toString(),
+        val fileUri = Uri.fromFile(file)
+        val resolvedTitle = resolveGenericRomTitle(
+            uri = fileUri,
             fileName = name,
-            internalTitle = info.title.ifBlank { name.substringBeforeLast('.') },
+            candidateTitle = info.title,
+            parentFolderHint = file.parentFile?.name,
+        )
+        return RomEntry(
+            uriString = fileUri.toString(),
+            fileName = name,
+            internalTitle = resolvedTitle,
             platform = resolvePlatformFromPath(file.absolutePath, info.platform, formatType = info.formatType),
             gameCode = info.gameCode,
             region = resolveNormalizedRomRegion(info.region, name),
@@ -340,6 +451,7 @@ object RomRepository {
         context: Context,
         uri: Uri,
         fileNameHint: String? = null,
+        parentFolderHint: String? = null,
     ): RomEntry? {
         val name = (fileNameHint ?: resolveFileName(context, uri)).ifBlank { "game.wua" }
         val ext = name.substringAfterLast('.', "").lowercase()
@@ -366,10 +478,16 @@ object RomRepository {
         if (info.platform == NativeCore.PLATFORM_NONE) return null
 
         val fileLen = if (uri.scheme == "file") uri.path?.let { File(it).length() } ?: info.romSize else info.romSize
+        val resolvedTitle = resolveGenericRomTitle(
+            uri = uri,
+            fileName = name,
+            candidateTitle = info.title,
+            parentFolderHint = parentFolderHint,
+        )
         return RomEntry(
             uriString = uri.toString(),
             fileName = name,
-            internalTitle = info.title.ifBlank { name.substringBeforeLast('.') },
+            internalTitle = resolvedTitle,
             platform = resolvePlatformFromPath(uri.toString(), info.platform, formatType = info.formatType),
             gameCode = info.gameCode,
             region = resolveNormalizedRomRegion(info.region, name),

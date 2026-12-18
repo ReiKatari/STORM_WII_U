@@ -41,6 +41,7 @@ object SgwDirectPlayManager {
                 updates = emptyList(),
             )
             if (status != SgwEntryStatus.NOT_INSTALLED) continue
+            if (SgwVersionMatcher.findExistingRomForReplacement(entry, localRoms, installedMetaByUri) != null) continue
 
             merged.add(projectCatalogEntryToRom(entry, cloudFavoriteUris))
         }

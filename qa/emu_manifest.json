@@ -2,25 +2,25 @@
   "schema": "storm.emu.qa/1",
   "emulator": "STORM WII U",
   "package": "com.stormwiiu.emulator",
-  "version": "1.3.5",
-  "version_code": 135,
-  "artifact_path": "releases/STORM_WII_U_1.3.5.apk",
-  "artifact_sha256": "c1b30c2ee6beacc668ab62b4915bd8a7bd2d19fe9d4549e7fb699e441b668405",
+  "version": "1.3.6",
+  "version_code": 136,
+  "artifact_path": "releases/STORM_WII_U_1.3.6.apk",
+  "artifact_sha256": "27446bf457d10caf1441a7f4fb5e13c91c4b5ce5fce6d982d1f215772ff61b61",
   "release_artifacts": {
     "android_apk": {
-      "path": "releases/STORM_WII_U_1.3.5.apk",
-      "sha256": "c1b30c2ee6beacc668ab62b4915bd8a7bd2d19fe9d4549e7fb699e441b668405",
-      "size_bytes": 38317138
+      "path": "releases/STORM_WII_U_1.3.6.apk",
+      "sha256": "27446bf457d10caf1441a7f4fb5e13c91c4b5ce5fce6d982d1f215772ff61b61",
+      "size_bytes": 38323475
     },
     "windows_setup": {
-      "path": "releases/STORM_WII_U_1.3.5_Setup.exe",
-      "sha256": "a1bae5082e6d86191f33eef5b9781722a77c2f5989195028c0cc1977a859098c",
+      "path": "releases/STORM_WII_U_1.3.6_Setup.exe",
+      "sha256": "e1d2a8603d128eb8c0d6fc34ddeed27de614f1394875ae074de2bfd2ed5bd383",
       "size_bytes": 147884456
     },
     "windows_zip": {
-      "path": "releases/STORM_WII_U_1.3.5_Windows.zip",
-      "sha256": "454e6acdbb1ea46604b81dab3d70c0a352039ad51a4bb6a1ee52fa48be66e0d2",
-      "size_bytes": 95847194
+      "path": "releases/STORM_WII_U_1.3.6_Windows.zip",
+      "sha256": "d5ab488c0b7cdc9579c43a771372eb2c0add75dc8a3ea57024fe1d33df58f60c",
+      "size_bytes": 95847215
     }
   },
   "device": {
@@ -32,7 +32,7 @@
     "resolution": "1440x3120",
     "gpu": "Adreno 830"
   },
-  "rules_version_audited": 285,
+  "rules_version_audited": 290,
   "screen_categories_verified": [
     "about_credits",
     "ingame_hud",
@@ -73,9 +73,9 @@
     "Sega Mega-Tech": 59.92,
     "Sega Mega Play": 58.57
   },
-  "notes": "EQ8 Ultra 285-rule release (Block 20: NES gold circular hotkey bar, authentic cross D-Pads, 5x 3D portrait skins per platform, auto Portrait 3D Skin / Landscape Bezel)",
-  "verified_at_utc": "2026-12-18T15:34:40Z",
-  "previous_version": "1.3.4",
+  "notes": "EQ8 Ultra 290-rule release (Block 21: foreign brand purge, 3 always-visible equal filters, no double padding, unified Settings with STORM SWITCH squircle badges, generic disc parent-folder titles, RU plural hygiene)",
+  "verified_at_utc": "2026-12-18T22:45:00Z",
+  "previous_version": "1.3.5",
   "platforms_verified": [
     {
       "platform": "Nintendo Wii U",

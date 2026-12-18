@@ -20,7 +20,7 @@ extern "C" {
   #define STORM_WII_U_API __attribute__((visibility("default")))
 #endif
 
-#define STORM_WII_U_VERSION_STRING "1.3.5"
+#define STORM_WII_U_VERSION_STRING "1.3.6"
 #define STORM_CORE_BRAND_NAME      "STORM CORE"
 #define STORM_COMPILER_BRAND_NAME  "STORM COMPILER"
 
