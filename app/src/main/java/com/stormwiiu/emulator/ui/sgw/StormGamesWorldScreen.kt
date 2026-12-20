@@ -95,7 +95,10 @@ import com.stormwiiu.emulator.sgw.SgwReplaceResult
 import com.stormwiiu.emulator.sgw.SgwUpdateCandidate
 import com.stormwiiu.emulator.sgw.SgwUpdateReason
 import com.stormwiiu.emulator.sgw.SgwVersionMatcher
+import com.stormwiiu.emulator.data.WiiUPrefs
 import com.stormwiiu.emulator.ui.common.StormBottomBackBar
+import com.stormwiiu.emulator.ui.theme.StormTvCalibrationBackgroundLayer
+import com.stormwiiu.emulator.ui.theme.TvCalibrationMode
 import com.stormwiiu.emulator.ui.common.StormBoxArtAspectRatio
 import com.stormwiiu.emulator.ui.common.StormColorPill
 import com.stormwiiu.emulator.ui.common.StormCoverPlatformPill
@@ -364,10 +367,23 @@ fun StormGamesWorldScreen(
         onSearchChange("")
     }
 
-    Column(
+    val sgwCfg = WiiUPrefs.coreConfigState.value
+    val sgwTvMode = TvCalibrationMode.fromId(sgwCfg.tvCalibrationMode)
+    val sgwTvBgActive = sgwCfg.tvCalibrationAsBackground && sgwTvMode != TvCalibrationMode.OFF
+    Box(
         modifier = Modifier
             .fillMaxSize()
             .background(colors.bg),
+    ) {
+        StormTvCalibrationBackgroundLayer(
+            mode = sgwTvMode,
+            enabled = sgwTvBgActive,
+            isDarkTheme = colors.isDark,
+        )
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(if (sgwTvBgActive) Color.Transparent else colors.bg),
     ) {
         // 1. Top Header Bar (100% STORM DS header style + guaranteed system bar / cutout padding)
         Column(
@@ -937,11 +953,12 @@ fun StormGamesWorldScreen(
 
             StormBottomBackBar(
                 onBack = onBack,
-                backgroundColor = colors.bg,
+                backgroundColor = if (sgwTvBgActive) colors.bg.copy(alpha = 0.72f) else colors.bg,
                 showDivider = true,
                 applyNavigationBarPadding = true,
             )
         }
+    }
     }
 
     if (showSortDialog) {

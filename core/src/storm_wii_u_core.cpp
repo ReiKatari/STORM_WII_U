@@ -1554,6 +1554,18 @@ STORM_WII_U_API void storm_wii_u_flush_rewind_audio(StormWiiUContext* ctx) {
     ctx->drc_audio_dsp.flush_rewind_audio();
 }
 
+STORM_WII_U_API void storm_wii_u_set_audio_latency_ms(StormWiiUContext* ctx, int latency_ms) {
+    if (!ctx) return;
+    ctx->tv_audio_dsp.set_audio_latency_ms(latency_ms);
+    ctx->drc_audio_dsp.set_audio_latency_ms(latency_ms);
+}
+
+STORM_WII_U_API void storm_wii_u_set_audio_stereo_panorama(StormWiiUContext* ctx, int level_0_to_12) {
+    if (!ctx) return;
+    ctx->tv_audio_dsp.set_stereo_panorama(level_0_to_12);
+    ctx->drc_audio_dsp.set_stereo_panorama(level_0_to_12);
+}
+
 STORM_WII_U_API int storm_wii_u_save_state_file(StormWiiUContext* ctx, const char* path) {
     if (!ctx || !path || !path[0]) return -1;
     std::vector<uint8_t> buf(4096);

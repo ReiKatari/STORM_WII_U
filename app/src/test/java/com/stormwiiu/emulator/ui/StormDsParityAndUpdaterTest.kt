@@ -615,7 +615,10 @@ class StormDsParityAndUpdaterTest {
         val subPageStart = settingsKt.indexOf("SettingsPage.SYSTEM -> {")
         val subPageEnd = settingsKt.indexOf("StormBottomBackBar(", subPageStart)
         assertTrue(subPageStart > 0 && subPageEnd > subPageStart)
-        val subPagesBody = settingsKt.substring(subPageStart, subPageEnd)
+        val helpersStart = settingsKt.indexOf("private fun WiiUSettingsSystemPage(")
+        val helpersEnd = settingsKt.indexOf("private fun SettingsChoiceDialogHost(")
+        val subPagesBody = settingsKt.substring(subPageStart, subPageEnd) +
+            if (helpersStart in 1 until helpersEnd) "\n" + settingsKt.substring(helpersStart, helpersEnd) else ""
         val iconMatches = Regex("""icon\s*=\s*Icons\.[^\s,)]+""").findAll(subPagesBody).map { it.value }.toList()
         assertEquals(
             "Sub-pages must have no leading icons except SAF folder picker and Refresh on check_updates",

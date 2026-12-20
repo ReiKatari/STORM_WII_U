@@ -34,7 +34,12 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.focus.focusRequester
+import com.stormwiiu.emulator.ui.emulator.skin.UnifiedSkinBezelDialog
+import com.stormwiiu.emulator.ui.theme.rememberStormBlockFocusCycle
+import com.stormwiiu.emulator.ui.theme.stormBlockFocusCycle
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -66,6 +71,7 @@ import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Eject
 import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.FastRewind
 import androidx.compose.material.icons.filled.FastForward
 import androidx.compose.material.icons.filled.Gamepad
 import androidx.compose.material.icons.filled.GraphicEq
@@ -421,31 +427,27 @@ PauseTileItem("sensors", stringResource(R.string.pause_sensors), Icons.Filled.Se
         }
     }
 
-    val displayedTiles = remember(orderedTiles, isExtended, hiddenKeys) {
+    val isLandscapePauseSplit = isLandscape
+    val excludeSpeedTiles = isLandscapePauseSplit
+    val pauseFocusCycle = rememberStormBlockFocusCycle(2)
+
+    val displayedTiles = remember(orderedTiles, isExtended, hiddenKeys, excludeSpeedTiles) {
         orderedTiles.filter { tile ->
             val visible = tile.key == "settings" || !hiddenKeys.contains(tile.key)
-            (isExtended || !tile.extendedOnly) && visible
+            val speedOk = !excludeSpeedTiles || (tile.key != "fast_forward" && tile.key != "rewind")
+            (isExtended || !tile.extendedOnly) && visible && speedOk
         }
     }
 
-    val gridColumns = if (isLandscape) {
+    val gridColumns = if (isLandscapePauseSplit) {
         when {
             displayedTiles.size <= 9 -> 3
-            displayedTiles.size <= 12 -> 4
-            else -> 5
+            else -> 4
         }
     } else {
         3
     }
-    val panelMaxWidth = if (isLandscape) {
-        when (gridColumns) {
-            3 -> 480.dp
-            4 -> 560.dp
-            else -> 650.dp
-        }
-    } else {
-        460.dp
-    }
+    val panelMaxWidth = if (isLandscapePauseSplit) 1280.dp else 460.dp
     val horizontalEdge = if (isLandscape) 16.dp else 12.dp
     val compactHeight = displayedTiles.size > 12
 
@@ -453,6 +455,7 @@ PauseTileItem("sensors", stringResource(R.string.pause_sensors), Icons.Filled.Se
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Black.copy(alpha = if (colors.isDark) 0.84f else 0.68f))
+            .stormBlockFocusCycle(pauseFocusCycle)
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onResume() },
     ) {
         Box(
@@ -474,6 +477,355 @@ PauseTileItem("sensors", stringResource(R.string.pause_sensors), Icons.Filled.Se
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { /* consume */ },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
+            if (isLandscapePauseSplit) {
+                val leftPaneWeight = 0.42f
+                val pauseOverlayProf = WiiUPrefs.getOverlayProfile(system)
+                val isVulkanActive = activeBackendLabel.startsWith("Vulkan", ignoreCase = true) || cfg.graphicsBackend == 1
+                val pauseRefreshHz = remember { readDisplayRefreshHz(context) }
+                val pauseVideoInterlock = computeVideoInterlockState(
+                    cfg = cfg,
+                    activeSlangpPath = pauseOverlayProf.retroArchShaderPath,
+                    effectiveFilter = pauseOverlayProf.shaderOverlay,
+                    isVulkan = isVulkanActive,
+                    displayRefreshHz = pauseRefreshHz,
+                    fsrQualityMode = cfg.fsrQualityMode,
+                    fsrSharpness = cfg.fsrSharpness,
+                )
+                // PauseLandscapeTwoColumn: Fullscreen 2-block landscape Pause Menu (Left: Header/Continue/PerfLock/MP/FF/Rewind/Slot/Ext/Custom, Right: Action Grid)
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 8.dp, vertical = 2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .weight(leftPaneWeight)
+                            .fillMaxHeight()
+                            .focusRequester(pauseFocusCycle.blocks[0])
+                            .focusGroup()
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        // Header + Continue/Resume
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(colors.surface)
+                                .border(1.dp, colors.line, RoundedCornerShape(16.dp))
+                                .padding(horizontal = 11.dp, vertical = 7.dp),
+                        ) {
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(34.dp)
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .background(colors.surface2)
+                                            .border(1.dp, colors.line, RoundedCornerShape(8.dp)),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        if (!boxArtPath.isNullOrBlank()) {
+                                            AsyncImage(
+                                                model = ImageRequest.Builder(context).data(File(boxArtPath)).build(),
+                                                contentDescription = null,
+                                                contentScale = ContentScale.Crop,
+                                                modifier = Modifier.fillMaxSize(),
+                                            )
+                                        } else {
+                                            Icon(Icons.Filled.VideogameAsset, contentDescription = null, tint = colors.green, modifier = Modifier.size(18.dp))
+                                        }
+                                    }
+                                    Spacer(Modifier.width(9.dp))
+                                    Column(Modifier.weight(1f)) {
+                                        Text(
+                                            text = rom.displayTitle,
+                                            color = colors.text,
+                                            fontFamily = SpaceGrotesk,
+                                            fontSize = 13.5.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 1.dp)) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .clip(RoundedCornerShape(4.dp))
+                                                    .background(colors.red.copy(alpha = 0.18f))
+                                                    .padding(horizontal = 5.dp, vertical = 1.dp),
+                                            ) {
+                                                Text(
+                                                    text = stringResource(R.string.pause_paused_label),
+                                                    color = colors.red,
+                                                    fontFamily = SpaceGrotesk,
+                                                    fontSize = 8.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                )
+                                            }
+                                            if (raSession != null) {
+                                                Spacer(Modifier.width(5.dp))
+                                                val modeCol = if (raHardcoreActive) Color(0xFFFACC15) else Color(0xFF38BDF8)
+                                                Box(
+                                                    modifier = Modifier
+                                                        .clip(RoundedCornerShape(4.dp))
+                                                        .background(modeCol.copy(alpha = 0.18f))
+                                                        .border(0.75.dp, modeCol.copy(alpha = 0.7f), RoundedCornerShape(4.dp))
+                                                        .clickable { onToggleHardcoreMode(!raHardcoreActive) }
+                                                        .padding(horizontal = 5.dp, vertical = 1.dp),
+                                                ) {
+                                                    Text(
+                                                        text = stringResource(if (raHardcoreActive) R.string.pause_ra_hardcore else R.string.pause_ra_casual),
+                                                        color = modeCol,
+                                                        fontFamily = WatermelonMono,
+                                                        fontSize = 8.sp,
+                                                        fontWeight = FontWeight.Bold,
+                                                    )
+                                                }
+                                            }
+                                            Text(
+                                                text = buildString {
+                                                    append(" • ")
+                                                    append(currentTimeStr)
+                                                    if (batteryLevel != null) append(" • $batteryLevel%")
+                                                    append(" • ")
+                                                    append(formattedSession)
+                                                },
+                                                color = colors.text2,
+                                                fontFamily = WatermelonMono,
+                                                fontSize = 9.sp,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                        }
+                                    }
+                                    Spacer(Modifier.width(8.dp))
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .background(colors.surface2)
+                                            .border(1.5.dp, colors.green.copy(alpha = 0.85f), RoundedCornerShape(10.dp))
+                                            .bouncingClickable(onClick = onResume)
+                                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = colors.green, modifier = Modifier.size(15.dp))
+                                            Spacer(Modifier.width(3.dp))
+                                            Text(stringResource(R.string.pause_resume), color = colors.green, fontFamily = SpaceGrotesk, fontSize = 11.5.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                                        }
+                                    }
+                                }
+                                if (raRichPresence.isNotBlank()) {
+                                    Spacer(Modifier.height(4.dp))
+                                    Text(
+                                        text = raRichPresence,
+                                        color = if (raHardcoreActive) Color(0xFFFACC15) else colors.green,
+                                        fontFamily = WatermelonMono,
+                                        fontSize = 10.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                            }
+                        }
+
+                        // PerfLock banner
+                        VideoInterlockCompactLine(
+                            state = pauseVideoInterlock,
+                            onClick = { subDialog = PauseSubDialog.VIDEO },
+                        )
+
+                        // Multiplayer quick card
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(11.dp))
+                                .background(colors.surface2)
+                                .border(1.dp, colors.line, RoundedCornerShape(11.dp))
+                                .clickable { onOpenMultiplayer() }
+                                .padding(horizontal = 11.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                                Icon(Icons.Filled.Cable, contentDescription = null, tint = colors.green, modifier = Modifier.size(16.dp))
+                                Text(stringResource(R.string.pause_multiplayer), color = colors.text, fontFamily = SpaceGrotesk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            }
+                            Text(linkBadge ?: if (linkStatus.active) "ON" else "OFF", color = colors.green, fontFamily = WatermelonMono, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
+                        }
+
+                        // Fast-Forward Speed Bar
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(11.dp))
+                                .background(colors.surface2)
+                                .border(1.dp, if (fastForwardActive) Color(0xFFEF4444).copy(alpha = 0.7f) else colors.line, RoundedCornerShape(11.dp))
+                                .padding(horizontal = 9.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(7.dp))
+                                    .clickable { onToggleFastForward() }
+                                    .padding(horizontal = 4.dp, vertical = 2.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                Icon(Icons.Filled.FastForward, contentDescription = null, tint = Color(0xFFEF4444), modifier = Modifier.size(15.dp))
+                                Text(stringResource(R.string.pause_fast_forward), color = colors.text, fontFamily = SpaceGrotesk, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                            }
+                            Spacer(Modifier.weight(1f))
+                            listOf(1.5f, 2.0f, 3.0f, 4.0f, 6.0f).forEach { sp ->
+                                val sel = kotlin.math.abs(cfg.fastForwardMultiplier - sp) < 0.15f
+                                val lbl = if (sp == 1.5f) "1.5x" else "${sp.roundToInt()}x"
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(7.dp))
+                                        .background(if (sel) Color(0xFFEF4444) else colors.surface)
+                                        .border(1.dp, if (sel) Color(0xFFEF4444) else colors.line, RoundedCornerShape(7.dp))
+                                        .clickable { WiiUPrefs.updateCoreConfig { it.copy(fastForwardMultiplier = sp) } }
+                                        .padding(horizontal = 7.dp, vertical = 4.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(lbl, color = if (sel) Color.White else colors.text2, fontFamily = WatermelonMono, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+
+                        // Rewind Speed Bar
+                        if (cfg.rewindEnabled && !raHardcoreActive) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(11.dp))
+                                    .background(colors.surface2)
+                                    .border(1.dp, colors.line, RoundedCornerShape(11.dp))
+                                    .padding(horizontal = 9.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(7.dp))
+                                        .clickable { onRewindStep() }
+                                        .padding(horizontal = 4.dp, vertical = 2.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                ) {
+                                    Icon(Icons.Filled.FastRewind, contentDescription = null, tint = Color(0xFF00E5FF), modifier = Modifier.size(15.dp))
+                                    Text(stringResource(R.string.pause_rewind), color = colors.text, fontFamily = SpaceGrotesk, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                                }
+                                Spacer(Modifier.weight(1f))
+                                listOf(0.5f, 1.0f, 2.0f, 3.0f, 4.0f).forEach { sp ->
+                                    val sel = kotlin.math.abs(cfg.rewindSpeed - sp) < 0.1f
+                                    val lbl = if (sp < 0.75f) "0.5x" else "${sp.roundToInt()}x"
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(7.dp))
+                                            .background(if (sel) Color(0xFF00E5FF) else colors.surface)
+                                            .border(1.dp, if (sel) Color(0xFF00E5FF) else colors.line, RoundedCornerShape(7.dp))
+                                            .clickable { WiiUPrefs.updateCoreConfig { it.copy(rewindSpeed = sp) } }
+                                            .padding(horizontal = 7.dp, vertical = 4.dp),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Text(lbl, color = if (sel) Color(0xFF05060A) else colors.text2, fontFamily = WatermelonMono, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                            }
+                        }
+
+                        // Slot + Extended + Customize row
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .height(36.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(colors.surface2)
+                                    .border(1.dp, colors.line, RoundedCornerShape(10.dp))
+                                    .clickable { subDialog = PauseSubDialog.SLOTS }
+                                    .padding(horizontal = 9.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                Icon(Icons.Filled.Layers, contentDescription = null, tint = colors.green, modifier = Modifier.size(14.dp))
+                                Text(stringResource(R.string.pause_quick_slot_fmt, activeQuickSlot), color = colors.green, fontFamily = WatermelonMono, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
+                            }
+                            Row(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(36.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(colors.surface2)
+                                    .border(1.dp, colors.line, RoundedCornerShape(10.dp))
+                                    .clickable { WiiUPrefs.updateCoreConfig { it.copy(extendedPauseMenu = !isExtended) } }
+                                    .padding(horizontal = 8.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.pause_extended_menu),
+                                    color = colors.text,
+                                    fontFamily = SpaceGrotesk,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false),
+                                )
+                                Switch(
+                                    checked = isExtended,
+                                    onCheckedChange = { v -> WiiUPrefs.updateCoreConfig { it.copy(extendedPauseMenu = v) } },
+                                    colors = SwitchDefaults.colors(
+                                        checkedThumbColor = colors.green,
+                                        checkedTrackColor = colors.greenDim,
+                                        uncheckedThumbColor = colors.text,
+                                        uncheckedTrackColor = colors.line,
+                                    ),
+                                )
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .height(36.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(colors.surface2)
+                                    .border(1.dp, colors.line, RoundedCornerShape(10.dp))
+                                    .bouncingClickable { subDialog = PauseSubDialog.CUSTOMIZER }
+                                    .padding(horizontal = 10.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(Icons.Filled.Tune, contentDescription = stringResource(R.string.pause_customize), tint = colors.green, modifier = Modifier.size(15.dp))
+                            }
+                        }
+                    }
+
+                    // Right block: multi-row grid of main action tiles (FF/Rewind excluded)
+                    Column(
+                        modifier = Modifier
+                            .weight(1f - leftPaneWeight)
+                            .fillMaxHeight()
+                            .focusRequester(pauseFocusCycle.blocks[1])
+                            .focusGroup(),
+                    ) {
+                        LazyVerticalGrid(
+                            columns = GridCells.Fixed(gridColumns),
+                            horizontalArrangement = Arrangement.spacedBy(7.dp),
+                            verticalArrangement = Arrangement.spacedBy(7.dp),
+                            modifier = Modifier.fillMaxSize(),
+                        ) {
+                            items(displayedTiles, key = { it.key }) { tile ->
+                                PauseTileCard(tile = tile, compactHeight = compactHeight)
+                            }
+                        }
+                    }
+                }
+            } else {
             // 1. Top Information Bar (Game Icon, Title, PAUSED badge, Play Time, Telemetry & Resume Pill - STORM DS Exact!)
             Box(
                 modifier = Modifier
@@ -790,7 +1142,8 @@ PauseTileItem("sensors", stringResource(R.string.pause_sensors), Icons.Filled.Se
                 }
             }
 
-            }
+
+            }            }
         }
 
         Box(
@@ -913,11 +1266,6 @@ private fun PauseTileCard(
     val colors = watermelon
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
-    val iconTint = when {
-        tile.lockedInHardcore -> colors.text2.copy(alpha = 0.45f)
-        tile.destructive -> colors.red
-        else -> colors.green
-    }
     val tileSurface = when {
         tile.lockedInHardcore -> colors.surface2.copy(alpha = 0.55f)
         tile.destructive -> lerp(colors.surface2, colors.red, if (colors.isDark) 0.16f else 0.12f)
@@ -941,21 +1289,6 @@ private fun PauseTileCard(
             .bouncingClickable(onClick = tile.onClick)
             .padding(horizontal = 6.dp, vertical = 6.dp),
     ) {
-        if (!tile.badge.isNullOrBlank()) {
-            val badgeBg = if (tile.lockedInHardcore) Color(0x33FACC15) else colors.greenDim
-            val badgeFg = if (tile.lockedInHardcore) Color(0xFFFACC15) else colors.green
-            val badgeBorder = if (tile.lockedInHardcore) Color(0x66FACC15) else colors.greenLine
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .clip(RoundedCornerShape(5.dp))
-                    .background(badgeBg)
-                    .border(1.dp, badgeBorder, RoundedCornerShape(5.dp))
-                    .padding(horizontal = 4.dp, vertical = 1.dp),
-            ) {
-                Text(tile.badge, color = badgeFg, fontFamily = WatermelonMono, fontSize = 8.5.sp, fontWeight = FontWeight.Bold)
-            }
-        }
         Column(
             modifier = Modifier.align(Alignment.Center),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -978,6 +1311,21 @@ private fun PauseTileCard(
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
             )
+        }
+        if (!tile.badge.isNullOrBlank()) {
+            val badgeBg = if (tile.lockedInHardcore) Color(0x33FACC15) else colors.greenDim
+            val badgeFg = if (tile.lockedInHardcore) Color(0xFFFACC15) else colors.green
+            val badgeBorder = if (tile.lockedInHardcore) Color(0x66FACC15) else colors.greenLine
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .clip(RoundedCornerShape(5.dp))
+                    .background(badgeBg)
+                    .border(1.dp, badgeBorder, RoundedCornerShape(5.dp))
+                    .padding(horizontal = 4.dp, vertical = 1.dp),
+            ) {
+                Text(tile.badge, color = badgeFg, fontFamily = WatermelonMono, fontSize = 8.5.sp, fontWeight = FontWeight.Bold)
+            }
         }
     }
 }
@@ -1504,7 +1852,7 @@ val fsrQualities = listOf(
     var showDepth3dModeChoice by remember { mutableStateOf(false) }
     var showDepth3dStrengthChoice by remember { mutableStateOf(false) }
     var showNesPaletteChoice by remember { mutableStateOf(false) }
-    var showBezelPicker by remember { mutableStateOf(false) }
+    var showUnifiedSkinBezelDialog by remember { mutableStateOf(false) }
     val bezelCtx = LocalContext.current
     val bezelScope = rememberCoroutineScope()
     var pendingBezelSys by remember { mutableStateOf(system) }
@@ -1548,59 +1896,11 @@ val fsrQualities = listOf(
                     },
                 )
 
-                val curBezelStyle = com.stormwiiu.emulator.ui.emulator.skin.SystemBezelStyle.fromKey(
-                    WiiUPrefs.getOverlayProfile(system).bezelStyle,
-                )
-                val pmBezelActive = curBezelStyle != com.stormwiiu.emulator.ui.emulator.skin.SystemBezelStyle.NONE
-                val pmSkinLocked = pmBezelActive || cfg.aspectMode == 2 || cfg.depth3dMode != 0
-                val pmAutoSB = WiiUPrefs.autoSkinBezelOrientationState.value
-                val pmBezelLocked = (!pmAutoSB && cfg.consoleSkinEnabled) || cfg.aspectMode == 2
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable(enabled = !pmSkinLocked) {
-                            val nextOn = !cfg.consoleSkinEnabled
-                            WiiUPrefs.setConsoleSkinEnabled(nextOn)
-                            if (nextOn) {
-                                WiiUPrefs.updateOverlayProfile(system) { it.copy(bezelStyle = "none") }
-                            }
-                            onConfigApplied()
-                        },
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
-                        Text(
-                            stringResource(R.string.ctrl_skin_enabled),
-                            color = if (pmSkinLocked) colors.text2 else colors.text,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                        Text(
-                            if (pmSkinLocked) stringResource(R.string.video_interlock_locked_by_bezel) else stringResource(R.string.ctrl_skin_enabled_sub),
-                            color = colors.text2,
-                            fontSize = 10.5.sp,
-                        )
-                    }
-                    StormDsSwitch(
-                        checked = cfg.consoleSkinEnabled && (pmAutoSB || !pmBezelActive),
-                        enabled = !pmSkinLocked,
-                        onCheckedChange = { c ->
-                            WiiUPrefs.setConsoleSkinEnabled(c)
-                            if (c) {
-                                WiiUPrefs.updateOverlayProfile(system) { it.copy(bezelStyle = "none") }
-                            }
-                            onConfigApplied()
-                        },
-                    )
-                }
-
                 StormDsPreferenceCard(
-                    title = stringResource(R.string.ctrl_bezel_fmt, system.label),
-                    summary = if (pmBezelLocked) stringResource(R.string.video_interlock_locked_by_skin) else stringResource(curBezelStyle.labelRes),
-                    enabled = !pmBezelLocked,
+                    title = stringResource(R.string.skin_bezel_unified_title),
+                    summary = stringResource(R.string.skin_bezel_unified_desc),
                     horizontalPadding = 0.dp,
-                    onClick = { showBezelPicker = true },
+                    onClick = { showUnifiedSkinBezelDialog = true },
                 )
 
                 Text(stringResource(R.string.vid_scale), color = colors.text, fontFamily = WatermelonMono, fontSize = 11.5.sp)
@@ -1964,14 +2264,15 @@ val fsrQualities = listOf(
         )
     }
 
-    if (showBezelPicker) {
-        com.stormwiiu.emulator.ui.emulator.skin.BezelPickerDialog(
+    if (showUnifiedSkinBezelDialog) {
+        UnifiedSkinBezelDialog(
             initialSystem = system,
-            onDismiss = { showBezelPicker = false },
-            onImportCustomPng = { targetSys ->
+            onImportCustomBezel = { targetSys ->
                 pendingBezelSys = targetSys
                 bezelImportLauncher.launch(arrayOf("image/*"))
             },
+            onConfigChanged = onConfigApplied,
+            onDismiss = { showUnifiedSkinBezelDialog = false },
         )
     }
 }

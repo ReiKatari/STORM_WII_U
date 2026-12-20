@@ -283,6 +283,8 @@ object WiiUPrefs {
             depth3dStrength = allowedStrength,
             turboRateHz = cfg.turboRateHz.coerceIn(5, 30),
             rewindSpeed = cfg.rewindSpeed.coerceIn(0.5f, 4.0f),
+            audioLatencyMs = cfg.audioLatencyMs.coerceIn(6, 96),
+            audioStereoPanorama = cfg.audioStereoPanorama.coerceIn(0, 12),
             updateChannel = "stable",
             showFpsCounter = cfg.showFpsCounter,
             stormCompilerMode = if (cfg.enableStormCompiler) {
@@ -312,6 +314,18 @@ object WiiUPrefs {
                     depth3dMode = 0,
                 )
             }
+        } else {
+            val skinEnabled = false
+            val bezelEnabled = false
+            if (!bezelEnabled) {
+                ConsoleSystem.entries.forEach { sys ->
+                    val cur = getOverlayProfile(sys)
+                    if (!cur.bezelStyle.equals("none", ignoreCase = true)) {
+                        saveOverlayProfile(sys, cur.copy(bezelStyle = "none"))
+                    }
+                }
+            }
+            updateCoreConfig { it.copy(consoleSkinEnabled = skinEnabled) }
         }
     }
 

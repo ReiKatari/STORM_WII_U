@@ -240,6 +240,9 @@ fun computeOverlayControlRects(
     val safeH = (h - safeTopPx - safeBottomPx).coerceAtLeast(1f)
 
     fun dpPx(v: Float): Float = v * densityPx.coerceIn(1.5f, 4.5f)
+    // E295: Bezel-invariant outer-edge rail anchoring (D-Pad/L left edge, Face/R right edge regardless of bezel/3D-skin)
+    val edgeAnchorMargin = dpPx(8f)
+    val bezelInvariantRail = isLandscape && preset != OverlayLayoutPreset.CUSTOM
     fun ctrlScale(s: Float): Float = s.coerceIn(0.60f, 1.60f)
     val minDim = minOf(w, h)
     val dpadR = (minDim * (if (isLandscape) 0.118f else 0.125f) * baseScale * ctrlScale(activeControls.dpadPos.scale)).coerceIn(dpPx(34f), dpPx(64f))
@@ -335,8 +338,9 @@ fun computeOverlayControlRects(
         }
     }
 
+    val sidePad = if (bezelInvariantRail) edgeAnchorMargin else 6f
     fun clampCircle(pos: Offset, radius: Float): Offset = Offset(
-        pos.x.coerceIn(safeLeftPx + radius + 6f, (w - safeRightPx - radius - 6f).coerceAtLeast(safeLeftPx + radius + 6f)),
+        pos.x.coerceIn(safeLeftPx + radius + sidePad, (w - safeRightPx - radius - sidePad).coerceAtLeast(safeLeftPx + radius + sidePad)),
         pos.y.coerceIn(safeTopPx + radius + 6f, (h - safeBottomPx - radius - 6f).coerceAtLeast(safeTopPx + radius + 6f)),
     )
     val landscapeHotkeyReservePx = if (isLandscape) dpPx(102f).coerceAtMost(safeH * 0.12f) else 0f
@@ -1424,7 +1428,8 @@ fun VirtualGamepadOverlay(
                     StormSpeedHotkeyDrawerButton(
                         icon = OverlayCustomizationKit.resolveIcon(profile.buttonIconOverrides["REWIND"]) ?: Icons.Filled.History,
                         accent = Color(0xFFA855F7),
-                        borderGlow = Color(0xFF00E5FF),
+                        borderGlow = crimsonAccent,
+                        activeGlow = Color(0xFF00E5FF),
                         active = rewindActive || rewindRadialState.visible,
                         controller = rwController,
                         sizeDp = portBtnDp,
@@ -1530,7 +1535,8 @@ fun VirtualGamepadOverlay(
                                 StormSpeedHotkeyDrawerButton(
                                     icon = OverlayCustomizationKit.resolveIcon(profile.buttonIconOverrides["REWIND"]) ?: Icons.Filled.History,
                                     accent = Color(0xFFA855F7),
-                                    borderGlow = Color(0xFF00E5FF),
+                                    borderGlow = crimsonAccent,
+                                    activeGlow = Color(0xFF00E5FF),
                                     active = rewindActive || rewindRadialState.visible,
                                     controller = rwController,
                                     sizeDp = symmetricBtnDp,
@@ -1607,11 +1613,12 @@ private fun StormSpeedHotkeyDrawerButton(
     active: Boolean,
     controller: SpeedHotkeyGestureController,
     sizeDp: androidx.compose.ui.unit.Dp = 42.dp,
+    activeGlow: Color = borderGlow,
 ) {
     val shape = CircleShape
     var isPressed by remember { mutableStateOf(false) }
     val highlighted = active || isPressed
-    val activeAccent = lerp(borderGlow, accent, 0.35f)
+    val activeAccent = lerp(activeGlow, accent, 0.35f)
     val idleBg = Color(0xCC111827)
 
     val bgColor by animateColorAsState(

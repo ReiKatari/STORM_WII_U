@@ -2,25 +2,25 @@
   "schema": "storm.emu.qa/1",
   "emulator": "STORM WII U",
   "package": "com.stormwiiu.emulator",
-  "version": "1.3.6",
-  "version_code": 136,
-  "artifact_path": "releases/STORM_WII_U_1.3.6.apk",
-  "artifact_sha256": "27446bf457d10caf1441a7f4fb5e13c91c4b5ce5fce6d982d1f215772ff61b61",
+  "version": "1.3.7",
+  "version_code": 137,
+  "artifact_path": "releases/STORM_WII_U_1.3.7.apk",
+  "artifact_sha256": "cb23d6f08a25b8a3beaaf769641fb988adc49484337436f316470893460652c5",
   "release_artifacts": {
     "android_apk": {
-      "path": "releases/STORM_WII_U_1.3.6.apk",
-      "sha256": "27446bf457d10caf1441a7f4fb5e13c91c4b5ce5fce6d982d1f215772ff61b61",
-      "size_bytes": 38323475
+      "path": "releases/STORM_WII_U_1.3.7.apk",
+      "sha256": "cb23d6f08a25b8a3beaaf769641fb988adc49484337436f316470893460652c5",
+      "size_bytes": 38379023
     },
     "windows_setup": {
-      "path": "releases/STORM_WII_U_1.3.6_Setup.exe",
-      "sha256": "e1d2a8603d128eb8c0d6fc34ddeed27de614f1394875ae074de2bfd2ed5bd383",
+      "path": "releases/STORM_WII_U_1.3.7_Setup.exe",
+      "sha256": "a1123e4923e35d42fd417baf752e8ed49953d5664332974f8b126effc150bb1d",
       "size_bytes": 147884456
     },
     "windows_zip": {
-      "path": "releases/STORM_WII_U_1.3.6_Windows.zip",
-      "sha256": "d5ab488c0b7cdc9579c43a771372eb2c0add75dc8a3ea57024fe1d33df58f60c",
-      "size_bytes": 95847215
+      "path": "releases/STORM_WII_U_1.3.7_Windows.zip",
+      "sha256": "ae67a4f132f6f708342c81d974019f876828b03144d774d2a6b0d1cbcc3a1789",
+      "size_bytes": 95847217
     }
   },
   "device": {
@@ -32,7 +32,7 @@
     "resolution": "1440x3120",
     "gpu": "Adreno 830"
   },
-  "rules_version_audited": 290,
+  "rules_version_audited": 300,
   "screen_categories_verified": [
     "about_credits",
     "ingame_hud",
@@ -73,9 +73,9 @@
     "Sega Mega-Tech": 59.92,
     "Sega Mega Play": 58.57
   },
-  "notes": "EQ8 Ultra 290-rule release (Block 21: foreign brand purge, 3 always-visible equal filters, no double padding, unified Settings with STORM SWITCH squircle badges, generic disc parent-folder titles, RU plural hygiene)",
-  "verified_at_utc": "2026-12-18T22:45:00Z",
-  "previous_version": "1.3.5",
+  "notes": "EQ8 Ultra 300-rule release (Block 22: GBCA audio sync & menu hotkey fix, Mali optimization, 6/12ms audio latency & Stereo Panorama 1-12, uniform red hotkey border, 2-block landscape Pause Menu + WINDOS full UI parity, unified Skin+Bezel dialog with cascade-off, bezel-invariant outer landscape controls, gamepad D-Pad Down + L1/R1/Tab block switching + IME safety + Settings cursor restore, TV Calibration Snow & 7 Test Cards)",
+  "verified_at_utc": "2026-12-20T14:06:15Z",
+  "previous_version": "1.3.6",
   "platforms_verified": [
     {
       "platform": "Nintendo Wii U",

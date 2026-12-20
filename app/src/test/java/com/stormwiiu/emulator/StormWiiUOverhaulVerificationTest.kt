@@ -41,11 +41,11 @@ class StormWiiUOverhaulVerificationTest {
     fun version130HarmonizedAcrossCoreAndroidAndWindows() {
         val root = resolveRepoRoot()
         val gradle = File(root, "app/build.gradle.kts").readText(Charsets.UTF_8)
-        assertTrue(gradle.contains("versionCode = 136"))
-        assertTrue(gradle.contains("versionName = \"1.3.6\""))
+        assertTrue(gradle.contains("versionCode = 137"))
+        assertTrue(gradle.contains("versionName = \"1.3.7\""))
 
         val header = File(root, "core/include/storm_wii_u_core.h").readText(Charsets.UTF_8)
-        assertTrue(header.contains("\"1.3.6\""))
+        assertTrue(header.contains("\"1.3.7\""))
         assertTrue(header.contains("storm_wii_u_preinit_system_paths"))
         assertTrue(header.contains("storm_wii_u_set_player_input"))
         assertTrue(header.contains("storm_wii_u_rewind_step_speed"))

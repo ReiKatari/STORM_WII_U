@@ -20,7 +20,7 @@ extern "C" {
   #define STORM_WII_U_API __attribute__((visibility("default")))
 #endif
 
-#define STORM_WII_U_VERSION_STRING "1.3.6"
+#define STORM_WII_U_VERSION_STRING "1.3.7"
 #define STORM_CORE_BRAND_NAME      "STORM CORE"
 #define STORM_COMPILER_BRAND_NAME  "STORM COMPILER"
 
@@ -321,6 +321,8 @@ STORM_WII_U_API int  storm_wii_u_read_drc_audio(StormWiiUContext* ctx, int16_t* 
 STORM_WII_U_API void storm_wii_u_set_audio_buffer_level(StormWiiUContext* ctx, float fill_ratio);
 STORM_WII_U_API void storm_wii_u_set_rewind_active(StormWiiUContext* ctx, int active);
 STORM_WII_U_API void storm_wii_u_flush_rewind_audio(StormWiiUContext* ctx);
+STORM_WII_U_API void storm_wii_u_set_audio_latency_ms(StormWiiUContext* ctx, int latency_ms);
+STORM_WII_U_API void storm_wii_u_set_audio_stereo_panorama(StormWiiUContext* ctx, int level_0_to_12);
 
 /* Savestates & MLC Saves */
 STORM_WII_U_API int storm_wii_u_save_state_file(StormWiiUContext* ctx, const char* path);

@@ -4,6 +4,7 @@
 #include "storm_wii_u_core.h"
 #include "storm_compiler.hpp"
 #include "storm_netplay_transport.hpp"
+#include "StormAudioStereoPanorama.hpp"
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
@@ -43,6 +44,9 @@ struct AudioDsp {
     static constexpr size_t kWsolaHopOut = 512;
     static constexpr size_t kWsolaSeek = 256;
     static constexpr int kFadeFrames = 128;
+    static constexpr size_t kMaxBufferedFrames = 4608;
+    static constexpr int kMaxRingLatencyMs = 96;
+    static constexpr int kTargetRingLatencyMs = 48;
 
     float hp_prev_in_l = 0.0f;
     float hp_prev_in_r = 0.0f;
@@ -68,6 +72,10 @@ struct AudioDsp {
     int16_t last_out_l_ = 0;
     int16_t last_out_r_ = 0;
     float gain_ = 1.0f;
+    std::atomic<int> audio_latency_ms_{48};
+    std::atomic<int> stereo_panorama_level_{0};
+    std::atomic<int> target_sample_rate_{48000};
+    storm::audio::StormStereoPanoramaState stereo_panorama_state_{};
 
     std::vector<float> resamp_scratch_;
     std::vector<float> wsola_in_;
@@ -86,6 +94,8 @@ struct AudioDsp {
     void set_fast_forward_mult(float mult);
     void set_muted(bool muted);
     void set_external_fill_ratio(float ratio);
+    void set_audio_latency_ms(int latency_ms);
+    void set_stereo_panorama(int level_0_to_12);
     void push_source_frames(const int16_t* src_interleaved, int src_frames,
                             double src_rate, const StormWiiUAudioConfig& cfg);
     int read_frames(int16_t* dst_interleaved, int max_frames);
@@ -95,6 +105,7 @@ private:
     void reset_wsola_state();
     void apply_wsola_stretch(const float* src_48k, int frames, float tempo);
     void write_ring_frames_f32(const float* src_interleaved, int frames);
+    void trim_ring_buffer(uint32_t& r, uint32_t w);
 };
 
 // Rewind ring buffer (64-byte segment XOR delta compression)
