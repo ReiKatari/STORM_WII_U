@@ -1,5 +1,6 @@
 package com.stormwiiu.emulator.ui.emulator.skin
 
+import com.stormwiiu.emulator.utils.StormUserStorage
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -117,7 +118,7 @@ enum class SystemBezelStyle(
 }
 
 object BezelRepository {
-    fun bezelsDir(context: Context): File = File(context.filesDir, "bezels").apply { mkdirs() }
+    fun bezelsDir(context: Context): File = StormUserStorage.resolveSubdir(context, "bezels")
 
     private val studioCache = object : LruCache<String, ImageBitmap>(14 * 1024 * 1024) {
         override fun sizeOf(key: String, value: ImageBitmap): Int = (value.width * value.height * 4).coerceAtLeast(1)
@@ -609,21 +610,21 @@ private fun DrawScope.drawProceduralBezelArtwork(
     )
 
     if (isLandscape) {
-        val leftW = screenRect.left.coerceAtLeast(0f)
+        val leftPillarW = screenRect.left.coerceAtLeast(0f)
         val rightX = screenRect.right.coerceAtMost(w)
         val rightW = (w - rightX).coerceAtLeast(0f)
 
         // Subtle pillar separation glow + inner shadow edge
-        if (leftW > 8f) {
-            drawPillarDecor(Offset.Zero, Size(leftW, h), isLeft = true, theme = theme, style = style, dim = dim)
+        if (leftPillarW > 8f) {
+            drawPillarDecor(Offset.Zero, Size(leftPillarW, h), isLeft = true, theme = theme, style = style, dim = dim)
             drawRect(
                 brush = Brush.horizontalGradient(
                     listOf(Color.Transparent, Color.Black.d(0.70f)),
-                    startX = (leftW - 18f).coerceAtLeast(0f),
-                    endX = leftW,
+                    startX = (leftPillarW - 18f).coerceAtLeast(0f),
+                    endX = leftPillarW,
                 ),
-                topLeft = Offset((leftW - 18f).coerceAtLeast(0f), 0f),
-                size = Size(minOf(18f, leftW), h),
+                topLeft = Offset((leftPillarW - 18f).coerceAtLeast(0f), 0f),
+                size = Size(minOf(18f, leftPillarW), h),
             )
         }
         if (rightW > 8f) {

@@ -5,13 +5,13 @@
     <string name="ctrl_hide_touch_gamepad_title">Скрывать сенсор при подключении геймпада</string>
     <string name="ctrl_hide_touch_gamepad_sub">Автоматически скрывать все экранные кнопки при подключении физического геймпада</string>
     <string name="ff_mode_title">Режим ускорения</string>
-    <string name="ff_mode_toggle">Переключатель (вкл/выкл нажатием)</string>
+    <string name="ff_mode_toggle">Переключатель (включение/выключение нажатием)</string>
     <string name="ff_mode_hold">Удержание (ускорение пока нажата)</string>
     <string name="ff_mode_hold_title">Режим ускорения: Удержание</string>
-    <string name="ff_mode_hold_sub">ВКЛ = ускорение пока кнопка зажата; ВЫКЛ = вкл/выкл одним нажатием горячей кнопки</string>
+    <string name="ff_mode_hold_sub">ВКЛ = ускорение пока кнопка зажата; ВЫКЛ = включение и выключение одним нажатием горячей кнопки</string>
     <string name="hotkey_hold_fast_forward">Ускорение (удержание)</string>
     <string name="hotkey_open_menu">Вызов меню</string>
-    <string name="hotkey_toggle_touch">Вкл/выкл сенсорное управление</string>
+    <string name="hotkey_toggle_touch">Включение и выключение сенсорного управления</string>
     <string name="hotkey_lock_rotation">Закрепить поворот</string>
     <string name="hotkey_cycle_layout">Сменить макет экрана</string>
     <string name="hotkey_slow_motion">Замедление времени</string>

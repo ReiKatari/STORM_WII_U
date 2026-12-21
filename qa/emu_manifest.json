@@ -2,25 +2,25 @@
   "schema": "storm.emu.qa/1",
   "emulator": "STORM WII U",
   "package": "com.stormwiiu.emulator",
-  "version": "1.3.8",
-  "version_code": 138,
-  "artifact_path": "releases/STORM_WII_U_1.3.8.apk",
-  "artifact_sha256": "0c1d14af9a1eabfb9b4ed2d8946e8bfd64fb6eaf92389189c17256cd2dca787b",
+  "version": "1.3.9",
+  "version_code": 139,
+  "artifact_path": "releases/STORM_WII_U_1.3.9.apk",
+  "artifact_sha256": "e8b5c8772421336696fa832f26aa2e814b23aba20564a7b0a54daf4c44930a97",
   "release_artifacts": {
     "android_apk": {
-      "path": "releases/STORM_WII_U_1.3.8.apk",
-      "sha256": "0c1d14af9a1eabfb9b4ed2d8946e8bfd64fb6eaf92389189c17256cd2dca787b",
-      "size_bytes": 38400102
+      "path": "releases/STORM_WII_U_1.3.9.apk",
+      "sha256": "e8b5c8772421336696fa832f26aa2e814b23aba20564a7b0a54daf4c44930a97",
+      "size_bytes": 38399503
     },
     "windows_setup": {
-      "path": "releases/STORM_WII_U_1.3.8_Setup.exe",
-      "sha256": "b8264215cc08e08cf53804e5ae35cea1e6fb76098eb21cd7bb1e0ae25f41c0dd",
-      "size_bytes": 148808616
+      "path": "releases/STORM_WII_U_1.3.9_Setup.exe",
+      "sha256": "df9af4012f7372874bba09befd3a0dccc691b51ca394bec322d94c3c02cbd54c",
+      "size_bytes": 148817832
     },
     "windows_zip": {
-      "path": "releases/STORM_WII_U_1.3.8_Windows.zip",
-      "sha256": "0e45764ae23449c73d8fa8fb35984e05ca2dd3d57537411cc83dfae7f5222253",
-      "size_bytes": 96771091
+      "path": "releases/STORM_WII_U_1.3.9_Windows.zip",
+      "sha256": "96e3ad9ce71707dc228f6fccdd9bd3137e6e2fb41e428e8ec637101ba15c89e0",
+      "size_bytes": 96780331
     }
   },
   "device": {
@@ -32,7 +32,7 @@
     "resolution": "1440x3120",
     "gpu": "Adreno 830"
   },
-  "rules_version_audited": 308,
+  "rules_version_audited": 317,
   "screen_categories_verified": [
     "about_credits",
     "ingame_hud",
@@ -55,7 +55,12 @@
     "audio_clean_verified": true,
     "rewind_slowmo_verified": true,
     "hotkey_no_overlap_verified": true,
-    "windows_parity_verified": true
+    "windows_parity_verified": true,
+    "ui_canonical_12_locale_verified": true,
+    "zero_hscroll_and_overlap_verified": true,
+    "compiler_simd_wx_verified": true,
+    "hotpath_zero_alloc_verified": true,
+    "internal_storage_storm_root_verified": true
   },
   "measured_fps_sm_s938b": {
     "Sega Genesis": 59.7,
@@ -74,8 +79,8 @@
     "Sega Mega Play": 58.57
   },
   "notes": "EQ8 Ultra 300-rule release (Block 22: GBCA audio sync & menu hotkey fix, Mali optimization, 6/12ms audio latency & Stereo Panorama 1-12, uniform red hotkey border, 2-block landscape Pause Menu + WINDOS full UI parity, unified Skin+Bezel dialog with cascade-off, bezel-invariant outer landscape controls, gamepad D-Pad Down + L1/R1/Tab block switching + IME safety + Settings cursor restore, TV Calibration Snow & 7 Test Cards)",
-  "verified_at_utc": "2026-12-21T07:13:06Z",
-  "previous_version": "1.3.7",
+  "verified_at_utc": "2026-12-21T13:05:52Z",
+  "previous_version": "1.3.8",
   "platforms_verified": [
     {
       "platform": "Nintendo Wii U",

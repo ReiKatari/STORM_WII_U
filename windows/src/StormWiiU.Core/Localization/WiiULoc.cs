@@ -13,7 +13,7 @@ public sealed record WiiULanguageInfo(string Code, string NativeName, string Eng
 /// </summary>
 public static class WiiULoc
 {
-    public const string AppVersion = "1.3.5";
+    public const string AppVersion = "1.3.9";
 
     public static event Action<string>? LanguageChanged;
 
@@ -171,7 +171,7 @@ public static class WiiULoc
             ["OptHardwareBadges"] = "Показывать аппаратные бейджи (RTC / SOLAR / RUMBLE / GYRO)",
             ["OptRaBadge"] = "Бейджи RetroAchievements",
             ["BtnClearCoverCache"] = "Очистить кэш обложек",
-            ["BtnFetchCoversNow"] = "Загрузить обложки сейчас",
+            ["BtnFetchCoversNow"] = "Загрузить обложки",
             ["OptProfileTitle"] = "Режим производительности",
             ["OptLite"] = "Лёгкий (Старые ПК / энергосбережение)",
             ["OptBalanced"] = "Сбалансированный (Рекомендуется)",
@@ -209,7 +209,7 @@ public static class WiiULoc
             ["UpdateCurrentLabel"] = "Текущая",
             ["UpdateNewLabel"] = "Новая",
             ["UpdateWhatsNewLabel"] = "Что нового:",
-            ["UpdateNowBtn"] = "Обновить сейчас",
+            ["UpdateNowBtn"] = "Обновить",
             ["UpdateRemindLaterBtn"] = "Напомнить позже",
             ["UpdateSkipVersionBtn"] = "Пропустить версию",
             ["UpdateOpenPageBtn"] = "Открыть страницу релиза",
@@ -750,7 +750,7 @@ public static class WiiULoc
             ["SetSecLangUpdater"] = "Язык интерфейса и автообновление (GitHub + STORM GAMES WORLD)",
             ["SetLangLabel"] = "Язык приложения:",
             ["SetAutoCheckUpdatesChk"] = "Автопроверка обновлений",
-            ["SetBtnCheckUpdatesNow"] = "Проверить обновления сейчас",
+            ["SetBtnCheckUpdatesNow"] = "Проверить обновления",
             ["SetSecAboutOpenSource"] = "О программе и благодарности",
             ["SetAboutMplDescFmt"] = "STORM WII U {0} - 100% бесплатное ПО с открытым исходным кодом (MPL-2.0): без рекламы, без платных подписок и без телеметрии.",
             ["SetGithubSourceBtn"] = "Исходный код на GitHub",
@@ -905,7 +905,7 @@ public static class WiiULoc
             ["FfModeHold"] = "Удержание (ускорение пока нажата)",
             ["KeyOpenMenu"] = "Вызов меню",
             ["KeyHoldFastForward"] = "Ускорение (удержание)",
-            ["KeyToggleTouch"] = "Вкл/выкл сенсорное управление",
+            ["KeyToggleTouch"] = "Включение и выключение сенсорного управления",
             ["KeyLockScreenView"] = "Закрепить вид экрана",
             ["SetScreenViewLock"] = "Закрепление вида экрана",
             ["StatsTabOverview"] = "Обзор",
@@ -991,7 +991,7 @@ public static class WiiULoc
             ["Np4RoomCreatedFmt"] = "Комната создана: {0}",
             ["Np4RoomJoinedFmt"] = "Вход в комнату {0} (P{1})",
             ["Np4ErrorFmt"] = "Ошибка релея: {0}",
-            ["Np4PacketsFmt"] = "Отпр. {0} / Получ. {1}",
+            ["Np4PacketsFmt"] = "Отправлено {0} / Получено {1}",
             ["Np4LocalStarted"] = "Локальный мультиплеер активен",
             ["PlatformWiiU"] = "Wii U",
             ["PlatformWiiUeShop"] = "Nintendo Wii U (Shop)",
@@ -1047,7 +1047,7 @@ public static class WiiULoc
             ["CommonOffState"] = "Выключено",
             ["TvCalSectionTitle"] = "Калибровочные ТВ-таблицы",
             ["TvCalPatternLabel"] = "Калибровочный экран",
-            ["TvCalWhiteSnow"] = "Белый шум (CRT)",
+            ["TvCalWhiteSnow"] = "Белый шум",
             ["TvCalUseAsBackground"] = "Использовать как фон приложения",
             ["TvCalOpenFullscreen"] = "Открыть на весь экран",
         },

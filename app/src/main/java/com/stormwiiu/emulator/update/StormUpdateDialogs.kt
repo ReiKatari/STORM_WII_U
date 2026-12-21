@@ -1,5 +1,9 @@
 package com.stormwiiu.emulator.update
 
+import androidx.compose.foundation.layout.FlowRow
+
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+
 import android.content.Intent
 import android.net.Uri
 import androidx.appcompat.app.AppCompatDelegate
@@ -332,6 +336,7 @@ private fun formatPublishedDate(rawIso: String): String {
     return ""
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun StormUpdateDialog(
     release: UpdateReleaseInfo,
@@ -450,11 +455,10 @@ fun StormUpdateDialog(
                     }
 
                     // 2. Metadata Chips: Source, Size, Date in horizontally scrollable Row (1:1 STORM DS)
-                    Row(
+                    FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth(),
                     ) {
                         MetadataChip(Icons.Filled.Public, activeRelease.sourceLabel, colors, highlighted = true)
                         if (sizeLabel.isNotBlank()) {

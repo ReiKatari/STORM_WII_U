@@ -955,9 +955,9 @@ private fun InstalledDriversTabContent(
                             )
                             Spacer(Modifier.width(6.dp))
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(drv.displayName, color = colors.text, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                Text(drv.displayName, color = colors.text, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 drv.description?.takeIf { it.isNotBlank() }?.let { desc ->
-                                    Text(desc, color = colors.text2, fontSize = 12.sp)
+                                    Text(desc, color = colors.text2, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 }
                             }
                             IconButton(onClick = { onDeleteDriver(drv) }) {
@@ -1231,6 +1231,7 @@ private fun RecommendedDriversTabContent(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CatalogDriversTabContent(
     profile: GpuDeviceProfile,
@@ -1306,11 +1307,12 @@ private fun CatalogDriversTabContent(
         )
 
         if (availableCategories.size > 1) {
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp),
+            FlowRow(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                items(availableCategories, key = { it.name }) { cat ->
+                availableCategories.forEach { cat ->
                     val label = when (cat) {
                         DriverRepoCategory.ALL -> stringResource(R.string.vk_mgr_cat_all, repoGroups.size)
                         DriverRepoCategory.STORM -> stringResource(R.string.vk_mgr_cat_storm)

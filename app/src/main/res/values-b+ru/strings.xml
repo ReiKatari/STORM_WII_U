@@ -14,7 +14,7 @@
     <string name="auto">Авто</string>
     <string name="default_label">По умолчанию</string>
     <string name="empty_slot">Пусто</string>
-    <string name="off_label">Выкл</string>
+    <string name="off_label">Выключено</string>
     <string name="hint_search_roms">Поиск игр...</string>
     <string name="filter_all">Все</string>
     <string name="filter_favorites">Избранное</string>
@@ -618,7 +618,7 @@
     <string name="ctx_group_launch">Запуск и профиль игры</string>
     <string name="ctx_group_data">Обложка и данные</string>
     <string name="ctx_group_tech">Технические данные</string>
-    <string name="ctx_sub_launch">Запустить игру сейчас</string>
+    <string name="ctx_sub_launch">Запустить игру</string>
     <string name="ctx_sub_pin">Закрепить в разделе Избранное</string>
     <string name="ctx_sub_refresh_cover">Загрузить обложку по региону игры</string>
     <string name="ctx_sub_set_cover">Выбрать изображение из галереи</string>
@@ -679,7 +679,7 @@
     <string name="rom_offline_queue_title">Очередь синхронизации достижений</string>
     <string name="rom_offline_sync_done">Синхронизировано: %1$d</string>
     <string name="rom_offline_sync_none">Нет данных для синхронизации</string>
-    <string name="rom_offline_sync_now">Синхронизировать сейчас</string>
+    <string name="rom_offline_sync_now">Синхронизировать</string>
     <string name="rom_ra_filter_all">Все</string>
     <string name="rom_ra_filter_locked">Неполученные</string>
     <string name="rom_ra_filter_unlocked">Полученные</string>
@@ -1293,7 +1293,7 @@
     <string name="bios_fds_label">Ключи Wii U (keys.txt)</string>
     <string name="bios_fds_optional">Необязательно (автопоиск при наличии)</string>
     <string name="ctrl_show_translate_title">Плавающая кнопка перевода</string>
-    <string name="ctrl_show_translate_sub">Компактная иконка перевода на экране игры (по умолчанию выкл.)</string>
+    <string name="ctrl_show_translate_sub">Компактная иконка перевода на экране игры (по умолчанию выключено)</string>
     <string name="hw_battery">Батарейка SRAM</string>
     <string name="hw_fds">Диск FDS</string>
     <string name="hw_zapper">Пистолет Zapper</string>
@@ -1303,7 +1303,7 @@
     <string name="nes_fds_auto_insert_sub">Автоматически вставлять сторону A первого диска при запуске FDS</string>
     <string name="nes_four_score_title">Four Score (4 игрока)</string>
     <string name="nes_four_score_auto">Авто</string>
-    <string name="nes_four_score_on">4 игрока Вкл.</string>
+    <string name="nes_four_score_on">4 игрока включено</string>
     <string name="nes_zapper_title">Световой пистолет Zapper</string>
     <string name="nes_zapper_auto">Авто</string>
     <string name="nes_zapper_port2">Порт 2 Zapper</string>

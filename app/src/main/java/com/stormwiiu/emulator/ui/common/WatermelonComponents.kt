@@ -271,6 +271,7 @@ fun GamepadHintsFooter(
                                 lineHeight = 9.sp,
                                 fontWeight = FontWeight.Bold,
                                 textAlign = TextAlign.Center,
+                                maxLines = 1,
                             )
                         }
                     }
@@ -279,6 +280,8 @@ fun GamepadHintsFooter(
                         color = colors.text3,
                         fontFamily = WatermelonMono,
                         fontSize = 10.sp,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                         modifier = Modifier.padding(start = 6.dp),
                     )
                 }

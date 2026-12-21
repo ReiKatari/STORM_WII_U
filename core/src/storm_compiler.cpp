@@ -32,14 +32,14 @@ bool FastMemCache::try_read(int slot, uint32_t offset, uint8_t* dst, size_t len,
     if (slot < 0 || slot >= FASTMEM_SLOT_COUNT || !dst || len == 0) return false;
     const Region& r = regions_[slot];
     if (!r.ptr || offset >= r.size) {
-        misses_.fetch_add(1, std::memory_order_relaxed);
+        ++misses_;
         return false;
     }
     const size_t avail = r.size - static_cast<size_t>(offset);
     const size_t n = std::min(len, avail);
     std::memcpy(dst, r.ptr + offset, n);
     if (out_copied) *out_copied = n;
-    hits_.fetch_add(1, std::memory_order_relaxed);
+    ++hits_;
     return true;
 }
 

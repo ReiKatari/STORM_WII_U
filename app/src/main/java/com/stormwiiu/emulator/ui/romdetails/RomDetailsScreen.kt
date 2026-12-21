@@ -1,5 +1,9 @@
 package com.stormwiiu.emulator.ui.romdetails
 
+import androidx.compose.foundation.layout.FlowRow
+
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+
 import android.view.KeyEvent
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -245,6 +249,7 @@ fun RomDetailsScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun RomDetailsTabRow(
     currentTab: RomDetailsTab,
@@ -261,13 +266,12 @@ private fun RomDetailsTabRow(
     )
 
     Column(modifier = modifier.fillMaxWidth().background(colors.bg)) {
-        Row(
+        FlowRow(
             modifier = Modifier
                 .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
                 .padding(horizontal = 14.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             tabs.forEach { (tab, icon, labelRes) ->
                 val selected = tab == currentTab

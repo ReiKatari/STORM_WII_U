@@ -1,5 +1,6 @@
 package com.stormwiiu.emulator.ui.library
 
+import com.stormwiiu.emulator.utils.StormUserStorage
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -644,6 +645,7 @@ class MainActivity : AppCompatActivity() {
         supportActionBar?.hide()
         AppThemeManager.applyImmersiveFullscreen(this)
         StormUpdateSession.retryPendingInstallIfPermitted(this)
+        StormUserStorage.ensureAndMigrateAsync(this, force = true)
         installedMetaByUriState.value = WiiUPrefs.getSgwInstalledMeta()
         if (WiiUPrefs.consumeRomFoldersDirty()) {
             if (!RomRepository.hasAnyScanSource(this)) {
@@ -701,7 +703,7 @@ class MainActivity : AppCompatActivity() {
             val markPrompted = {
                 prefs.edit().putBoolean("storage_all_files_prompted", true).commit()
             }
-            android.app.AlertDialog.Builder(this)
+            android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle(R.string.storage_all_files_dialog_title)
                 .setMessage(R.string.storage_all_files_dialog_message)
                 .setCancelable(true)

@@ -1,5 +1,6 @@
 package com.stormwiiu.emulator.ui.emulator
 
+import com.stormwiiu.emulator.utils.StormUserStorage
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -1906,7 +1907,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                 }
                 val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
                 bmp.setPixels(px, 0, w, 0, 0, w, h)
-                val dir = java.io.File(getExternalFilesDir(Environment.DIRECTORY_PICTURES), "STORM_WII_U").apply { mkdirs() }
+                val dir = StormUserStorage.resolveSubdir(this, "screenshots")
                 val safeTitle = rom.displayTitle.replace(Regex("[^a-zA-Z0-9_-]"), "_").take(32).ifBlank { "shot" }
                 val outFile = java.io.File(dir, "${safeTitle}_${System.currentTimeMillis()}.png")
                 val saved = runCatching {
