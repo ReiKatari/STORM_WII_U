@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="storage_all_files_dialog_title">모든 파일 접근 권한</string>
+    <string name="storage_all_files_dialog_message">게임 폴더, ROM 압축 파일, BIOS 파일 및 저장 데이터를 검색할 수 있도록 저장소 접근을 허용해 주세요.</string>
+    <string name="storage_all_files_dialog_grant">설정 열기</string>
+    <string name="storage_all_files_dialog_later">나중에</string>
+    <string name="empty_configured_folders_title">설정한 폴더에서 게임을 찾을 수 없습니다</string>
+    <string name="empty_configured_folders_desc">추가한 폴더에 지원되는 게임 파일이 있는지 확인하거나 라이브러리를 다시 스캔해 주세요.</string>
+    <string name="rescan_library_action">다시 스캔</string>
+</resources>

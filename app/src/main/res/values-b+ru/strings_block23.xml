@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="storage_all_files_dialog_title">Доступ ко всем файлам</string>
+    <string name="storage_all_files_dialog_message">Разрешите доступ к хранилищу, чтобы эмулятор мог сканировать папки с играми, архивами ROM, файлами BIOS и сохранениями на устройстве и карте SD.</string>
+    <string name="storage_all_files_dialog_grant">Открыть настройки</string>
+    <string name="storage_all_files_dialog_later">Позже</string>
+    <string name="empty_configured_folders_title">В выбранных папках игры не найдены</string>
+    <string name="empty_configured_folders_desc">Проверьте, что в добавленных папках есть поддерживаемые файлы игр, или повторите сканирование.</string>
+    <string name="rescan_library_action">Пересканировать</string>
+</resources>

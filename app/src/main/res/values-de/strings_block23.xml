@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="storage_all_files_dialog_title">Zugriff auf alle Dateien</string>
+    <string name="storage_all_files_dialog_message">Erlauben Sie den Speicherzugriff, damit der Emulator Spieleordner, ROM-Archive, BIOS-Dateien und Spielstände scannen kann.</string>
+    <string name="storage_all_files_dialog_grant">Einstellungen öffnen</string>
+    <string name="storage_all_files_dialog_later">Später</string>
+    <string name="empty_configured_folders_title">Keine Spiele in den Ordnern gefunden</string>
+    <string name="empty_configured_folders_desc">Prüfen Sie, ob die ausgewählten Ordner unterstützte Spieldateien enthalten, oder scannen Sie erneut.</string>
+    <string name="rescan_library_action">Neu scannen</string>
+</resources>

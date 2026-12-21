@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="storage_all_files_dialog_title">所有文件访问权限</string>
+    <string name="storage_all_files_dialog_message">请允许访问存储空间，以便模拟器扫描游戏文件夹、ROM压缩包、BIOS文件和存档。</string>
+    <string name="storage_all_files_dialog_grant">打开设置</string>
+    <string name="storage_all_files_dialog_later">稍后</string>
+    <string name="empty_configured_folders_title">已配置的文件夹中未找到游戏</string>
+    <string name="empty_configured_folders_desc">请确认所选文件夹包含受支持的游戏文件，或重新扫描游戏库。</string>
+    <string name="rescan_library_action">重新扫描</string>
+</resources>

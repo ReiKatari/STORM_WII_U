@@ -64,8 +64,7 @@ object SgwCatalogRepository {
                         }
                         val perPlatformTranslations = transResults.values.flatMap { it.getOrDefault(emptyList()) }
                         val overviewTranslations = overviewRes.getOrDefault(emptyList())
-                        val rawTranslations = (perPlatformTranslations + overviewTranslations)
-                            .distinctBy { it.platform to it.id }
+                        val rawTranslations = mergeTranslationCatalogEntries(perPlatformTranslations + overviewTranslations)
 
                         val transByPlatformId = rawTranslations.associateBy { it.platform to it.id }
                         val transById = rawTranslations.associateBy { it.id }
@@ -213,6 +212,7 @@ object SgwCatalogRepository {
             serialId = main.serialId ?: trans.serialId,
             md5 = trans.md5 ?: main.md5,
             crc = trans.crc ?: main.crc,
+            chdSha1 = trans.chdSha1?.takeIf { it.isNotBlank() } ?: main.chdSha1,
             fileName = trans.fileName?.takeIf { it.isNotBlank() } ?: main.fileName,
         )
     }
@@ -249,6 +249,7 @@ object SgwCatalogRepository {
             fallbackDownloadUrls = fallbacks,
             md5 = trans.md5 ?: main.md5,
             crc = trans.crc ?: main.crc,
+            chdSha1 = trans.chdSha1?.takeIf { it.isNotBlank() } ?: main.chdSha1,
             fileName = trans.fileName?.takeIf { it.isNotBlank() } ?: main.fileName,
         )
     }
@@ -360,6 +361,7 @@ object SgwCatalogRepository {
             fileSizeBytes = if (best.fileSizeBytes > 0L) best.fileSizeBytes else group.maxOf { it.fileSizeBytes },
             md5 = best.md5 ?: group.firstNotNullOfOrNull { it.md5?.takeIf(String::isNotBlank) },
             crc = best.crc ?: group.firstNotNullOfOrNull { it.crc?.takeIf(String::isNotBlank) },
+            chdSha1 = best.chdSha1 ?: group.firstNotNullOfOrNull { it.chdSha1?.takeIf(String::isNotBlank) },
             fileName = best.fileName ?: group.firstNotNullOfOrNull { it.fileName?.takeIf(String::isNotBlank) },
             gameVersion = best.gameVersion ?: group.firstNotNullOfOrNull { it.gameVersion?.takeIf(String::isNotBlank) },
             regions = best.regions.ifEmpty { group.firstOrNull { it.regions.isNotEmpty() }?.regions.orEmpty() },
@@ -369,6 +371,46 @@ object SgwCatalogRepository {
             translationProgress = best.translationProgress ?: group.firstNotNullOfOrNull { it.translationProgress },
             translationNotes = best.translationNotes ?: group.firstNotNullOfOrNull { it.translationNotes?.takeIf(String::isNotBlank) },
         )
+    }
+
+    private fun mergeTranslationCatalogEntries(entries: List<SgwGameEntry>): List<SgwGameEntry> {
+        val grouped = LinkedHashMap<Pair<SgwPlatform, Int>, MutableList<SgwGameEntry>>()
+        for (entry in entries) {
+            grouped.getOrPut(entry.platform to entry.id) { ArrayList(2) }.add(entry)
+        }
+        return grouped.values.map { list ->
+            if (list.size == 1) return@map list[0]
+            val best = list.maxWithOrNull(compareBy<SgwGameEntry> { entryRichnessScore(it) }) ?: list[0]
+            val mergedUrls = list
+                .flatMap { listOf(it.downloadUrl) + it.fallbackDownloadUrls + listOfNotNull(it.fallbackDownloadUrl) }
+                .filter { it.isNotBlank() }
+                .distinct()
+            val primaryDl = mergedUrls.firstOrNull { it.contains("/dl/") && !it.contains("/dl/game/") }
+                ?: best.downloadUrl.takeIf { it.isNotBlank() }
+                ?: mergedUrls.firstOrNull().orEmpty()
+            val fallbacks = mergedUrls.filter { it != primaryDl }
+            best.copy(
+                downloadUrl = primaryDl,
+                fallbackDownloadUrl = fallbacks.firstOrNull(),
+                fallbackDownloadUrls = fallbacks,
+                md5 = best.md5?.takeIf { it.isNotBlank() } ?: list.firstNotNullOfOrNull { it.md5?.takeIf(String::isNotBlank) },
+                crc = best.crc?.takeIf { it.isNotBlank() } ?: list.firstNotNullOfOrNull { it.crc?.takeIf(String::isNotBlank) },
+                chdSha1 = best.chdSha1?.takeIf { it.isNotBlank() } ?: list.firstNotNullOfOrNull { it.chdSha1?.takeIf(String::isNotBlank) },
+                fileSizeBytes = if (best.fileSizeBytes > 0L) best.fileSizeBytes else list.maxOf { it.fileSizeBytes },
+                fileName = best.fileName?.takeIf { it.isNotBlank() } ?: list.firstNotNullOfOrNull { it.fileName?.takeIf(String::isNotBlank) },
+                coverUrl = best.coverUrl?.takeIf { it.isNotBlank() } ?: list.firstNotNullOfOrNull { it.coverUrl?.takeIf(String::isNotBlank) },
+                codeName = best.codeName?.takeIf { it.isNotBlank() } ?: list.firstNotNullOfOrNull { it.codeName?.takeIf(String::isNotBlank) },
+                serialId = best.serialId?.takeIf { it.isNotBlank() } ?: list.firstNotNullOfOrNull { it.serialId?.takeIf(String::isNotBlank) },
+                translationReleaseId = best.translationReleaseId ?: list.firstNotNullOfOrNull { it.translationReleaseId },
+                translationVersion = best.translationVersion?.takeIf { it.isNotBlank() } ?: list.firstNotNullOfOrNull { it.translationVersion?.takeIf(String::isNotBlank) },
+                translatorTeam = best.translatorTeam?.takeIf { it.isNotBlank() } ?: list.firstNotNullOfOrNull { it.translatorTeam?.takeIf(String::isNotBlank) },
+                translationType = best.translationType?.takeIf { it.isNotBlank() } ?: list.firstNotNullOfOrNull { it.translationType?.takeIf(String::isNotBlank) },
+                translationProgress = best.translationProgress ?: list.firstNotNullOfOrNull { it.translationProgress },
+                translationNotes = best.translationNotes?.takeIf { it.isNotBlank() } ?: list.firstNotNullOfOrNull { it.translationNotes?.takeIf(String::isNotBlank) },
+                gameVersion = best.gameVersion?.takeIf { it.isNotBlank() } ?: list.firstNotNullOfOrNull { it.gameVersion?.takeIf(String::isNotBlank) },
+                regions = best.regions.ifEmpty { list.firstOrNull { it.regions.isNotEmpty() }?.regions.orEmpty() },
+            )
+        }
     }
 
     private fun entryRichnessScore(entry: SgwGameEntry): Int {
@@ -381,7 +423,7 @@ object SgwCatalogRepository {
         if (!entry.serialId.isNullOrBlank()) score += 2
         if (!entry.coverUrl.isNullOrBlank()) score += 2
         if (entry.fileSizeBytes > 0L) score += 2
-        if (!entry.md5.isNullOrBlank() || !entry.crc.isNullOrBlank()) score += 2
+        if (!entry.md5.isNullOrBlank() || !entry.crc.isNullOrBlank() || !entry.chdSha1.isNullOrBlank()) score += 3
         if (!entry.fileName.isNullOrBlank()) score += 1
         return score
     }

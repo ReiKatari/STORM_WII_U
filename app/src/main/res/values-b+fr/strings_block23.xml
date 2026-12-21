@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="storage_all_files_dialog_title">Accès à tous les fichiers</string>
+    <string name="storage_all_files_dialog_message">Autorisez l\'accès au stockage afin que l\'émulateur puisse analyser vos dossiers de jeux, archives ROM, fichiers BIOS et sauvegardes.</string>
+    <string name="storage_all_files_dialog_grant">Ouvrir les paramètres</string>
+    <string name="storage_all_files_dialog_later">Plus tard</string>
+    <string name="empty_configured_folders_title">Aucun jeu trouvé dans vos dossiers</string>
+    <string name="empty_configured_folders_desc">Vérifiez que les dossiers ajoutés contiennent des fichiers compatibles ou relancez l\'analyse.</string>
+    <string name="rescan_library_action">Analyser à nouveau</string>
+</resources>

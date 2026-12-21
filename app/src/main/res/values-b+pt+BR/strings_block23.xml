@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="storage_all_files_dialog_title">Acesso a todos os arquivos</string>
+    <string name="storage_all_files_dialog_message">Permita o acesso ao armazenamento para que o emulador possa verificar pastas de jogos, arquivos ROM, BIOS e saves.</string>
+    <string name="storage_all_files_dialog_grant">Abrir configurações</string>
+    <string name="storage_all_files_dialog_later">Mais tarde</string>
+    <string name="empty_configured_folders_title">Nenhum jogo encontrado nas pastas</string>
+    <string name="empty_configured_folders_desc">Verifique se as pastas configuradas possuem arquivos compatíveis ou faça uma nova verificação.</string>
+    <string name="rescan_library_action">Verificar novamente</string>
+</resources>

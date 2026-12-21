@@ -953,7 +953,7 @@ fun StormGamesWorldScreen(
 
             StormBottomBackBar(
                 onBack = onBack,
-                backgroundColor = if (sgwTvBgActive) colors.bg.copy(alpha = 0.72f) else colors.bg,
+                backgroundColor = if (sgwTvBgActive) Color.Transparent else colors.bg,
                 showDivider = true,
                 applyNavigationBarPadding = true,
             )

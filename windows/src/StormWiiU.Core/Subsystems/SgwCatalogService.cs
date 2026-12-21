@@ -59,6 +59,7 @@ public sealed class SgwCatalogGame
     public double AverageRating { get; set; }
     public string Md5 { get; set; } = string.Empty;
     public string Crc { get; set; } = string.Empty;
+    public string ChdSha1 { get; set; } = string.Empty;
     public bool IsInMainCatalog { get; set; }
     public bool IsTranslationRelease { get; set; }
     public bool HasTranslation { get; set; }
@@ -129,6 +130,7 @@ public sealed class SgwInstalledMeta
     public string InternalBuild { get; set; } = string.Empty;
     public string Md5 { get; set; } = string.Empty;
     public string Crc32 { get; set; } = string.Empty;
+    public string ChdSha1 { get; set; } = string.Empty;
     public DateTime InstalledAtUtc { get; set; } = DateTime.UtcNow;
 
     [JsonIgnore]
@@ -264,6 +266,7 @@ public sealed class SgwCatalogService
         string FileName,
         string FileUrl,
         long FileSizeBytes,
+        string ChdSha1,
         string InternalBuild,
         string CreatedAt,
         int Downloads,
@@ -919,6 +922,7 @@ public sealed class SgwCatalogService
             AverageRating = GetDouble(item, "averageRating"),
             Md5 = GetString(item, "md5"),
             Crc = GetString(item, "crc"),
+            ChdSha1 = GetString(item, "chdSha1"),
             IsInMainCatalog = !isTranslationSource,
             IsTranslationRelease = isTranslationSource,
             HasTranslation = hasTrans,
@@ -994,6 +998,7 @@ public sealed class SgwCatalogService
                 FileName: fileName,
                 FileUrl: fileUrl,
                 FileSizeBytes: sizeBytes,
+            ChdSha1: GetString(o, "chdSha1"),
                 InternalBuild: internalBuild,
                 CreatedAt: createdAt,
                 Downloads: GetInt(o, "downloads"),
@@ -1040,6 +1045,7 @@ public sealed class SgwCatalogService
 
         game.DownloadUrl = orderedUrls.Count > 0 ? orderedUrls[0] : game.DownloadUrl;
         game.FallbackDownloadUrls = orderedUrls.Skip(1).ToList();
+        if (!string.IsNullOrWhiteSpace(best.ChdSha1)) game.ChdSha1 = best.ChdSha1;
         if (best.FileSizeBytes > 0)
         {
             game.FileSizeBytes = best.FileSizeBytes;
@@ -1244,6 +1250,33 @@ public sealed class SgwCatalogService
         }
 
         return new ParsedModTranslation(null, null, null);
+    }
+
+    public static string? ReadChdV5Sha1(string filePath)
+    {
+        if (string.IsNullOrWhiteSpace(filePath) || !File.Exists(filePath)) return null;
+        try
+        {
+            using var fs = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read);
+            if (fs.Length < 124) return null;
+            Span<byte> hdr = stackalloc byte[124];
+            int read = fs.Read(hdr);
+            if (read < 104) return null;
+            if (hdr[0] != (byte)'M' || hdr[1] != (byte)'C' || hdr[2] != (byte)'o' || hdr[3] != (byte)'m' ||
+                hdr[4] != (byte)'p' || hdr[5] != (byte)'r' || hdr[6] != (byte)'H' || hdr[7] != (byte)'D')
+                return null;
+            uint hlen = System.Buffers.Binary.BinaryPrimitives.ReadUInt32BigEndian(hdr.Slice(8, 4));
+            uint ver = System.Buffers.Binary.BinaryPrimitives.ReadUInt32BigEndian(hdr.Slice(12, 4));
+            if (hlen < 124 || ver != 5) return null;
+            bool allZero = true;
+            for (int i = 84; i < 104; i++) { if (hdr[i] != 0) { allZero = false; break; } }
+            if (allZero) return null;
+            return Convert.ToHexString(hdr.Slice(84, 20)).ToLowerInvariant();
+        }
+        catch
+        {
+            return null;
+        }
     }
 
     public static string StripVersionPrefix(string? raw)

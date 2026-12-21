@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="storage_all_files_dialog_title">すべてのファイルへのアクセス</string>
+    <string name="storage_all_files_dialog_message">ゲームフォルダ、ROMアーカイブ、BIOSファイル、セーブデータを読み込むため、ストレージへのアクセスを許可してください。</string>
+    <string name="storage_all_files_dialog_grant">設定を開く</string>
+    <string name="storage_all_files_dialog_later">後で</string>
+    <string name="empty_configured_folders_title">指定フォルダにゲームが見つかりません</string>
+    <string name="empty_configured_folders_desc">追加したフォルダに対応ファイルがあるか確認するか、ライブラリを再スキャンしてください。</string>
+    <string name="rescan_library_action">再スキャン</string>
+</resources>

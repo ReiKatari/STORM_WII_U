@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="storage_all_files_dialog_title">All Files Access</string>
+    <string name="storage_all_files_dialog_message">Allow access to storage so the emulator can scan game folders, ROM archives, BIOS files, and save backups on your device and SD card.</string>
+    <string name="storage_all_files_dialog_grant">Open Settings</string>
+    <string name="storage_all_files_dialog_later">Later</string>
+    <string name="empty_configured_folders_title">No games found in configured folders</string>
+    <string name="empty_configured_folders_desc">Check that the selected folders contain supported game files, or rescan your library.</string>
+    <string name="rescan_library_action">Rescan</string>
+</resources>

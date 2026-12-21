@@ -368,7 +368,7 @@ public static class WiiULoc
             ["StormCompilerModeBalanced"] = "Сбалансированный",
             ["StormCompilerModePerformance"] = "Производительность",
             ["StormCompilerModeMaximum"] = "Максимум (Рек.)",
-            ["StormCompilerOffLabel"] = "Выкл (Scalar)",
+            ["StormCompilerOffLabel"] = "Выключено (Scalar)",
             ["BentoCompilerPrefix"] = "Компилятор:",
             ["SetSecPerformanceTiming"] = "Производительность, тайминги и перемотка",
             ["SetSecCoreBios"] = "Регион консоли и диски GamePad (DRC)",
@@ -644,7 +644,7 @@ public static class WiiULoc
             ["SetCpuOverclockHardcore"] = "Разгон процессора (Hardcore 100%):",
             ["SetCpuOverclockLabel"] = "Частота ЦП (Overclock):",
             ["SetFrameSkipLabel"] = "Пропуск кадров:",
-            ["SetFrameSkip0"] = "Выкл (0)",
+            ["SetFrameSkip0"] = "Выключено (0)",
             ["SetFrameSkip1"] = "1 кадр",
             ["SetFrameSkip2"] = "2 кадра",
             ["SetFrameSkip3"] = "3 кадра",
@@ -1043,6 +1043,13 @@ public static class WiiULoc
             ["HudFfSpeedWheelTitle"] = "Ускорение",
             ["HudRewindSpeedWheelTitle"] = "Скорость перемотки",
             ["HudRewindActive"] = "Перемотка активна",
+            ["AudStereoPanoramaTitle"] = "Стереопанорама",
+            ["CommonOffState"] = "Выключено",
+            ["TvCalSectionTitle"] = "Калибровочные ТВ-таблицы",
+            ["TvCalPatternLabel"] = "Калибровочный экран",
+            ["TvCalWhiteSnow"] = "Белый шум (CRT)",
+            ["TvCalUseAsBackground"] = "Использовать как фон приложения",
+            ["TvCalOpenFullscreen"] = "Открыть на весь экран",
         },
         ["en"] = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -1967,6 +1974,13 @@ public static class WiiULoc
             ["HudFfSpeedWheelTitle"] = "Fast Forward",
             ["HudRewindSpeedWheelTitle"] = "Rewind Speed",
             ["HudRewindActive"] = "Rewind active",
+            ["AudStereoPanoramaTitle"] = "Stereo Panorama",
+            ["CommonOffState"] = "Off",
+            ["TvCalSectionTitle"] = "TV Calibration Cards",
+            ["TvCalPatternLabel"] = "Calibration Pattern",
+            ["TvCalWhiteSnow"] = "White Snow (CRT)",
+            ["TvCalUseAsBackground"] = "Use as App Background",
+            ["TvCalOpenFullscreen"] = "Open Fullscreen Preview",
         },
         ["de"] = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -2891,6 +2905,13 @@ public static class WiiULoc
             ["HudFfSpeedWheelTitle"] = "Vorspulen",
             ["HudRewindSpeedWheelTitle"] = "Rückspul-Tempo",
             ["HudRewindActive"] = "Zurückspulen aktiv",
+            ["AudStereoPanoramaTitle"] = "Stereo-Panorama",
+            ["CommonOffState"] = "Aus",
+            ["TvCalSectionTitle"] = "TV-Testbilder",
+            ["TvCalPatternLabel"] = "Kalibrierungsmuster",
+            ["TvCalWhiteSnow"] = "Weißes Rauschen (CRT)",
+            ["TvCalUseAsBackground"] = "Als App-Hintergrund verwenden",
+            ["TvCalOpenFullscreen"] = "Vollbildvorschau öffnen",
         },
         ["fr"] = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -3815,6 +3836,13 @@ public static class WiiULoc
             ["HudFfSpeedWheelTitle"] = "Avance rapide",
             ["HudRewindSpeedWheelTitle"] = "Vitesse rembobinage",
             ["HudRewindActive"] = "Rembobinage actif",
+            ["AudStereoPanoramaTitle"] = "Panorama stéréo",
+            ["CommonOffState"] = "Désactivé",
+            ["TvCalSectionTitle"] = "Mires TV de calibration",
+            ["TvCalPatternLabel"] = "Motif de calibration",
+            ["TvCalWhiteSnow"] = "Neige blanche (CRT)",
+            ["TvCalUseAsBackground"] = "Utiliser comme fond",
+            ["TvCalOpenFullscreen"] = "Aperçu plein écran",
         },
         ["es"] = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -4739,6 +4767,13 @@ public static class WiiULoc
             ["HudFfSpeedWheelTitle"] = "Avance rápido",
             ["HudRewindSpeedWheelTitle"] = "Velocidad rebobinar",
             ["HudRewindActive"] = "Rebobinado activo",
+            ["AudStereoPanoramaTitle"] = "Panorama estéreo",
+            ["CommonOffState"] = "Desactivado",
+            ["TvCalSectionTitle"] = "Cartas de ajuste de TV",
+            ["TvCalPatternLabel"] = "Patrón de calibración",
+            ["TvCalWhiteSnow"] = "Nieve blanca (CRT)",
+            ["TvCalUseAsBackground"] = "Usar como fondo de la app",
+            ["TvCalOpenFullscreen"] = "Vista previa a pantalla completa",
         },
         ["it"] = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -5663,6 +5698,13 @@ public static class WiiULoc
             ["HudFfSpeedWheelTitle"] = "Avanti veloce",
             ["HudRewindSpeedWheelTitle"] = "Velocità riavvolgi",
             ["HudRewindActive"] = "Riavvolgimento attivo",
+            ["AudStereoPanoramaTitle"] = "Panorama stereo",
+            ["CommonOffState"] = "Disattivato",
+            ["TvCalSectionTitle"] = "Schede di calibrazione TV",
+            ["TvCalPatternLabel"] = "Schema di calibrazione",
+            ["TvCalWhiteSnow"] = "Neve bianca (CRT)",
+            ["TvCalUseAsBackground"] = "Usa come sfondo dell app",
+            ["TvCalOpenFullscreen"] = "Anteprima a schermo intero",
         },
         ["pt"] = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -6587,6 +6629,13 @@ public static class WiiULoc
             ["HudFfSpeedWheelTitle"] = "Avanço rápido",
             ["HudRewindSpeedWheelTitle"] = "Velocidade retrocesso",
             ["HudRewindActive"] = "Retrocesso ativo",
+            ["AudStereoPanoramaTitle"] = "Panorama estéreo",
+            ["CommonOffState"] = "Desativado",
+            ["TvCalSectionTitle"] = "Cartões de calibração de TV",
+            ["TvCalPatternLabel"] = "Padrão de calibração",
+            ["TvCalWhiteSnow"] = "Neve branca (CRT)",
+            ["TvCalUseAsBackground"] = "Usar como fundo do app",
+            ["TvCalOpenFullscreen"] = "Abrir prévia em tela cheia",
         },
         ["ja"] = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -7511,6 +7560,13 @@ public static class WiiULoc
             ["HudFfSpeedWheelTitle"] = "早送り",
             ["HudRewindSpeedWheelTitle"] = "巻き戻し速度",
             ["HudRewindActive"] = "巻き戻しオン",
+            ["AudStereoPanoramaTitle"] = "ステレオパノラマ",
+            ["CommonOffState"] = "オフ",
+            ["TvCalSectionTitle"] = "TVテストパターン",
+            ["TvCalPatternLabel"] = "調整パターン",
+            ["TvCalWhiteSnow"] = "ホワイトノイズ (CRT)",
+            ["TvCalUseAsBackground"] = "アプリの背景に使用",
+            ["TvCalOpenFullscreen"] = "全画面プレビューを開く",
         },
         ["zh"] = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -8435,6 +8491,13 @@ public static class WiiULoc
             ["HudFfSpeedWheelTitle"] = "快进速度",
             ["HudRewindSpeedWheelTitle"] = "倒带速度",
             ["HudRewindActive"] = "倒带已开启",
+            ["AudStereoPanoramaTitle"] = "立体声声场",
+            ["CommonOffState"] = "关闭",
+            ["TvCalSectionTitle"] = "电视校准测试卡",
+            ["TvCalPatternLabel"] = "校准图案",
+            ["TvCalWhiteSnow"] = "雪花噪点 (CRT)",
+            ["TvCalUseAsBackground"] = "用作应用背景",
+            ["TvCalOpenFullscreen"] = "打开全屏预览",
         },
         ["ko"] = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -9359,6 +9422,13 @@ public static class WiiULoc
             ["HudFfSpeedWheelTitle"] = "빨리 감기",
             ["HudRewindSpeedWheelTitle"] = "되감기 속도",
             ["HudRewindActive"] = "되감기 켜짐",
+            ["AudStereoPanoramaTitle"] = "스테레오 파노라마",
+            ["CommonOffState"] = "끄기",
+            ["TvCalSectionTitle"] = "TV 보정 테스트 카드",
+            ["TvCalPatternLabel"] = "보정 패턴",
+            ["TvCalWhiteSnow"] = "화이트 노이즈 (CRT)",
+            ["TvCalUseAsBackground"] = "앱 배경으로 사용",
+            ["TvCalOpenFullscreen"] = "전체 화면 미리보기",
         },
         ["hi"] = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -10283,6 +10353,13 @@ public static class WiiULoc
             ["HudFfSpeedWheelTitle"] = "फ़ास्ट फ़ॉरवर्ड",
             ["HudRewindSpeedWheelTitle"] = "रिवाइंड गति",
             ["HudRewindActive"] = "रिवाइंड सक्रिय",
+            ["AudStereoPanoramaTitle"] = "स्टीरियो पैनोरमा",
+            ["CommonOffState"] = "बंद",
+            ["TvCalSectionTitle"] = "टीवी कैलिब्रेशन कार्ड",
+            ["TvCalPatternLabel"] = "कैलिब्रेशन पैटर्न",
+            ["TvCalWhiteSnow"] = "सफेद शोर (CRT)",
+            ["TvCalUseAsBackground"] = "ऐप पृष्ठभूमि के रूप में उपयोग करें",
+            ["TvCalOpenFullscreen"] = "पूर्णस्क्रीन पूर्वावलोकन खोलें",
         },
         ["id"] = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -11207,6 +11284,13 @@ public static class WiiULoc
             ["HudFfSpeedWheelTitle"] = "Percepat",
             ["HudRewindSpeedWheelTitle"] = "Kecepatan putar balik",
             ["HudRewindActive"] = "Putar balik aktif",
+            ["AudStereoPanoramaTitle"] = "Panorama Stereo",
+            ["CommonOffState"] = "Mati",
+            ["TvCalSectionTitle"] = "Kartu Kalibrasi TV",
+            ["TvCalPatternLabel"] = "Pola Kalibrasi",
+            ["TvCalWhiteSnow"] = "Derau Putih (CRT)",
+            ["TvCalUseAsBackground"] = "Gunakan sebagai Latar Belakang",
+            ["TvCalOpenFullscreen"] = "Buka Pratinjau Layar Penuh",
         },
     };
 }

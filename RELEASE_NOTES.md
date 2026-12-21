@@ -1,3 +1,47 @@
+# STORM WII U 1.3.8
+
+## Русский (RU)
+- **Безопасный диалог доступа к хранилищу на Android 13+ (E301):** запуск разрешения всех файлов переведён из синхронного старта в отложенный диалог на 12 языках с надёжным сохранением флага `.commit()` и флагом `FLAG_ACTIVITY_NO_HISTORY`, системный полноэкранный режим отложен после первого кадра.
+- **Аутентичные калибровочные ТВ-таблицы и живой фон (E302, E307):** обновлены таблицы UEIT-0167, TIT-0249 bis, Philips PM5544, EBU, Telefunken FuBK и RCA Indian Head без выдуманных надписей, добавлена прозрачность поверхностей (0.52 тёмная / 0.38 светлая) и полная поддержка живого фона и полноэкранного просмотра на Windows.
+- **Защита экрана пустой библиотеки и точный подбор версий SGW (E304, E305):** во время сканирования и при настроенных папках больше не показывается экран первичной настройки, объединённый каталог SGW сохраняет `md5`, `crc`, `fileSizeBytes` и `chdSha1` с приоритетом `/dl/<releaseId>`, очисткой устаревших `.part` и проверкой размера файла.
+- **Двухступенчатая стереопанорама DSP (E308):** обновлено ядро `StormAudioStereoPanorama.hpp` (якорь баса 140 Гц, псевдостерео-декоррелятор >220 Гц и мягкий лимитер 0.85) и добавлен идентичный алгоритм и ползунок `0..12` (`Выключено` - 0) на Windows.
+
+## English (EN)
+- **Safe Android 13+ Storage Access Dialog (E301):** moved all-files permission prompt out of synchronous startup into a post-frame dismissible 12-locale dialog with `.commit()` persistence and `FLAG_ACTIVITY_NO_HISTORY`, and deferred immersive fullscreen until after the first frame.
+- **Authentic TV Calibration Test Cards & Live Background (E302, E307):** updated UEIT-0167, TIT-0249 bis, Philips PM5544, EBU, Telefunken FuBK, and RCA Indian Head with zero invented branding, removed double shrouds (0.52 dark / 0.38 light), and added live TV background + fullscreen viewer on Windows.
+- **Empty Library Scan Guard & Accurate SGW Version Matching (E304, E305):** guarded onboarding strictly behind `!isScanning && !hasConfiguredFolders`, preserved `md5`, `crc`, `fileSizeBytes`, and `chdSha1` across merged SGW feeds with `/dl/<releaseId>` download priority, stale `.part` invalidation, and size verification.
+- **Dual-Stage Stereo Panorama DSP (E308):** upgraded `StormAudioStereoPanorama.hpp` (140 Hz mono-bass anchor, >220 Hz mono-compatible pseudo-stereo decorrelator, and 0.85 soft-knee limiter) and added matching Windows DSP plus a `0..12` slider.
+
+## Español (ES)
+- **STORM WII U 1.3.8:** Dialogo seguro de almacenamiento en Android 13+ (E301), tablas de calibracion de TV autenticas y fondo en vivo en Android y Windows (E302, E307), proteccion de escaneo de biblioteca y hashes SGW con prioridad `/dl/<releaseId>` (E304, E305), y panorama estereo DSP de doble etapa (E308).
+
+## Français (FR)
+- **STORM WII U 1.3.8:** Dialogue de stockage securise Android 13+ (E301), mires TV authentiques et arriere-plan actif sur Android et Windows (E302, E307), garde d'analyse de bibliotheque vide et fusion SGW avec priorite `/dl/<releaseId>` (E304, E305), et panorama stereo DSP double etage (E308).
+
+## Deutsch (DE)
+- **STORM WII U 1.3.8:** Sicherer Android-13+-Speicherdialog (E301), authentische TV-Testbilder und Live-Hintergrund auf Android und Windows (E302, E307), Bibliotheks-Scan-Schutz und SGW-Hash-Abgleich mit `/dl/<releaseId>`-Prioritaet (E304, E305) sowie zweistufiges Stereo-Panorama-DSP (E308).
+
+## Italiano (IT)
+- **STORM WII U 1.3.8:** Finestra di archiviazione sicura Android 13+ (E301), monoscopi TV autentici e sfondo animato su Android e Windows (E302, E307), protezione scansione libreria e fusione SGW con priorita `/dl/<releaseId>` (E304, E305) e panorama stereo DSP a doppio stadio (E308).
+
+## Português (PT-BR)
+- **STORM WII U 1.3.8:** Dialogo seguro de armazenamento no Android 13+ (E301), cartoes de calibracao de TV autenticos e fundo ao vivo no Android e Windows (E302, E307), protecao durante a verificacao da biblioteca e fusao SGW com prioridade `/dl/<releaseId>` (E304, E305), e panorama estereo DSP de estagio duplo (E308).
+
+## Bahasa Indonesia (ID)
+- **STORM WII U 1.3.8:** Dialog penyimpanan aman Android 13+ (E301), kartu kalibrasi TV autentik dan latar aktif di Android serta Windows (E302, E307), penjagaan pemindaian pustaka kosong dan penggabungan hash SGW prioritas `/dl/<releaseId>` (E304, E305), serta panorama stereo DSP dua tahap (E308).
+
+## 日本語 (JA)
+- **STORM WII U 1.3.8:** Android 13+の安全なストレージ許可ダイアログ(E301)、純正TVテストカードとAndroid/Windowsライブ背景(E302, E307)、スキャン中の空ライブラリ保護および`/dl/<releaseId>`優先のSGWハッシュ統合(E304, E305)、2段ステレオパノラマDSP(E308)に対応しました。
+
+## 한국어 (KO)
+- **STORM WII U 1.3.8:** Android 13+ 안전 저장소 권한 대화상자(E301), 정통 TV 교정 테스트 카드 및 Android/Windows 라이브 배경(E302, E307), 스캔 중 빈 라이브러리 보호 및 `/dl/<releaseId>` 우선 SGW 해시 병합(E304, E305), 듀얼 스테이지 스테레오 파노라마 DSP(E308)를 적용했습니다.
+
+## 简体中文 (ZH-Hans)
+- **STORM WII U 1.3.8:** 修复 Android 13+ 存储权限安全弹窗(E301)，更新真实电视校准测试卡并支持 Android/Windows 实时背景(E302, E307)，增加扫描期间空库保护并完善 `/dl/<releaseId>` 优先的 SGW 哈希合并与校验(E304, E305)，升级双级立体声全景声场 DSP(E308)。
+
+## हिन्दी (HI)
+- **STORM WII U 1.3.8:** Android 13+ सुरक्षित स्टोरेज अनुमति डायलॉग (E301), प्रामाणिक TV कैलिब्रेशन टेस्ट कार्ड व Android/Windows लाइव बैकग्राउंड (E302, E307), स्कैन के दौरान खाली लाइब्रेरी सुरक्षा तथा `/dl/<releaseId>` प्राथमिकता के साथ SGW हैश मर्ज (E304, E305), और डुअल-स्टेज स्टीरियो पैनोरमा DSP (E308) जोड़ा गया।
+
 # STORM WII U 1.3.5
 
 ## Русский (RU)

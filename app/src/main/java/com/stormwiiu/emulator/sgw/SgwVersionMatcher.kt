@@ -66,6 +66,37 @@ object SgwVersionMatcher {
         Regex("""(?i)(?:^|[\s._\-\[\(\{+,/])exclusive(?:$|[\s._\-\]\)\}+,/])""") to "Exclusive",
     )
 
+    fun readChdV5Sha1(file: java.io.File): String? {
+        if (!file.isFile || file.length() < 124L) return null
+        return runCatching {
+            java.io.RandomAccessFile(file, "r").use { raf ->
+                val hdr = ByteArray(124)
+                val read = raf.read(hdr)
+                if (read < 104) return@use null
+                val magic = String(hdr, 0, 8, Charsets.US_ASCII)
+                if (magic != "MComprHD") return@use null
+                val headerLen = ((hdr[8].toInt() and 0xFF) shl 24) or
+                    ((hdr[9].toInt() and 0xFF) shl 16) or
+                    ((hdr[10].toInt() and 0xFF) shl 8) or
+                    (hdr[11].toInt() and 0xFF)
+                val version = ((hdr[12].toInt() and 0xFF) shl 24) or
+                    ((hdr[13].toInt() and 0xFF) shl 16) or
+                    ((hdr[14].toInt() and 0xFF) shl 8) or
+                    (hdr[15].toInt() and 0xFF)
+                if (headerLen < 124 || version != 5) return@use null
+                val sb = StringBuilder(40)
+                var allZero = true
+                for (i in 84 until 104) {
+                    val b = hdr[i].toInt() and 0xFF
+                    if (b != 0) allZero = false
+                    sb.append(Character.forDigit((b ushr 4) and 0xF, 16))
+                    sb.append(Character.forDigit(b and 0xF, 16))
+                }
+                if (allZero) null else sb.toString()
+            }
+        }.getOrNull()
+    }
+
     fun stripVersionPrefix(raw: String?): String {
         if (raw.isNullOrBlank()) return ""
         val noDash = EM_EN_DASH_REGEX.replace(raw, "-")

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="storage_all_files_dialog_title">सभी फ़ाइलों तक पहुंच</string>
+    <string name="storage_all_files_dialog_message">गेम फ़ोल्डर, ROM आर्काइव, BIOS फ़ाइलें और सेव स्कैन करने के लिए कृपया स्टोरेज एक्सेस की अनुमति दें।</string>
+    <string name="storage_all_files_dialog_grant">सेटिंग्स खोलें</string>
+    <string name="storage_all_files_dialog_later">बाद में</string>
+    <string name="empty_configured_folders_title">चयनित फ़ोल्डरों में कोई गेम नहीं मिला</string>
+    <string name="empty_configured_folders_desc">जांचें कि जोड़े गए फ़ोल्डरों में समर्थित गेम फ़ाइलें मौजूद हैं या लाइब्रेरी को फिर से स्कैन करें।</string>
+    <string name="rescan_library_action">फिर से स्कैन करें</string>
+</resources>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="storage_all_files_dialog_title">Akses semua file</string>
+    <string name="storage_all_files_dialog_message">Izinkan akses penyimpanan agar emulator dapat memindai folder game, arsip ROM, file BIOS, dan data simpanan.</string>
+    <string name="storage_all_files_dialog_grant">Buka pengaturan</string>
+    <string name="storage_all_files_dialog_later">Nanti</string>
+    <string name="empty_configured_folders_title">Tidak ada game di folder yang dipilih</string>
+    <string name="empty_configured_folders_desc">Pastikan folder yang ditambahkan berisi file game yang didukung atau pindai ulang pustaka.</string>
+    <string name="rescan_library_action">Pindai ulang</string>
+</resources>

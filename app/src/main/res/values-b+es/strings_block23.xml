@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="storage_all_files_dialog_title">Acceso a todos los archivos</string>
+    <string name="storage_all_files_dialog_message">Permite el acceso al almacenamiento para que el emulador pueda escanear carpetas de juegos, archivos ROM, BIOS y partidas guardadas.</string>
+    <string name="storage_all_files_dialog_grant">Abrir ajustes</string>
+    <string name="storage_all_files_dialog_later">Más tarde</string>
+    <string name="empty_configured_folders_title">No se encontraron juegos en tus carpetas</string>
+    <string name="empty_configured_folders_desc">Comprueba que las carpetas configuradas contengan archivos compatibles o vuelve a escanear.</string>
+    <string name="rescan_library_action">Volver a escanear</string>
+</resources>
