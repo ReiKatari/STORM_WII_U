@@ -594,12 +594,6 @@ public class SettingsView : Grid
         }
         p.Children.Add(rwCheck);
         p.Children.Add(CreateSlider(WiiULoc.T("SetRewindBufLabel"), 8, 64, s.RewindBufferMb, WiiULoc.T("UnitMb"), v => s.RewindBufferMb = (int)v));
-        float[] rwSpeeds = [0.5f, 0.75f, 1.0f, 1.5f, 2.0f, 3.0f, 4.0f];
-        string[] rwLabels = ["0.5x", "0.75x", "1x", "1.5x", "2x", "3x", "4x"];
-        int curRwIdx = Array.FindIndex(rwSpeeds, x => Math.Abs(x - s.RewindSpeed) < 0.12f);
-        p.Children.Add(CreateCombo(WiiULoc.T("SetRewindSpeedLabel"), rwLabels, curRwIdx >= 0 ? curRwIdx : 2, i => s.RewindSpeed = rwSpeeds[i]));
-        p.Children.Add(CreateSlider(WiiULoc.T("SetFastForwardLabel"), 1, 8, s.FastForwardMultiplier, "x", v => s.FastForwardMultiplier = (float)v));
-        p.Children.Add(CreateCombo(WiiULoc.T("SetFfModeLabel"), [WiiULoc.T("FfModeToggle"), WiiULoc.T("FfModeHold")], string.Equals(s.FastForwardMode, "hold", StringComparison.OrdinalIgnoreCase) ? 1 : 0, i => s.FastForwardMode = i == 1 ? "hold" : "toggle"));
         p.Children.Add(CreateCheck(WiiULoc.T("SetShowTouchTitle"), s.ShowTouchControls, v => { s.ShowTouchControls = v; StormWiiUUiState.Instance.NotifySkinOrOverlayChanged(); }));
         p.Children.Add(CreateCheck(WiiULoc.T("SetHideTouchGamepadTitle"), s.HideTouchOnGamepad, v => { s.HideTouchOnGamepad = v; StormWiiUUiState.Instance.NotifySkinOrOverlayChanged(); }));
         p.Children.Add(CreateCheck(WiiULoc.T("KeyLockScreenView"), s.ScreenViewLocked, v => { s.ScreenViewLocked = v; StormWiiUUiState.Instance.NotifySkinOrOverlayChanged(); }));
@@ -1664,6 +1658,12 @@ public class SettingsView : Grid
     private void BuildInputTab(StackPanel p)
     {
         var s = StormWiiUUiState.Instance.Settings;
+        float[] rwSpeeds = [0.5f, 0.75f, 1.0f, 1.5f, 2.0f, 3.0f, 4.0f];
+        string[] rwLabels = ["0.5x", "0.75x", "1x", "1.5x", "2x", "3x", "4x"];
+        int curRwIdx = Array.FindIndex(rwSpeeds, x => Math.Abs(x - s.RewindSpeed) < 0.12f);
+        p.Children.Add(CreateCombo(WiiULoc.T("SetRewindSpeedLabel"), rwLabels, curRwIdx >= 0 ? curRwIdx : 2, i => s.RewindSpeed = rwSpeeds[i]));
+        p.Children.Add(CreateSlider(WiiULoc.T("SetFastForwardLabel"), 1, 8, s.FastForwardMultiplier, "x", v => s.FastForwardMultiplier = (float)v));
+        p.Children.Add(CreateCombo(WiiULoc.T("SetFfModeLabel"), [WiiULoc.T("FfModeToggle"), WiiULoc.T("FfModeHold")], string.Equals(s.FastForwardMode, "hold", StringComparison.OrdinalIgnoreCase) ? 1 : 0, i => s.FastForwardMode = i == 1 ? "hold" : "toggle"));
         p.Children.Add(CreateSectionTitle(WiiULoc.T("SetSecKeyboard")));
 
         var grid = new UniformGrid { Columns = _isWideInputCols ? 2 : 1 };

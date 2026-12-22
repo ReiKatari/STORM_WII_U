@@ -1,3 +1,4 @@
+#include "StormAudioStereoPanorama.hpp"
 #include "storm_wii_u_core.h"
 #include "storm_drc_bridge.hpp"
 #include "storm_netplay_transport.hpp"
@@ -413,6 +414,42 @@ static bool test_large_rom_file_inspection_regression() {
 
 } // namespace
 
+static bool test_stereo_panorama_e319_dsp() {
+    const int levels[] = {0, 1, 3, 6, 12};
+    double seps[5] = {};
+    constexpr size_t kFrames = 512;
+    std::vector<int16_t> base(kFrames * 2, 0);
+    for (size_t i = 0; i < kFrames; ++i) {
+        const double s = 12000.0 * std::sin(2.0 * 3.14159265358979323846 * 880.0 * static_cast<double>(i) / 48000.0);
+        const int16_t v = static_cast<int16_t>(s);
+        base[i * 2] = v;
+        base[i * 2 + 1] = v;
+    }
+    for (int li = 0; li < 5; ++li) {
+        std::vector<int16_t> buf = base;
+        storm::audio::StormStereoPanoramaState st;
+        storm::audio::storm_apply_stereo_panorama_s16(buf.data(), kFrames, levels[li], st, 48000.0f, true);
+        if (levels[li] == 0 && buf != base) {
+            std::fprintf(stderr, "FAIL: E319 stereo panorama L0 not bit-exact\n");
+            return false;
+        }
+        double acc = 0.0;
+        for (size_t i = 0; i < kFrames; ++i) {
+            const double d = static_cast<double>(buf[i * 2]) - static_cast<double>(buf[i * 2 + 1]);
+            acc += std::fabs(d);
+        }
+        seps[li] = acc / static_cast<double>(kFrames);
+    }
+    if (!(seps[0] == 0.0 && seps[1] > 0.0 && seps[1] < seps[2] && seps[2] < seps[3] && seps[3] < seps[4])) {
+        std::fprintf(stderr, "FAIL: E319 separation not monotonic: %.1f %.1f %.1f %.1f %.1f\n",
+                     seps[0], seps[1], seps[2], seps[3], seps[4]);
+        return false;
+    }
+    std::printf("[PASS] E319 Stereo Panorama dual-tap Haas (sep: L1=%.0f < L3=%.0f < L6=%.0f < L12=%.0f)\n",
+                seps[1], seps[2], seps[3], seps[4]);
+    return true;
+}
+
 int main() {
     bool ok = true;
     ok &= test_cemu_core_and_formats();
@@ -423,5 +460,6 @@ int main() {
         std::printf("ALL STORM WII U SMOKE TESTS PASSED\n");
     }
     storm_wii_u_global_shutdown();
+    ok &= test_stereo_panorama_e319_dsp();
     return ok ? 0 : 1;
 }

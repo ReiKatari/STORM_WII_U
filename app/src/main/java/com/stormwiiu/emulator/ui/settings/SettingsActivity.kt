@@ -1554,13 +1554,6 @@ StormDsSwitchPreferenceCard(
     checked = cfg.rewindEnabled,
     onCheckedChange = { c -> WiiUPrefs.updateCoreConfig { it.copy(rewindEnabled = c) } },
 )
-if (cfg.rewindEnabled) {
-    StormDsPreferenceCard(
-        title = stringResource(R.string.sys_rewind_speed_title),
-        summary = formatRewindSpeedLabel(cfg.rewindSpeed),
-        onClick = { onOpenChoice(SettingsChoiceKind.REWIND_SPEED )},
-    )
-}
 val regionRes = when (cfg.regionMode) {
     NativeCore.REGION_USA -> R.string.region_usa
     NativeCore.REGION_EUR -> R.string.region_europe
@@ -2087,6 +2080,13 @@ StormDsSwitchPreferenceCard(
         }
     },
 )
+if (cfg.rewindEnabled) {
+    StormDsPreferenceCard(
+        title = stringResource(R.string.sys_rewind_speed_title),
+        summary = formatRewindSpeedLabel(cfg.rewindSpeed),
+        onClick = { onOpenChoice(SettingsChoiceKind.REWIND_SPEED )},
+    )
+}
 
 StormDsPreferenceCategory(stringResource(R.string.ctrl_gamepad))
 StormDsPreferenceCard(

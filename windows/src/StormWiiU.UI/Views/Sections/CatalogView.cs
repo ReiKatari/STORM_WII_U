@@ -446,7 +446,7 @@ public sealed class CatalogView : Grid
         {
             var items = new List<StormDropdownOptionItem>
             {
-                new() { Key = nameof(CatalogFilterKind.All), Label = $"{WiiULoc.T("CatalogFilterAll")} ({allGames.Count})", IconFile = "ic_plat_all.png" },
+                new() { Key = nameof(CatalogFilterKind.All), Label = $"{WiiULoc.T("FilterAllPlatforms")} ({allGames.Count})", IconFile = "ic_plat_all.png" },
                 new() { Key = nameof(CatalogFilterKind.WiiU), Label = $"Nintendo Wii U ({wiiuCount})", IconFile = "ic_plat_wiiu.png" },
                 new() { Key = nameof(CatalogFilterKind.WiiUeShop), Label = $"Nintendo Wii U (Shop) ({eshopCount})", IconFile = "ic_plat_wiiu_shop.png" },
                 new() { Key = nameof(CatalogFilterKind.WiiUHomebrew), Label = $"Nintendo Wii U (Homebrew) ({hbCount})", IconFile = "ic_plat_wiiu_homebrew.png" },

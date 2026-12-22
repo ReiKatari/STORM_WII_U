@@ -356,7 +356,7 @@ public class RomDetailsModal : AuroraGlassCard
         stack.Children.Add(listPanel);
 
         var nameBox = new TextBox { PlaceholderText = WiiULoc.T("CheatNamePlaceholder"), Height = 32, IsEnabled = !cheatsBlocked };
-        var codeBox = new TextBox { PlaceholderText = WiiULoc.T("CheatCodePlaceholder"), Height = 54, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, IsEnabled = !cheatsBlocked };
+        var codeBox = new TextBox { PlaceholderText = WiiULoc.T("CheatCodePlaceholder"), Height = 68, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, FontFamily = new Avalonia.Media.FontFamily("Consolas, monospace"), IsEnabled = !cheatsBlocked };
         var statusMsg = new TextBlock { FontSize = 11, Foreground = StormThemeBrushes.AccentSecondary, TextWrapping = TextWrapping.Wrap };
         var addBtn = new AuroraVolumetricButton { Height = 32, Width = 180, HorizontalAlignment = HorizontalAlignment.Left, IsEnabled = !cheatsBlocked };
         addBtn.Content = new TextBlock { Text = WiiULoc.T("BtnAddCheatCode"), FontSize = 11.5, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.PrimaryText, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
@@ -376,9 +376,22 @@ public class RomDetailsModal : AuroraGlassCard
             statusMsg.Text = string.Empty;
             RebuildList();
         };
+        var addToCodeBtn = new AuroraVolumetricButton { Height = 32, MinWidth = 150, Padding = new Thickness(12, 0), Margin = new Thickness(0, 0, 8, 0), HorizontalAlignment = HorizontalAlignment.Left, IsEnabled = !cheatsBlocked };
+        addToCodeBtn.Content = new TextBlock { Text = WiiULoc.T("BtnAddToCheatCode"), FontSize = 11.5, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.PrimaryText, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        addToCodeBtn.Click += (_, _) =>
+        {
+            string cur = codeBox.Text ?? string.Empty;
+            string next = (cur.Length == 0 || cur.EndsWith("\n")) ? cur : cur + Environment.NewLine;
+            codeBox.Text = next;
+            codeBox.CaretIndex = next.Length;
+            codeBox.Focus();
+        };
+        var btnRowCheats = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 0 };
+        btnRowCheats.Children.Add(addToCodeBtn);
+        btnRowCheats.Children.Add(addBtn);
         stack.Children.Add(nameBox);
         stack.Children.Add(codeBox);
-        stack.Children.Add(addBtn);
+        stack.Children.Add(btnRowCheats);
         stack.Children.Add(statusMsg);
     }
 

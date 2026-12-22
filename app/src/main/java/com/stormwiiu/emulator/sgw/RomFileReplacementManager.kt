@@ -380,7 +380,21 @@ object RomFileReplacementManager {
             ?: entry.fileName?.trim()?.takeIf { it.isNotBlank() }
             ?: "${entry.title}.$defaultExt"
         val cleanTargetName = normalizeRomFilename(rawCandidate, defaultExt)
-        return partFile to cleanTargetName
+        val cleanExt = cleanTargetName.substringAfterLast('.', defaultExt).lowercase(Locale.ROOT)
+        val stagedFile = File(partFile.parentFile, "staged_${entry.id}_${entry.translationReleaseId ?: 0}.$cleanExt")
+        if (stagedFile.exists()) stagedFile.delete()
+        val finalStage = if (partFile.renameTo(stagedFile)) {
+            stagedFile
+        } else {
+            partFile.inputStream().use { input ->
+                FileOutputStream(stagedFile, false).use { out ->
+                    input.copyTo(out, bufferSize = 65536)
+                    out.flush()
+                }
+            }
+            stagedFile
+        }
+        return finalStage to cleanTargetName
     }
 
     private fun extractRarPayloadIfSupported(partFile: File, entry: SgwGameEntry): Pair<File, String>? {
@@ -617,7 +631,7 @@ object RomFileReplacementManager {
             val doc = resolveDirectoryDocumentAccurately(context, dirUri)
             if (doc != null && doc.exists() && doc.canWrite()) return doc
         }
-        val fallbackDir = RomRepository.getDefaultFallbackRomsDir(context)
+        val fallbackDir = RomRepository.getDefaultFallbackRomsDir(context).apply { mkdirs() }
         if (fallbackDir.isDirectory && fallbackDir.canWrite()) {
             return DocumentFile.fromFile(fallbackDir)
         }

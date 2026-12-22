@@ -535,21 +535,17 @@ fun StormGamesWorldScreen(
             }
 
             // Platform & Section Dropdown with Bespoke Left Icons
-            val allLabel = "${stringResource(R.string.sgw_tab_all)} (${snapshot.allMainGames.size})"
+            val allPlatLabel = stringResource(R.string.filter_all_platforms)
             val wiiuLabel = "${stringResource(R.string.sgw_tab_wiiu)} (${snapshot.wiiUGames.size})"
             val shopLabel = "${stringResource(R.string.sgw_tab_wiiu_eshop)} (${snapshot.wiiUeShopGames.size})"
             val hbLabel = "${stringResource(R.string.sgw_tab_wiiu_homebrew)} (${snapshot.wiiUHomebrewGames.size})"
-            val transLabel = "${stringResource(R.string.sgw_tab_translations)} (${snapshot.translations.size})"
-            val updLabel = stringResource(R.string.sgw_tab_updates, snapshot.updates.size)
 
-            val tabItems = remember(allLabel, wiiuLabel, shopLabel, hbLabel, transLabel, updLabel) {
+            val tabItems = remember(allPlatLabel, wiiuLabel, shopLabel, hbLabel, snapshot.allMainGames.size) {
                 listOf(
-                    StormDropdownItem(SgwStoreTab.ALL, allLabel, R.drawable.ic_plat_all),
+                    StormDropdownItem(SgwStoreTab.ALL, allPlatLabel, R.drawable.ic_plat_all, badge = "${snapshot.allMainGames.size}"),
                     StormDropdownItem(SgwStoreTab.WII_U, wiiuLabel, R.drawable.ic_plat_wiiu),
                     StormDropdownItem(SgwStoreTab.WII_U_ESHOP, shopLabel, R.drawable.ic_plat_wiiu_shop),
                     StormDropdownItem(SgwStoreTab.WII_U_HOMEBREW, hbLabel, R.drawable.ic_plat_wiiu_homebrew),
-                    StormDropdownItem(SgwStoreTab.TRANSLATIONS, transLabel, R.drawable.ic_cat_translations),
-                    StormDropdownItem(SgwStoreTab.UPDATES, updLabel, R.drawable.ic_cat_all_games),
                 )
             }
             StormIconDropdown(

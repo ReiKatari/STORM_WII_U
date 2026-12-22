@@ -1,5 +1,91 @@
 # STORM WII U 1.3.8
 
+## 1.3.10
+
+### Русский (ru)
+- **Единый фильтр платформ в SGW (E323):** в первом выпадающем списке платформ указано «Все платформы» со счётчиком справа без сокращения до «Все».
+- **Унифицированное меню паузы (E330):** убран лишний баннер фильтра видео из меню паузы, увеличена высота сетки кнопок с нижним отступом, чтобы нижняя строка не обрезалась.
+- **Многострочные чит-коды (E331):** поле ввода чита переведено в многострочный режим с моноширинным шрифтом и кнопкой «Добавить к коду» рядом с «Добавить» (Android и Windows); многострочные коды построчно применяются в ядре.
+- **Ограниченное окно обновлений без коллапса (E318):** проверена и гарантирована ограниченная высота `StormUpdateDialogCardShell` без внешнего `verticalScroll` поверх внутренних блоков `weight(1f)`.
+- **Агрессивная стереопанорама Dual-Tap Haas без клиппинга (E319):** обновлены C++ `StormAudioStereoPanorama.hpp` и Windows C# `StormStereoPanoramaDsp.cs` (кривая `pow(t, 0.68)`, ширина `1.52x..3.80x`, `pseudo_gain 0.177..0.960`, моно-бас `125 Гц`, двухточечный Haas `86/211` семплов, двухкаскадный all-pass, лимитер `0.85`, кэш коэффициентов и тесты монотонности `L0 < L1 < L3 < L6 < L12`).
+- **Диалог доступа к хранилищу при первом запуске (E320):** добавлен локализованный `StoragePermissionPromptDialog` с ветками для Android 11+ (`API >= 30`) и Android 8-10 (`API < 30`), отложенным показом после первого кадра и автосканированием при выдаче разрешения.
+- **Чистый ввод и единое расположение настроек скорости (E321, E322):** подтверждено отсутствие перехвата `START + SELECT`, а настройка скорости перемотки перенесена из раздела системы в раздел управления.
+- **Унификация Block 26 (E323-E329):** диалог доступа к хранилищу переведён на `StormModalDialog` (`StoragePermissionPromptDialog.kt`), унифицировано окно обновлений с `UnifiedBackButton`, улучшена потоковая обработка и сохранение ROM из SGW (`.part`, `mkdirs()`, `onNewIntent` для `ACTION_VIEW`).
+
+### English (en)
+- **Unified SGW platform filter (E323):** Row 1 platform dropdown now reads 'All platforms' with count badge on the right.
+- **Unified Pause Menu (E330):** removed the inline video filter banner from Pause Menu and expanded the portrait tile grid height with bottom padding so the bottom row never clips.
+- **Multi-line cheat codes (E331):** cheat input is now multi-line with monospace typography and an 'Add to code' button alongside 'Add' (Android and Windows); cores apply multi-line codes line by line.
+- **Bounded Update Dialog Layout (E318):** verified `StormUpdateDialogCardShell` keeps bounded height with zero outer `verticalScroll` collapsing inner `weight(1f)` blocks.
+- **Aggressive Clip-Free Dual-Tap Haas Stereo Panorama DSP (E319):** upgraded C++ `StormAudioStereoPanorama.hpp` and Windows C# `StormStereoPanoramaDsp.cs` (`pow(t, 0.68)`, `1.52x..3.80x` width, `pseudo_gain 0.177..0.960`, `125 Hz` mono-bass anchor, `86/211`-sample dual-tap Haas decorrelator, 2-stage all-pass, `0.85` soft-knee limiter, cached coefficients, and monotonic `L0 < L1 < L3 < L6 < L12` smoke test).
+- **First-Launch Storage Permission Prompt (E320):** added localized post-frame `StoragePermissionPromptDialog` supporting both Android 11+ (`API >= 30`) and Android 8-10 (`API < 30`) with auto-migration and library rescan on grant.
+- **Clean Input & Deduplicated Speed Setting (E321, E322):** confirmed zero `START + SELECT` quick-menu intercepts and moved rewind speed exclusively to Controls & Gamepads.
+- **Block 26 Unification (E323-E329):** migrated `StoragePermissionPromptDialog.kt` to `StormModalDialog`, unified update dialog shell with `UnifiedBackButton`, and hardened zero-OOM ROM streaming and SGW saves (`.part` staging, `mkdirs()`, `onNewIntent` for `ACTION_VIEW`).
+
+### Español (es)
+- **Filtro de plataformas SGW unificado (E323):** el primer desplegable muestra 'Todas las plataformas' con el contador a la derecha.
+- **Menú de pausa unificado (E330):** se eliminó el banner de filtro de vídeo y se amplió la altura de la cuadrícula con relleno inferior.
+- **Códigos de trucos multilínea (E331):** campo multilínea monoespaciado con botón 'Añadir al código' junto a 'Añadir'.
+- **STORM WII U 1.3.10:** Correcciones Block 25 (E318-E322, 322 reglas EQ8 Ultra): dialogo de actualizaciones acotado, panorama estereo Dual-Tap Haas agresivo sin clipping, aviso inicial de almacenamiento (API >=30 y <30) y velocidad de rebobinado solo en Controles.
+- **Block 26 (E323-E329):** `StoragePermissionPromptDialog` en `StormModalDialog`, dialogo de actualizacion unificado con `UnifiedBackButton` y mejoras de descarga/guardado SGW sin OOM.
+
+### Français (fr)
+- **Filtre de plateformes SGW unifié (E323) :** le menu principal affiche 'Toutes les plateformes' avec le compteur à droite.
+- **Menu pause unifié (E330) :** bannière de filtre vidéo retirée du menu pause et hauteur de la grille augmentée avec marge inférieure.
+- **Codes de triche multilignes (E331) :** champ multiligne à chasse fixe avec le bouton 'Ajouter au code' à côté de 'Ajouter'.
+- **STORM WII U 1.3.10 :** Correctifs Block 25 (E318-E322, 322 regles EQ8 Ultra) : dialogue de mise a jour borne, panorama stereo Dual-Tap Haas sans ecretage, dialogue initial de stockage (API >=30 et <30) et vitesse de rembobinage deplacee dans Commandes.
+- **Block 26 (E323-E329) :** `StoragePermissionPromptDialog` via `StormModalDialog`, dialogue de mise a jour unifie avec `UnifiedBackButton` et telechargements SGW securises.
+
+### Deutsch (de)
+- **Einheitlicher SGW-Plattformfilter (E323):** Das erste Plattform-Menü zeigt 'Alle Plattformen' mit Zähler rechts.
+- **Einheitliches Pausenmenü (E330):** Der Video-Filterbanner wurde entfernt und das Hochformat-Raster mit unterem Abstand vergrößert.
+- **Mehrzeilige Cheat-Codes (E331):** Das Eingabefeld ist mehrzeilig mit Monospace-Schrift und der Schaltfläche 'Zum Code hinzufügen' neben 'Hinzufügen'.
+- **STORM WII U 1.3.10:** Block-25-Updates (E318-E322, 322 Regeln EQ8 Ultra): begrenzter Update-Dialog, aggressives Dual-Tap-Haas-Stereopanorama ohne Clipping, Speicherhinweis beim ersten Start (API >=30 und <30) und Rueckspulgeschwindigkeit nur unter Steuerung.
+- **Block 26 (E323-E329):** `StoragePermissionPromptDialog` mit `StormModalDialog`, einheitlicher Update-Dialog mit `UnifiedBackButton` und verbessertes SGW-ROM-Streaming.
+
+### Italiano (it)
+- **Filtro piattaforme SGW unificato (E323):** il primo menu a discesa mostra 'Tutte le piattaforme' con il contatore a destra.
+- **Menu pausa unificato (E330):** rimosso il banner del filtro video e aumentata l'altezza della griglia verticale con spazio inferiore.
+- **Codici trucco multilinea (E331):** campo multilinea monospazio con il pulsante 'Aggiungi al codice' accanto ad 'Aggiungi'.
+- **STORM WII U 1.3.10:** Correzioni Block 25 (E318-E322, 322 regole EQ8 Ultra): finestra aggiornamenti delimitata, panorama stereo Dual-Tap Haas senza clipping, richiesta iniziale di archiviazione (API >=30 e <30) e velocita riavvolgimento solo in Controlli.
+- **Block 26 (E323-E329):** `StoragePermissionPromptDialog` su `StormModalDialog`, finestra aggiornamenti unificata con `UnifiedBackButton` e salvataggi SGW sicuri.
+
+### Português (pt)
+- **STORM WII U 1.3.10:** Correcoes Block 25 (E318-E322, 322 regras EQ8 Ultra): dialogo de atualizacao limitado, panorama estereo Dual-Tap Haas sem clipping, aviso inicial de armazenamento (API >=30 e <30) e velocidade de retrocesso apenas em Controles.
+- **Block 26 (E323-E329):** `StoragePermissionPromptDialog` em `StormModalDialog`, dialogo de atualizacao unificado com `UnifiedBackButton` e streaming SGW seguro.
+
+### Bahasa Indonesia (id)
+- **Filter platform SGW terpadu (E323):** dropdown platform baris pertama menampilkan 'Semua Platform' dengan lencana jumlah di kanan.
+- **Menu jeda terpadu (E330):** spanduk filter video dihapus dari menu jeda dan tinggi kisi potret diperbesar dengan bantalan bawah.
+- **Kode cheat multi-baris (E331):** input cheat mendukung multi-baris dengan font monospace dan tombol 'Tambah ke kode' di samping 'Tambah'.
+- **STORM WII U 1.3.10:** Perbaikan Block 25 (E318-E322, 322 aturan EQ8 Ultra): dialog pembaruan terbatas, panorama stereo Dual-Tap Haas tanpa kliping, dialog izin penyimpanan awal (API >=30 dan <30), dan kecepatan mundur hanya di Kontrol.
+- **Block 26 (E323-E329):** `StoragePermissionPromptDialog` pada `StormModalDialog`, dialog pembaruan terpadu dengan `UnifiedBackButton`, dan penyimpanan SGW lebih aman.
+
+### 日本語 (ja)
+- **SGWプラットフォーム絞り込み統一 (E323):** 最初のドロップダウン表記を「すべてのプラットフォーム」にし、件数を右側に表示しました。
+- **ポーズメニュー統一 (E330):** ポーズメニュー内のビデオフィルタバナーを削除し、縦画面グリッドの高さと下部余白を拡張しました。
+- **複数行チートコード (E331):** 等幅フォントの複数行入力と「コードに追加」ボタンをAndroidおよびWindowsに追加し、行ごとに適用するよう対応しました。
+- **STORM WII U 1.3.10:** Block 25修正（E318-E322、322ルールEQ8 Ultra）：更新ダイアログ高さ制限、クリップフリーDual-Tap Haasステレオパノラマ、初回ストレージ許可ダイアログ（API >=30 / <30）、巻き戻し速度の操作設定への統合。
+- **Block 26 (E323-E329):** `StormModalDialog`版`StoragePermissionPromptDialog`、`UnifiedBackButton`付き更新ダイアログ、SGW保存とストリーミング処理を強化しました。
+
+### 한국어 (ko)
+- **SGW 플랫폼 필터 통일 (E323):** 첫 번째 플랫폼 드롭다운에 '모든 플랫폼'과 우측 개수 배지를 표시합니다.
+- **일시정지 메뉴 통일 (E330):** 일시정지 메뉴에서 비디오 필터 배너를 제거하고 세로 그리드 높이와 하단 여백을 확장했습니다.
+- **여러 줄 치트 코드 (E331):** 고정폭 여러 줄 입력과 '코드에 추가' 버튼을 Android 및 Windows에 추가하고 줄 단위로 적용합니다.
+- **STORM WII U 1.3.10:** Block 25 수정(E318-E322, 322개 규칙 EQ8 Ultra): 업데이트 대화상자 높이 제한, 클리핑 없는 Dual-Tap Haas 스테레오 파노라마, 최초 실행 저장소 권한 안내(API >=30 / <30), 되감기 속도 제어 설정으로 이동.
+- **Block 26 (E323-E329):** `StormModalDialog` 기반 `StoragePermissionPromptDialog`, `UnifiedBackButton` 통합 업데이트 대화상자, SGW 저장 및 스트리밍 안정화.
+
+### 中文 (zh)
+- **STORM WII U 1.3.10：** Block 25 修复（E318-E322，322 条规则 EQ8 Ultra）：更新弹窗高度约束、无削波 Dual-Tap Haas 立体声声场、首次启动存储权限弹窗（API >=30 与 <30）以及将回退速度统一移至控制设置。
+- **Block 26 (E323-E329)：** 迁移 `StoragePermissionPromptDialog` 至 `StormModalDialog`，统一带 `UnifiedBackButton` 的更新弹窗，并增强 SGW 下载保存与流式读取。
+
+### हिन्दी (hi)
+- **एकीकृत SGW प्लेटफ़ॉर्म फ़िल्टर (E323):** पहले ड्रॉपडाउन में दाईं ओर गिनती बैज के साथ 'सभी प्लेटफॉर्म' दिखता है।
+- **एकीकृत पॉज़ मेनू (E330):** पॉज़ मेनू से वीडियो फ़िल्टर बैनर हटाया गया और नीचे पैडिंग के साथ पोर्ट्रेट ग्रिड की ऊँचाई बढ़ाई गई।
+- **मल्टी-लाइन चीट कोड (E331):** मोनोस्पेस मल्टी-लाइन इनपुट और 'कोड में जोड़ें' बटन Android और Windows में जोड़ा गया; कोड पंक्ति-दर-पंक्ति लागू होते हैं।
+- **STORM WII U 1.3.10:** Block 25 सुधार (E318-E322, 322 नियम EQ8 Ultra): सीमित अपडेट डायलॉग, क्लिप-मुक्त Dual-Tap Haas स्टीरियो पैनोरमा, प्रथम लॉन्च संग्रहण अनुमति संवाद (API >=30 व <30), और रिवाइंड गति केवल नियंत्रण सेटिंग्स में।
+- **Block 26 (E323-E329):** `StormModalDialog` आधारित `StoragePermissionPromptDialog`, `UnifiedBackButton` युक्त एकीकृत अपडेट डायलॉग और सुरक्षित SGW स्ट्रीमिंग।
+
 ## 1.3.9
 
 ### Русский (ru)
