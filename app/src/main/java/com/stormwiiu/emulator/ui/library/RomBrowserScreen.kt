@@ -213,7 +213,9 @@ import com.stormwiiu.emulator.ui.common.StormPopupImmersiveEffect
 import com.stormwiiu.emulator.ui.common.WatermelonMark
 import com.stormwiiu.emulator.ui.common.WatermelonRowSeparator
 import com.stormwiiu.emulator.ui.common.platformCoverPillColor
-import com.stormwiiu.emulator.ui.common.stormAllSystemBarsPadding
+import com.stormwiiu.emulator.ui.common.stormBottomSystemBarPadding
+import com.stormwiiu.emulator.ui.common.stormHorizontalSafePadding
+import com.stormwiiu.emulator.ui.common.stormTopSystemBarPadding
 import com.stormwiiu.emulator.ui.emulator.LinkStatusInfo
 import com.stormwiiu.emulator.ui.emulator.MultiplayerDialog
 import com.stormwiiu.emulator.ui.romdetails.FullScreenCoverDialog
@@ -338,7 +340,9 @@ fun RomBrowserScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .stormAllSystemBarsPadding(),
+                .stormTopSystemBarPadding()
+                .stormHorizontalSafePadding()
+                .stormBottomSystemBarPadding(),
         ) {
             WatermelonLibraryHeader(
                 searchOpen = searchOpen,
@@ -2747,6 +2751,9 @@ private fun RomTechnicalInfoDialog(
             color = colors.surface,
             elevation = 22.dp,
             modifier = Modifier
+                .stormTopSystemBarPadding()
+                .stormHorizontalSafePadding()
+                .stormBottomSystemBarPadding()
                 .padding(16.dp)
                 .widthIn(max = 400.dp)
                 .fillMaxWidth(),
@@ -2985,6 +2992,9 @@ private fun RomContextDialog(
             color = colors.surface,
             elevation = 22.dp,
             modifier = Modifier
+                .stormTopSystemBarPadding()
+                .stormHorizontalSafePadding()
+                .stormBottomSystemBarPadding()
                 .padding(16.dp)
                 .widthIn(max = 345.dp)
                 .fillMaxWidth(),

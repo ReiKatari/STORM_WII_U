@@ -132,6 +132,8 @@ public sealed partial class WiiURomLibrary
         }
     }
 
+    public void PersistCache() => SaveCache();
+
     private void SaveCache()
     {
         try

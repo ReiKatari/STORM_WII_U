@@ -12,7 +12,7 @@
     <string name="shader_cat_featured">Unggulan</string>
     <string name="shader_cat_handheld">Genggam &amp; LCD</string>
     <string name="shader_cat_pixel">Piksel &amp; Penghalusan</string>
-    <string name="shader_cat_upscale_aa">Upscale &amp; Anti-Aliasing</string>
+    <string name="shader_cat_upscale_aa">Upscale &amp; Anti-Aliasing (Halus)</string>
     <string name="storage_volume_internal">Penyimpanan Internal</string>
     <string name="storage_volume_microsd">MicroSD</string>
     <string name="storage_volume_usb">USB OTG</string>
@@ -25,11 +25,11 @@
     <string name="shader_cat_all">Semua</string>
     <string name="shader_cat_builtin">Bawaan</string>
     <string name="shader_cat_custom_short">Kustom</string>
-    <string name="shader_cat_handheld_short">Handheld (LCD)</string>
+    <string name="shader_cat_handheld_short">Genggam (LCD)</string>
     <string name="shader_cat_crt_short">CRT</string>
-    <string name="shader_cat_pixel_short">Pixel Art</string>
-    <string name="shader_cat_upscale_short">Upscale</string>
-    <string name="shader_cat_analog_short">Analog</string>
+    <string name="shader_cat_pixel_short">Seni Piksel</string>
+    <string name="shader_cat_upscale_short">Perbesar</string>
+    <string name="shader_cat_analog_short">Efek Analog</string>
     <string name="shader_preview_original">Asli</string>
     <string name="shader_preview_after">Pratinjau</string>
     <string name="shader_preview_split">Bagi</string>
@@ -80,7 +80,7 @@
     <string name="btn_style_wiiu_gamepad">Wii U GamePad</string>
     <string name="btn_style_wiiu_white">Wii U Pro Putih</string>
     <string name="bezel_sub_wiiu">CAFE HD 2012</string>
-    <string name="bezel_sub_wiiu_eshop">DIGITAL ESHOP</string>
+    <string name="bezel_sub_wiiu_eshop">ESHOP DIGITAL</string>
     <string name="bezel_sub_wiiu_homebrew">AROMA / TIRAMISU</string>
     <string name="bezel_chip_wiiu">WUP-101</string>
     <string name="bezel_chip_wiiu_eshop">WUP-ESHOP</string>
@@ -164,7 +164,7 @@
     <string name="ov_cust_hk_circle">Lingkaran</string>
     <string name="ov_cust_hk_square">Kotak Membulat</string>
     <string name="ov_cust_hk_pill">Kapsul</string>
-    <string name="ov_cust_hk_minimal">Minimal</string>
+    <string name="ov_cust_hk_minimal">Minimalis</string>
     <string name="region_brazil">BRA</string>
     <string name="region_korea">KOR</string>
     <string name="sgw_filter_other_teams">Tim lainnya</string>

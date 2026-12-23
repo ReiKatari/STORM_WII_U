@@ -995,7 +995,7 @@ public class SingleScreenSessionView : Grid
     {
         var emu = StormWiiUUiState.Instance.Emulator;
         var settings = StormWiiUUiState.Instance.Settings;
-        var effectiveFilter = settings.VideoFilter;
+        var effectiveFilter = emu.ResolveEffectiveVideoFilter(settings);
 
         var plat = emu.ActivePlatform == StormPlatform.None ? StormPlatform.WiiU : emu.ActivePlatform;
         var activeProf = settings.GetOverlayProfileForPlatform(plat);

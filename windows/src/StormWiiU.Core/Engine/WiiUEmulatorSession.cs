@@ -109,6 +109,7 @@ public sealed unsafe class WiiUEmulatorSession : IDisposable
     private float _lastRumble;
     private string _activeCoreName = "STORM CORE";
     private string _activeRomKey = string.Empty;
+    private WiiURomRecord? _activeRom;
     private string _activeSramPath = string.Empty;
     private bool _sramLoaded;
 
@@ -133,6 +134,9 @@ public sealed unsafe class WiiUEmulatorSession : IDisposable
     public StormPlatform ActivePlatform { get; private set; } = StormPlatform.None;
     public StormHwFlags ActiveHardwareFlags { get; private set; } = StormHwFlags.None;
     public string ActiveRomKey => _activeRomKey;
+    public WiiURomRecord? ActiveRom => _activeRom;
+    public StormVideoFilter ResolveEffectiveVideoFilter(WiiUAppSettings settings) => _activeRom?.OverrideVideoFilter ?? settings.VideoFilter;
+    public WiiUScaleMode ResolveEffectiveScaleMode(WiiUAppSettings settings) => _activeRom?.OverrideScaleMode ?? settings.ScaleMode;
     public string LoadedRaHash { get; private set; } = string.Empty;
     public string CurrentRichPresence => _currentRichPresence;
     public XInputGamepadService Gamepad => _gamepad;
@@ -192,8 +196,9 @@ public sealed unsafe class WiiUEmulatorSession : IDisposable
         cfg.fsr31_quality_tier = Math.Clamp((int)settings.Fsr31QualityTier, 0, 5);
         cfg.async_shader_compile = settings.AsyncShaderCompile ? 1 : 0;
         if (File.Exists(settings.WiiUKeysPath)) cfg.SetKeysPath(settings.WiiUKeysPath);
+        var effVideoFilter = _activeRom?.OverrideVideoFilter ?? settings.VideoFilter;
         cfg.color_correction_mode = (int)settings.ColorCorrectionMode;
-        cfg.video_filter = (int)settings.VideoFilter;
+        cfg.video_filter = (int)effVideoFilter;
         cfg.audio_highpass_mode = (int)settings.AudioHighpassMode;
         cfg.audio_interp_mode = (int)settings.AudioInterpMode;
         for (int i = 0; i < 6; i++)
@@ -202,7 +207,8 @@ public sealed unsafe class WiiUEmulatorSession : IDisposable
         }
         cfg.master_volume = Math.Clamp(settings.MasterVolume, 0f, 2.0f);
         bool effHardcore = hardcoreActive || _hardcoreMode;
-        cfg.rewind_enabled = (settings.RewindEnabled && !effHardcore) ? 1 : 0;
+        bool effRewindEnabled = _activeRom?.OverrideRewindEnabled ?? settings.RewindEnabled;
+        cfg.rewind_enabled = (effRewindEnabled && !effHardcore) ? 1 : 0;
         cfg.rewind_buffer_mb = Math.Clamp(settings.RewindBufferMb, 4, 128);
         cfg.rewind_interval = Math.Clamp(settings.RewindInterval, 1, 10);
         cfg.dynamic_rate_control = settings.DynamicRateControl ? 1 : 0;
@@ -235,9 +241,8 @@ public sealed unsafe class WiiUEmulatorSession : IDisposable
         _rsRightAction = string.IsNullOrWhiteSpace(settings.RightStickRightAction) ? "FastForward" : settings.RightStickRightAction;
         _rsUpAction = string.IsNullOrWhiteSpace(settings.RightStickUpAction) ? "None" : settings.RightStickUpAction;
         _rsDownAction = string.IsNullOrWhiteSpace(settings.RightStickDownAction) ? "None" : settings.RightStickDownAction;
-        _fastForwardMult = effHardcore
-            ? Math.Clamp(settings.FastForwardMultiplier, 1f, 8f)
-            : Math.Clamp(settings.FastForwardMultiplier, 1f, 8f);
+        float effFastForwardMult = _activeRom?.OverrideFastForwardMultiplier ?? settings.FastForwardMultiplier;
+        _fastForwardMult = Math.Clamp(effFastForwardMult, 1f, 8f);
     }
 
     public bool LoadAndStartRom(
@@ -259,6 +264,7 @@ public sealed unsafe class WiiUEmulatorSession : IDisposable
         }
         if (_ctx == nint.Zero || !File.Exists(effectivePath)) return false;
 
+        _activeRom = rom;
         _raService = raService;
         _hardcoreMode = raService.IsEnabled && raService.IsHardcoreMode;
         LoadedRaHash = string.Empty;
@@ -424,6 +430,7 @@ public sealed unsafe class WiiUEmulatorSession : IDisposable
             _runnerThread.Join(1500);
         }
         _runnerThread = null;
+        _activeRom = null;
         _gamepad.CurrentPlatform = StormPlatform.None;
         _gamepad.StopRumble();
         _audioOut.ResetQueue();

@@ -92,7 +92,7 @@
     <string name="bios_wiiu_keys_label">Файл ключей keys.txt</string>
     <string name="bios_wiiu_keys_optional">Опционально для шифрованных .wud / .wux (.wua / .rpx / .wuhb работают без ключей)</string>
     <string name="sgw_tab_wiiu">Nintendo Wii U</string>
-    <string name="sgw_tab_wiiu_eshop">Nintendo Wii U (Shop)</string>
+    <string name="sgw_tab_wiiu_eshop">Nintendo Wii U (Магазин)</string>
     <string name="sgw_tab_wiiu_homebrew">Nintendo Wii U (Homebrew)</string>
     <string name="ctrl_section_wiiu">Управление Nintendo Wii U</string>
     <string name="ctrl_section_wiiu_eshop">Управление Nintendo Wii U (Shop)</string>
@@ -102,7 +102,7 @@
     <string name="btn_style_wiiu_gamepad">Wii U GamePad</string>
     <string name="btn_style_wiiu_white">Белый Wii U Pro</string>
     <string name="bezel_sub_wiiu">CAFE HD 2012</string>
-    <string name="bezel_sub_wiiu_eshop">DIGITAL ESHOP</string>
+    <string name="bezel_sub_wiiu_eshop">ЦИФРОВОЙ ESHOP</string>
     <string name="bezel_sub_wiiu_homebrew">AROMA / TIRAMISU</string>
     <string name="bezel_chip_wiiu">WUP-101</string>
     <string name="bezel_chip_wiiu_eshop">WUP-ESHOP</string>

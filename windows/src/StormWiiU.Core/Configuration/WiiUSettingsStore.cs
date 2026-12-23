@@ -127,17 +127,22 @@ public sealed class SystemOverlayProfile
 
 public sealed class WiiUAppSettings
 {
-    public string Language { get; set; } = string.Empty;
-    public string Theme { get; set; } = "StormStyleDark";
+    public string Language { get; set; } = "system";
+    public string Theme { get; set; } = "MIDNIGHT";
     public string AuroraAccent { get; set; } = "Cyan";
     public string AccentName { get; set; } = "Cyan";
-    public string AuroraTypography { get; set; } = "AuroraCompact";
-    public string TypographyName { get; set; } = "AuroraCompact";
+    public string AuroraTypography { get; set; } = "Inter";
+    public string TypographyName { get; set; } = "Inter";
     public string UiDensity { get; set; } = "Balanced";
     public double UiScaleFactor { get; set; } = 1.0;
     public bool ShowConsoleLog { get; set; } = false;
     public bool UiTactileAudio { get; set; } = true;
-    public bool UiTactileAudioEnabled { get; set; } = true;
+    [JsonIgnore]
+    public bool UiTactileAudioEnabled
+    {
+        get => UiTactileAudio;
+        set => UiTactileAudio = value;
+    }
     public bool ReduceMotion { get; set; } = false;
     public bool StartWithLibraryOpen { get; set; } = true;
     public bool RememberWindowBounds { get; set; } = true;
@@ -195,8 +200,8 @@ public sealed class WiiUAppSettings
 
     public int RunAheadFrames { get; set; } = 0;
     public bool RewindEnabled { get; set; } = true;
-    public int RewindBufferMb { get; set; } = 16;
-    public int RewindInterval { get; set; } = 1;
+    public int RewindBufferMb { get; set; } = 32;
+    public int RewindInterval { get; set; } = 2;
     public float RewindSpeed { get; set; } = 1.0f;
     public float FastForwardMultiplier { get; set; } = 3.0f;
     public bool ShowTouchControls { get; set; } = true;
@@ -209,7 +214,7 @@ public sealed class WiiUAppSettings
     public StormColorCorrectionMode ColorCorrectionMode { get; set; } = StormColorCorrectionMode.Disabled;
     public StormVideoFilter VideoFilter { get; set; } = StormVideoFilter.Nearest;
     public int FsrSharpness { get; set; } = 65;
-    public int FsrQualityMode { get; set; } = 5;
+    public int FsrQualityMode { get; set; } = 1;
     public StormFsr31Tier Fsr31QualityTier { get; set; } = StormFsr31Tier.SuperQuality;
     public bool FrameGeneration { get; set; } = false;
     public int Depth3dMode { get; set; } = 0;
@@ -400,6 +405,10 @@ public sealed class WiiURomRecord
     public int SgwGameId { get; set; }
     public string SgwCoverUrl { get; set; } = string.Empty;
     public string SgwDownloadUrl { get; set; } = string.Empty;
+    public StormVideoFilter? OverrideVideoFilter { get; set; }
+    public WiiUScaleMode? OverrideScaleMode { get; set; }
+    public float? OverrideFastForwardMultiplier { get; set; }
+    public bool? OverrideRewindEnabled { get; set; }
 
     [JsonIgnore]
     public string Crc32Hex => $"{Crc32:X8}";
@@ -498,6 +507,15 @@ public static class WiiUSettingsStore
                 var loaded = JsonSerializer.Deserialize(json, WiiUJsonContext.Default.WiiUAppSettings);
                 if (loaded != null)
                 {
+                    using (var doc = JsonDocument.Parse(json))
+                    {
+                        if (doc.RootElement.TryGetProperty("UiTactileAudioEnabled", out var legacyTactile) &&
+                            legacyTactile.ValueKind is JsonValueKind.True or JsonValueKind.False &&
+                            (!doc.RootElement.TryGetProperty("UiTactileAudio", out _) || !legacyTactile.GetBoolean()))
+                        {
+                            loaded.UiTactileAudio = legacyTactile.GetBoolean();
+                        }
+                    }
                     Normalize(loaded);
                     MigrateBadgeDefaultsIfNeeded(loaded);
                     return loaded;

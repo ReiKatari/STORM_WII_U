@@ -219,7 +219,7 @@ data class ScreenRectConfig(
 
 @Serializable
 data class SystemOverlayProfile(
-    val layoutVersion: Int = 13,
+    val layoutVersion: Int = 14,
     val layoutPreset: String = OverlayLayoutPreset.CLASSIC_HANDHELD.key,
     val buttonStyle: String = "storm_neon",
     val customAccentColorHex: String = "",
@@ -260,7 +260,7 @@ data class SystemOverlayProfile(
     val showStickClicks: Boolean = true,
     val showHomeTvButtons: Boolean = true,
     val rightStickMapping: String = RightStickMapping.AB_LR.key,
-    val showTurboButtons: Boolean = false,
+    val showTurboButtons: Boolean = true,
     val portraitScreen: ScreenRectConfig = ScreenRectConfig(
         useCustom = false, screenPreset = 0, hideSkinInFullscreen = true, centerX = 0.50f, centerY = 0.30f, widthFraction = 0.94f, heightFraction = 0.43f, aspectMode = 0, rotationDeg = 0,
     ),
@@ -393,12 +393,12 @@ data class WiiUCoreConfig(
     val audioMuted: Boolean = false,
     val runAheadFrames: Int = 0,
     val rewindEnabled: Boolean = true,
-    val rewindBufferMb: Int = 16,
-    val rewindInterval: Int = 1,
+    val rewindBufferMb: Int = 32,
+    val rewindInterval: Int = 2,
     val rewindSpeed: Float = 1.0f,
     val dynamicRateControl: Boolean = true,
     val drcMaxSkew: Float = 0.005f,
-    val fastForwardMultiplier: Float = 2.0f,
+    val fastForwardMultiplier: Float = 3.0f,
     val showBootSplash: Boolean = false,
     val showTranslateButton: Boolean = false, // Hidden by default
 

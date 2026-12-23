@@ -49,8 +49,8 @@
     <string name="shader_cat_custom_short">Personalizzati</string>
     <string name="shader_cat_handheld_short">Portatili (LCD)</string>
     <string name="shader_cat_crt_short">CRT</string>
-    <string name="shader_cat_pixel_short">Pixel Art</string>
-    <string name="shader_cat_upscale_short">Upscale</string>
+    <string name="shader_cat_pixel_short">Pixel-Art</string>
+    <string name="shader_cat_upscale_short">Upscaling</string>
     <string name="shader_cat_analog_short">Analogici</string>
     <string name="shader_preview_original">Originale</string>
     <string name="shader_preview_after">Anteprima</string>

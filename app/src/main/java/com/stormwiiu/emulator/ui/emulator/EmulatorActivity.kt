@@ -132,6 +132,7 @@ import javax.microedition.khronos.opengles.GL10
 import kotlin.concurrent.withLock
 import kotlin.math.roundToInt
 import androidx.compose.animation.core.tween
+import androidx.compose.runtime.mutableIntStateOf
 
 class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     companion object {
@@ -149,7 +150,22 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
 
     private var nativeHandle: Long = 0L
     private var romEntry: RomEntry? = null
+    private var activeRomKey: String = ""
+    private val romFilterOverrideState = mutableIntStateOf(-1)
+    private val romAspectOverrideState = mutableIntStateOf(-1)
     private var activeSystem: ConsoleSystem = ConsoleSystem.WII_U
+
+    private fun refreshRomOverrides() {
+        val key = activeRomKey
+        if (key.isBlank()) {
+            romFilterOverrideState.intValue = -1
+            romAspectOverrideState.intValue = -1
+            return
+        }
+        val uiPrefs = getSharedPreferences("storm_wii_u_ui_prefs", MODE_PRIVATE)
+        romFilterOverrideState.intValue = uiPrefs.getInt("rom_override_filter_$key", -1)
+        romAspectOverrideState.intValue = uiPrefs.getInt("rom_override_aspect_$key", -1)
+    }
     private val drcSwappedState = androidx.compose.runtime.mutableStateOf(false)
     private var glView: GLSurfaceView? = null
     private var vkView: SurfaceView? = null
@@ -371,6 +387,8 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
             finish()
             return
         }
+        activeRomKey = RomRepository.getRomStorageKey(rom)
+        refreshRomOverrides()
         activeSystem = rom.consoleSystem
         videoWidthState.intValue = 1280
         videoHeightState.intValue = 720
@@ -430,7 +448,8 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                 val skinId = remember(skinKey, activeSystem, coreCfg.consoleSkinEnabled) {
                     if (coreCfg.consoleSkinEnabled) WiiUSkinId.fromKey(skinKey, activeSystem) else WiiUSkinId.NONE
                 }
-                val aspectMode = coreCfg.aspectMode
+                val aspectMode = romAspectOverrideState.intValue.takeIf { it >= 0 } ?: coreCfg.aspectMode
+                val effectiveOverlayFilter = romFilterOverrideState.intValue.takeIf { it >= 0 } ?: overlayProfile.shaderOverlay
                 val isVulkanActive = useVulkanState.value
 
                 LaunchedEffect(overlayProfile.retroArchShaderPath) {
@@ -443,7 +462,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                 }
 
                 LaunchedEffect(
-                    overlayProfile.shaderOverlay,
+                    effectiveOverlayFilter,
                     coreCfg.fsrSharpness,
                     coreCfg.fsrQualityMode,
                     coreCfg.frameGenerationEnabled,
@@ -1032,11 +1051,12 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                 if (h == 0L) return
                 val cfg = WiiUPrefs.coreConfigState.value
                 val overlayProf = WiiUPrefs.getOverlayProfile(activeSystem)
-                val displayMode = overlayProf.shaderOverlay
+                val displayMode = romFilterOverrideState.intValue.takeIf { it >= 0 } ?: overlayProf.shaderOverlay
                 val ghosting = 0f
                 val ccStrength = if (cfg.colorCorrectionMode == NativeCore.CC_DISABLED) 0f else 1f
                 val isGray = false
-                val intScale = cfg.aspectMode == 1
+                val effectiveAspect = romAspectOverrideState.intValue.takeIf { it >= 0 } ?: cfg.aspectMode
+                val intScale = effectiveAspect == 1
                 coreLock.withLock {
                     NativeCore.nativeGlesRender(
                         h, glVpX, glVpY, glVpW, glVpH,
@@ -1129,7 +1149,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
             containerW = cw,
             containerH = ch,
             skinId = skinId,
-            aspectMode = cfg.aspectMode,
+            aspectMode = romAspectOverrideState.intValue.takeIf { it >= 0 } ?: cfg.aspectMode,
             nativeW = videoWidthState.intValue,
             nativeH = videoHeightState.intValue,
             customScreen = activeScreen,
@@ -1186,11 +1206,12 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         if (!vulkanReady.get() || nativeHandle == 0L) return
         val cfg = WiiUPrefs.coreConfigState.value
         val overlayProf = WiiUPrefs.getOverlayProfile(activeSystem)
-        val displayMode = overlayProf.shaderOverlay
+        val displayMode = romFilterOverrideState.intValue.takeIf { it >= 0 } ?: overlayProf.shaderOverlay
         val ghosting = 0f
         val ccStrength = if (cfg.colorCorrectionMode == NativeCore.CC_DISABLED) 0f else 1f
         val isGray = false
-        val intScale = cfg.aspectMode == 1
+        val effectiveAspect = romAspectOverrideState.intValue.takeIf { it >= 0 } ?: cfg.aspectMode
+        val intScale = effectiveAspect == 1
         var rendered = true
         vkLock.withLock {
             if (vulkanReady.get()) {
@@ -1516,7 +1537,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     private fun syncPostProcessConfig() {
         val cfg = WiiUPrefs.coreConfigState.value
         val overlayProf = WiiUPrefs.getOverlayProfile(activeSystem)
-        val effectiveFilter = overlayProf.shaderOverlay
+        val effectiveFilter = romFilterOverrideState.intValue.takeIf { it >= 0 } ?: overlayProf.shaderOverlay
         val fsrMode = when (effectiveFilter) {
             NativeCore.FILTER_FSR1 -> 1
             NativeCore.FILTER_FSR3 -> 2
@@ -1735,6 +1756,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
 
     private fun applyCoreConfig() {
         val rom = romEntry ?: return
+        refreshRomOverrides()
         coreLock.withLock {
             if (nativeHandle != 0L) applyCoreConfigLocked(nativeHandle, rom)
         }
@@ -1746,7 +1768,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     private fun applyCoreConfigLocked(h: Long, @Suppress("UNUSED_PARAMETER") rom: RomEntry) {
         val cfg = WiiUPrefs.coreConfigState.value
         val overlayProf = WiiUPrefs.getOverlayProfile(activeSystem)
-        val effFilter = overlayProf.shaderOverlay
+        val effFilter = romFilterOverrideState.intValue.takeIf { it >= 0 } ?: overlayProf.shaderOverlay
         val hc = raHardcoreActive.get()
         val thermalThrottle = isThermalThrottled.get()
         val effRewindEnabled = if (hc) false else cfg.rewindEnabled
