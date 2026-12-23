@@ -9,7 +9,7 @@
 
 > Флагманский кроссплатформенный эмулятор Nintendo Wii U для Android и Windows x64 на базе STORM CORE (Cemu) с однооконным и двухоконным режимами, беспроводным вторым экраном STORM DRC Bridge, AMD FSR 3.1 и 4 режимами мультиплеера.
 
-**Версия:** `1.3.10` | **GitHub:** [STORM_WII_U](https://github.com/ReiKatari/STORM_WII_U) | **Релизы:** [Релиз 1.3.10](https://github.com/ReiKatari/STORM_WII_U/releases/tag/1.3.10) | **STORM GAMES WORLD:** [Страница программы](https://stormgamesworld.ru/programs?repo=STORM_WII_U) | **Конфиденциальность:** [PRIVACY_POLICY.md](PRIVACY_POLICY.md) | **Лицензии:** [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)
+**Версия:** `1.3.11` | **GitHub:** [STORM_WII_U](https://github.com/ReiKatari/STORM_WII_U) | **Релизы:** [Релиз 1.3.11](https://github.com/ReiKatari/STORM_WII_U/releases/tag/1.3.11) | **STORM GAMES WORLD:** [Страница программы](https://stormgamesworld.ru/programs?repo=STORM_WII_U) | **Конфиденциальность:** [PRIVACY_POLICY.md](PRIVACY_POLICY.md) | **Лицензии:** [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)
 
 ## О проекте
 
@@ -37,9 +37,9 @@
 
 | Файл релиза | Платформа | Описание |
 | --- | --- | --- |
-| `STORM_WII_U_1.3.10.apk` | Android 8.0+ (`arm64-v8a`) | Подписанный APK с ядром Cemu, клиентом STORM DRC Bridge, `/storage/emulated/0/STORM WII U/` и 12 языками |
-| `STORM_WII_U_1.3.10_Windows.zip` | Windows 10/11 (x64) | Портативная сборка `STORM WII U.exe` + `storm_wii_u_core.dll` и 2-Window Desktop Mode |
-| `STORM_WII_U_1.3.10_Setup.exe` | Windows 10/11 (x64) | Установщик `STORM INSTALLER` с подписью `STORM TEAM` и чистым удалением |
+| `STORM_WII_U_1.3.11.apk` | Android 8.0+ (`arm64-v8a`) | Подписанный APK с ядром Cemu, клиентом STORM DRC Bridge, `/storage/emulated/0/STORM WII U/` и 12 языками |
+| `STORM_WII_U_1.3.11_Windows.zip` | Windows 10/11 (x64) | Портативная сборка `STORM WII U.exe` + `storm_wii_u_core.dll` и 2-Window Desktop Mode |
+| `STORM_WII_U_1.3.11_Setup.exe` | Windows 10/11 (x64) | Установщик `STORM INSTALLER` с подписью `STORM TEAM` и чистым удалением |
 
 ## Ключевые возможности
 
