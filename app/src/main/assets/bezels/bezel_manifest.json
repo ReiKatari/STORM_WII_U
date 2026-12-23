@@ -37,7 +37,10 @@
       "width": 1600,
       "height": 900,
       "portraitWidth": 720,
-      "portraitHeight": 1600
+      "portraitHeight": 1600,
+      "file": "wiiu/hardware_art.webp",
+      "portraitFile": "wiiu/hardware_art_portrait.webp",
+      "sizeBytes": 24558
     },
     {
       "id": "wiiu__classic_cartridge",
@@ -74,7 +77,10 @@
       "width": 1600,
       "height": 900,
       "portraitWidth": 720,
-      "portraitHeight": 1600
+      "portraitHeight": 1600,
+      "file": "wiiu/classic_cartridge.webp",
+      "portraitFile": "wiiu/classic_cartridge_portrait.webp",
+      "sizeBytes": 16372
     },
     {
       "id": "wiiu__super_border",
@@ -111,7 +117,10 @@
       "width": 1600,
       "height": 900,
       "portraitWidth": 720,
-      "portraitHeight": 1600
+      "portraitHeight": 1600,
+      "file": "wiiu/super_border.webp",
+      "portraitFile": "wiiu/super_border_portrait.webp",
+      "sizeBytes": 17620
     },
     {
       "id": "wiiu__cyber_arcade",
@@ -148,7 +157,10 @@
       "width": 1600,
       "height": 900,
       "portraitWidth": 720,
-      "portraitHeight": 1600
+      "portraitHeight": 1600,
+      "file": "wiiu/cyber_arcade.webp",
+      "portraitFile": "wiiu/cyber_arcade_portrait.webp",
+      "sizeBytes": 23164
     },
     {
       "id": "wiiu__museum_dark",
@@ -185,7 +197,10 @@
       "width": 1600,
       "height": 900,
       "portraitWidth": 720,
-      "portraitHeight": 1600
+      "portraitHeight": 1600,
+      "file": "wiiu/museum_dark.webp",
+      "portraitFile": "wiiu/museum_dark_portrait.webp",
+      "sizeBytes": 13914
     },
     {
       "id": "wiiu__retro_magazine",
@@ -222,7 +237,10 @@
       "width": 1600,
       "height": 900,
       "portraitWidth": 720,
-      "portraitHeight": 1600
+      "portraitHeight": 1600,
+      "file": "wiiu/retro_magazine.webp",
+      "portraitFile": "wiiu/retro_magazine_portrait.webp",
+      "sizeBytes": 28372
     },
     {
       "id": "wiiu_shop__hardware_art",
@@ -259,7 +277,10 @@
       "width": 1600,
       "height": 900,
       "portraitWidth": 720,
-      "portraitHeight": 1600
+      "portraitHeight": 1600,
+      "file": "wiiu_shop/hardware_art.webp",
+      "portraitFile": "wiiu_shop/hardware_art_portrait.webp",
+      "sizeBytes": 28832
     },
     {
       "id": "wiiu_shop__classic_cartridge",
@@ -296,7 +317,10 @@
       "width": 1600,
       "height": 900,
       "portraitWidth": 720,
-      "portraitHeight": 1600
+      "portraitHeight": 1600,
+      "file": "wiiu_shop/classic_cartridge.webp",
+      "portraitFile": "wiiu_shop/classic_cartridge_portrait.webp",
+      "sizeBytes": 18676
     },
     {
       "id": "wiiu_shop__super_border",
@@ -333,7 +357,10 @@
       "width": 1600,
       "height": 900,
       "portraitWidth": 720,
-      "portraitHeight": 1600
+      "portraitHeight": 1600,
+      "file": "wiiu_shop/super_border.webp",
+      "portraitFile": "wiiu_shop/super_border_portrait.webp",
+      "sizeBytes": 20220
     },
     {
       "id": "wiiu_shop__cyber_arcade",
@@ -370,7 +397,10 @@
       "width": 1600,
       "height": 900,
       "portraitWidth": 720,
-      "portraitHeight": 1600
+      "portraitHeight": 1600,
+      "file": "wiiu_shop/cyber_arcade.webp",
+      "portraitFile": "wiiu_shop/cyber_arcade_portrait.webp",
+      "sizeBytes": 26654
     },
     {
       "id": "wiiu_shop__museum_dark",
@@ -407,7 +437,10 @@
       "width": 1600,
       "height": 900,
       "portraitWidth": 720,
-      "portraitHeight": 1600
+      "portraitHeight": 1600,
+      "file": "wiiu_shop/museum_dark.webp",
+      "portraitFile": "wiiu_shop/museum_dark_portrait.webp",
+      "sizeBytes": 15184
     },
     {
       "id": "wiiu_shop__retro_magazine",
@@ -444,7 +477,10 @@
       "width": 1600,
       "height": 900,
       "portraitWidth": 720,
-      "portraitHeight": 1600
+      "portraitHeight": 1600,
+      "file": "wiiu_shop/retro_magazine.webp",
+      "portraitFile": "wiiu_shop/retro_magazine_portrait.webp",
+      "sizeBytes": 31834
     },
     {
       "id": "wiiu_homebrew__hardware_art",
@@ -481,7 +517,10 @@
       "width": 1600,
       "height": 900,
       "portraitWidth": 720,
-      "portraitHeight": 1600
+      "portraitHeight": 1600,
+      "file": "wiiu_homebrew/hardware_art.webp",
+      "portraitFile": "wiiu_homebrew/hardware_art_portrait.webp",
+      "sizeBytes": 31662
     },
     {
       "id": "wiiu_homebrew__classic_cartridge",
@@ -518,7 +557,10 @@
       "width": 1600,
       "height": 900,
       "portraitWidth": 720,
-      "portraitHeight": 1600
+      "portraitHeight": 1600,
+      "file": "wiiu_homebrew/classic_cartridge.webp",
+      "portraitFile": "wiiu_homebrew/classic_cartridge_portrait.webp",
+      "sizeBytes": 19830
     },
     {
       "id": "wiiu_homebrew__super_border",
@@ -555,7 +597,10 @@
       "width": 1600,
       "height": 900,
       "portraitWidth": 720,
-      "portraitHeight": 1600
+      "portraitHeight": 1600,
+      "file": "wiiu_homebrew/super_border.webp",
+      "portraitFile": "wiiu_homebrew/super_border_portrait.webp",
+      "sizeBytes": 22076
     },
     {
       "id": "wiiu_homebrew__cyber_arcade",
@@ -592,7 +637,10 @@
       "width": 1600,
       "height": 900,
       "portraitWidth": 720,
-      "portraitHeight": 1600
+      "portraitHeight": 1600,
+      "file": "wiiu_homebrew/cyber_arcade.webp",
+      "portraitFile": "wiiu_homebrew/cyber_arcade_portrait.webp",
+      "sizeBytes": 28882
     },
     {
       "id": "wiiu_homebrew__museum_dark",
@@ -629,7 +677,10 @@
       "width": 1600,
       "height": 900,
       "portraitWidth": 720,
-      "portraitHeight": 1600
+      "portraitHeight": 1600,
+      "file": "wiiu_homebrew/museum_dark.webp",
+      "portraitFile": "wiiu_homebrew/museum_dark_portrait.webp",
+      "sizeBytes": 16624
     },
     {
       "id": "wiiu_homebrew__retro_magazine",
@@ -666,7 +717,10 @@
       "width": 1600,
       "height": 900,
       "portraitWidth": 720,
-      "portraitHeight": 1600
+      "portraitHeight": 1600,
+      "file": "wiiu_homebrew/retro_magazine.webp",
+      "portraitFile": "wiiu_homebrew/retro_magazine_portrait.webp",
+      "sizeBytes": 36910
     }
   ]
 }

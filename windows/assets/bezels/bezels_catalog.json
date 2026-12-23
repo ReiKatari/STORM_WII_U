@@ -28,7 +28,14 @@
     "portraitCutoutTop": 0.17,
     "portraitCutoutRight": 0.9403,
     "portraitCutoutBottom": 0.4675,
-    "accentHex": "#009AC7"
+    "accentHex": "#009AC7",
+    "portraitFile": "wiiu/hardware_art_portrait.webp",
+    "portraitWidth": 720,
+    "portraitHeight": 1600,
+    "canvasW": 1600,
+    "canvasH": 900,
+    "portraitCanvasW": 720,
+    "portraitCanvasH": 1600
   },
   {
     "id": "wiiu__classic_cartridge",
@@ -59,7 +66,14 @@
     "portraitCutoutTop": 0.17,
     "portraitCutoutRight": 0.9403,
     "portraitCutoutBottom": 0.4675,
-    "accentHex": "#009AC7"
+    "accentHex": "#009AC7",
+    "portraitFile": "wiiu/classic_cartridge_portrait.webp",
+    "portraitWidth": 720,
+    "portraitHeight": 1600,
+    "canvasW": 1600,
+    "canvasH": 900,
+    "portraitCanvasW": 720,
+    "portraitCanvasH": 1600
   },
   {
     "id": "wiiu__super_border",
@@ -90,7 +104,14 @@
     "portraitCutoutTop": 0.17,
     "portraitCutoutRight": 0.9403,
     "portraitCutoutBottom": 0.4675,
-    "accentHex": "#009AC7"
+    "accentHex": "#009AC7",
+    "portraitFile": "wiiu/super_border_portrait.webp",
+    "portraitWidth": 720,
+    "portraitHeight": 1600,
+    "canvasW": 1600,
+    "canvasH": 900,
+    "portraitCanvasW": 720,
+    "portraitCanvasH": 1600
   },
   {
     "id": "wiiu__cyber_arcade",
@@ -121,7 +142,14 @@
     "portraitCutoutTop": 0.17,
     "portraitCutoutRight": 0.9403,
     "portraitCutoutBottom": 0.4675,
-    "accentHex": "#009AC7"
+    "accentHex": "#009AC7",
+    "portraitFile": "wiiu/cyber_arcade_portrait.webp",
+    "portraitWidth": 720,
+    "portraitHeight": 1600,
+    "canvasW": 1600,
+    "canvasH": 900,
+    "portraitCanvasW": 720,
+    "portraitCanvasH": 1600
   },
   {
     "id": "wiiu__museum_dark",
@@ -152,7 +180,14 @@
     "portraitCutoutTop": 0.17,
     "portraitCutoutRight": 0.9403,
     "portraitCutoutBottom": 0.4675,
-    "accentHex": "#009AC7"
+    "accentHex": "#009AC7",
+    "portraitFile": "wiiu/museum_dark_portrait.webp",
+    "portraitWidth": 720,
+    "portraitHeight": 1600,
+    "canvasW": 1600,
+    "canvasH": 900,
+    "portraitCanvasW": 720,
+    "portraitCanvasH": 1600
   },
   {
     "id": "wiiu__retro_magazine",
@@ -183,7 +218,14 @@
     "portraitCutoutTop": 0.17,
     "portraitCutoutRight": 0.9403,
     "portraitCutoutBottom": 0.4675,
-    "accentHex": "#009AC7"
+    "accentHex": "#009AC7",
+    "portraitFile": "wiiu/retro_magazine_portrait.webp",
+    "portraitWidth": 720,
+    "portraitHeight": 1600,
+    "canvasW": 1600,
+    "canvasH": 900,
+    "portraitCanvasW": 720,
+    "portraitCanvasH": 1600
   },
   {
     "id": "wiiu_shop__hardware_art",
@@ -214,7 +256,14 @@
     "portraitCutoutTop": 0.17,
     "portraitCutoutRight": 0.9403,
     "portraitCutoutBottom": 0.4675,
-    "accentHex": "#2563EB"
+    "accentHex": "#2563EB",
+    "portraitFile": "wiiu_shop/hardware_art_portrait.webp",
+    "portraitWidth": 720,
+    "portraitHeight": 1600,
+    "canvasW": 1600,
+    "canvasH": 900,
+    "portraitCanvasW": 720,
+    "portraitCanvasH": 1600
   },
   {
     "id": "wiiu_shop__classic_cartridge",
@@ -245,7 +294,14 @@
     "portraitCutoutTop": 0.17,
     "portraitCutoutRight": 0.9403,
     "portraitCutoutBottom": 0.4675,
-    "accentHex": "#2563EB"
+    "accentHex": "#2563EB",
+    "portraitFile": "wiiu_shop/classic_cartridge_portrait.webp",
+    "portraitWidth": 720,
+    "portraitHeight": 1600,
+    "canvasW": 1600,
+    "canvasH": 900,
+    "portraitCanvasW": 720,
+    "portraitCanvasH": 1600
   },
   {
     "id": "wiiu_shop__super_border",
@@ -276,7 +332,14 @@
     "portraitCutoutTop": 0.17,
     "portraitCutoutRight": 0.9403,
     "portraitCutoutBottom": 0.4675,
-    "accentHex": "#2563EB"
+    "accentHex": "#2563EB",
+    "portraitFile": "wiiu_shop/super_border_portrait.webp",
+    "portraitWidth": 720,
+    "portraitHeight": 1600,
+    "canvasW": 1600,
+    "canvasH": 900,
+    "portraitCanvasW": 720,
+    "portraitCanvasH": 1600
   },
   {
     "id": "wiiu_shop__cyber_arcade",
@@ -307,7 +370,14 @@
     "portraitCutoutTop": 0.17,
     "portraitCutoutRight": 0.9403,
     "portraitCutoutBottom": 0.4675,
-    "accentHex": "#2563EB"
+    "accentHex": "#2563EB",
+    "portraitFile": "wiiu_shop/cyber_arcade_portrait.webp",
+    "portraitWidth": 720,
+    "portraitHeight": 1600,
+    "canvasW": 1600,
+    "canvasH": 900,
+    "portraitCanvasW": 720,
+    "portraitCanvasH": 1600
   },
   {
     "id": "wiiu_shop__museum_dark",
@@ -338,7 +408,14 @@
     "portraitCutoutTop": 0.17,
     "portraitCutoutRight": 0.9403,
     "portraitCutoutBottom": 0.4675,
-    "accentHex": "#2563EB"
+    "accentHex": "#2563EB",
+    "portraitFile": "wiiu_shop/museum_dark_portrait.webp",
+    "portraitWidth": 720,
+    "portraitHeight": 1600,
+    "canvasW": 1600,
+    "canvasH": 900,
+    "portraitCanvasW": 720,
+    "portraitCanvasH": 1600
   },
   {
     "id": "wiiu_shop__retro_magazine",
@@ -369,7 +446,14 @@
     "portraitCutoutTop": 0.17,
     "portraitCutoutRight": 0.9403,
     "portraitCutoutBottom": 0.4675,
-    "accentHex": "#2563EB"
+    "accentHex": "#2563EB",
+    "portraitFile": "wiiu_shop/retro_magazine_portrait.webp",
+    "portraitWidth": 720,
+    "portraitHeight": 1600,
+    "canvasW": 1600,
+    "canvasH": 900,
+    "portraitCanvasW": 720,
+    "portraitCanvasH": 1600
   },
   {
     "id": "wiiu_homebrew__hardware_art",
@@ -400,7 +484,14 @@
     "portraitCutoutTop": 0.17,
     "portraitCutoutRight": 0.9403,
     "portraitCutoutBottom": 0.4675,
-    "accentHex": "#059669"
+    "accentHex": "#059669",
+    "portraitFile": "wiiu_homebrew/hardware_art_portrait.webp",
+    "portraitWidth": 720,
+    "portraitHeight": 1600,
+    "canvasW": 1600,
+    "canvasH": 900,
+    "portraitCanvasW": 720,
+    "portraitCanvasH": 1600
   },
   {
     "id": "wiiu_homebrew__classic_cartridge",
@@ -431,7 +522,14 @@
     "portraitCutoutTop": 0.17,
     "portraitCutoutRight": 0.9403,
     "portraitCutoutBottom": 0.4675,
-    "accentHex": "#059669"
+    "accentHex": "#059669",
+    "portraitFile": "wiiu_homebrew/classic_cartridge_portrait.webp",
+    "portraitWidth": 720,
+    "portraitHeight": 1600,
+    "canvasW": 1600,
+    "canvasH": 900,
+    "portraitCanvasW": 720,
+    "portraitCanvasH": 1600
   },
   {
     "id": "wiiu_homebrew__super_border",
@@ -462,7 +560,14 @@
     "portraitCutoutTop": 0.17,
     "portraitCutoutRight": 0.9403,
     "portraitCutoutBottom": 0.4675,
-    "accentHex": "#059669"
+    "accentHex": "#059669",
+    "portraitFile": "wiiu_homebrew/super_border_portrait.webp",
+    "portraitWidth": 720,
+    "portraitHeight": 1600,
+    "canvasW": 1600,
+    "canvasH": 900,
+    "portraitCanvasW": 720,
+    "portraitCanvasH": 1600
   },
   {
     "id": "wiiu_homebrew__cyber_arcade",
@@ -493,7 +598,14 @@
     "portraitCutoutTop": 0.17,
     "portraitCutoutRight": 0.9403,
     "portraitCutoutBottom": 0.4675,
-    "accentHex": "#059669"
+    "accentHex": "#059669",
+    "portraitFile": "wiiu_homebrew/cyber_arcade_portrait.webp",
+    "portraitWidth": 720,
+    "portraitHeight": 1600,
+    "canvasW": 1600,
+    "canvasH": 900,
+    "portraitCanvasW": 720,
+    "portraitCanvasH": 1600
   },
   {
     "id": "wiiu_homebrew__museum_dark",
@@ -524,7 +636,14 @@
     "portraitCutoutTop": 0.17,
     "portraitCutoutRight": 0.9403,
     "portraitCutoutBottom": 0.4675,
-    "accentHex": "#059669"
+    "accentHex": "#059669",
+    "portraitFile": "wiiu_homebrew/museum_dark_portrait.webp",
+    "portraitWidth": 720,
+    "portraitHeight": 1600,
+    "canvasW": 1600,
+    "canvasH": 900,
+    "portraitCanvasW": 720,
+    "portraitCanvasH": 1600
   },
   {
     "id": "wiiu_homebrew__retro_magazine",
@@ -555,6 +674,13 @@
     "portraitCutoutTop": 0.17,
     "portraitCutoutRight": 0.9403,
     "portraitCutoutBottom": 0.4675,
-    "accentHex": "#059669"
+    "accentHex": "#059669",
+    "portraitFile": "wiiu_homebrew/retro_magazine_portrait.webp",
+    "portraitWidth": 720,
+    "portraitHeight": 1600,
+    "canvasW": 1600,
+    "canvasH": 900,
+    "portraitCanvasW": 720,
+    "portraitCanvasH": 1600
   }
 ]
