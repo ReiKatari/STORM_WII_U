@@ -2,6 +2,7 @@
 // Licensed under the Mozilla Public License, Version 2.0 (MPL-2.0).
 
 using System.Collections.Concurrent;
+using System.Text.Json;
 using Avalonia;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
@@ -14,11 +15,22 @@ namespace StormWiiU.UI.Views.Emulation;
 
 /// <summary>
 /// Per-system multi-variant auto-adapting bezel renderer (Landscape side-art pillars / Portrait header + lower deck)
-/// with custom RetroArch/Bezel Project PNG import support.
+/// with manifest-backed 9-slice cutout alignment, SKCodec capped decode, and custom RetroArch/Bezel Project PNG import support.
 /// </summary>
 public static class WiiUBezelRenderer
 {
+    private readonly record struct BezelCutoutSpec(
+        float Left,
+        float Top,
+        float Right,
+        float Bottom,
+        float PortraitLeft,
+        float PortraitTop,
+        float PortraitRight,
+        float PortraitBottom);
+
     private static readonly ConcurrentDictionary<string, SKBitmap?> s_studioBezelCache = new();
+    private static readonly ConcurrentDictionary<string, Dictionary<string, BezelCutoutSpec>> s_manifestCache = new();
 
     private static string StyleKeyFor(SystemBezelTheme theme) => theme switch
     {
@@ -38,23 +50,136 @@ public static class WiiUBezelRenderer
         _ => "wiiu",
     };
 
+    private static Dictionary<string, BezelCutoutSpec> LoadManifestForPath(string manifestPath)
+    {
+        return s_manifestCache.GetOrAdd(manifestPath, p =>
+        {
+            var dict = new Dictionary<string, BezelCutoutSpec>(StringComparer.OrdinalIgnoreCase);
+            if (!File.Exists(p)) return dict;
+            try
+            {
+                using var doc = JsonDocument.Parse(File.ReadAllText(p));
+                if (!doc.RootElement.TryGetProperty("bezels", out var arr) || arr.ValueKind != JsonValueKind.Array)
+                    return dict;
+                foreach (var item in arr.EnumerateArray())
+                {
+                    if (!item.TryGetProperty("id", out var idEl)) continue;
+                    string? id = idEl.GetString()?.Trim();
+                    if (string.IsNullOrEmpty(id)) continue;
+                    float ReadFloat(string prop, string fallback, float def, float min, float max)
+                    {
+                        if (item.TryGetProperty(prop, out var el) && el.TryGetSingle(out float v))
+                            return Math.Clamp(v, min, max);
+                        if (item.TryGetProperty(fallback, out var fel) && fel.TryGetSingle(out float fv))
+                            return Math.Clamp(fv, min, max);
+                        return def;
+                    }
+                    var spec = new BezelCutoutSpec(
+                        Left: ReadFloat("cutoutLeft", "screenLeft", 0.1719f, 0.02f, 0.45f),
+                        Top: ReadFloat("cutoutTop", "screenTop", 0.0622f, 0.0f, 0.35f),
+                        Right: ReadFloat("cutoutRight", "screenRight", 0.8281f, 0.55f, 0.98f),
+                        Bottom: ReadFloat("cutoutBottom", "screenBottom", 0.9378f, 0.65f, 1.0f),
+                        PortraitLeft: ReadFloat("portraitCutoutLeft", "portraitScreenLeft", 0.0597f, 0.01f, 0.35f),
+                        PortraitTop: ReadFloat("portraitCutoutTop", "portraitScreenTop", 0.17f, 0.02f, 0.45f),
+                        PortraitRight: ReadFloat("portraitCutoutRight", "portraitScreenRight", 0.9403f, 0.65f, 0.99f),
+                        PortraitBottom: ReadFloat("portraitCutoutBottom", "portraitScreenBottom", 0.4675f, 0.30f, 0.85f));
+                    dict[id] = spec;
+                    if (item.TryGetProperty("platform", out var pe) && item.TryGetProperty("variantStyle", out var ve))
+                    {
+                        string? pk = pe.GetString()?.Trim();
+                        string? vk = ve.GetString()?.Trim();
+                        if (!string.IsNullOrEmpty(pk) && !string.IsNullOrEmpty(vk))
+                        {
+                            dict[$"{pk}__{vk}"] = spec;
+                        }
+                    }
+                }
+            }
+            catch
+            {
+            }
+            return dict;
+        });
+    }
+
+    private static BezelCutoutSpec? GetCutoutSpec(StormPlatform platform, SystemBezelTheme theme)
+    {
+        string key = StyleKeyFor(theme);
+        if (string.IsNullOrEmpty(key)) return null;
+        string plat = PlatformFolderFor(platform);
+        string baseDir = AppContext.BaseDirectory;
+        string rootManifest = Path.Combine(baseDir, "assets", "bezels", "bezel_manifest.json");
+        var rootMap = LoadManifestForPath(rootManifest);
+        if (rootMap.TryGetValue($"{plat}__{key}", out var pSpec)) return pSpec;
+        return rootMap.TryGetValue(key, out var rootSpec) ? rootSpec : null;
+    }
+
+    private static SKBitmap? DecodeCappedBitmap(string path, int maxDimension = 2048)
+    {
+        try
+        {
+            using var stream = File.OpenRead(path);
+            using var codec = SKCodec.Create(stream);
+            if (codec == null) return SKBitmap.Decode(path);
+            var info = codec.Info;
+            if (info.Width <= 0 || info.Height <= 0) return null;
+            int maxDim = Math.Max(info.Width, info.Height);
+            if (maxDim > maxDimension)
+            {
+                var scaled = codec.GetScaledDimensions((float)maxDimension / maxDim);
+                var scaledInfo = new SKImageInfo(scaled.Width, scaled.Height, SKColorType.Bgra8888, SKAlphaType.Premul);
+                var scaledBmp = new SKBitmap(scaledInfo);
+                var res = codec.GetPixels(scaledInfo, scaledBmp.GetPixels());
+                if (res == SKCodecResult.Success || res == SKCodecResult.IncompleteInput)
+                    return scaledBmp;
+                scaledBmp.Dispose();
+            }
+            var fullInfo = new SKImageInfo(info.Width, info.Height, SKColorType.Bgra8888, SKAlphaType.Premul);
+            var fullBmp = new SKBitmap(fullInfo);
+            var fullRes = codec.GetPixels(fullInfo, fullBmp.GetPixels());
+            if (fullRes != SKCodecResult.Success && fullRes != SKCodecResult.IncompleteInput)
+            {
+                fullBmp.Dispose();
+                return SKBitmap.Decode(path);
+            }
+            if (maxDim <= maxDimension) return fullBmp;
+            int tw = Math.Max(1, (int)Math.Round(info.Width * ((double)maxDimension / maxDim)));
+            int th = Math.Max(1, (int)Math.Round(info.Height * ((double)maxDimension / maxDim)));
+            var resized = fullBmp.Resize(new SKImageInfo(tw, th, SKColorType.Bgra8888, SKAlphaType.Premul), SKSamplingOptions.Default);
+            fullBmp.Dispose();
+            return resized;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
     private static SKBitmap? LoadStudioWebp(StormPlatform platform, SystemBezelTheme theme, bool isPortrait)
     {
         string key = StyleKeyFor(theme);
         if (string.IsNullOrEmpty(key)) return null;
         string platDir = PlatformFolderFor(platform);
-        string suffix = isPortrait ? "_portrait.webp" : ".webp";
+        string suffix = isPortrait ? "_portrait.webp" : "_landscape.webp";
         string ck = $"{platDir}/{key}{suffix}";
         return s_studioBezelCache.GetOrAdd(ck, _ =>
         {
             string baseDir = AppContext.BaseDirectory;
-            string p1 = Path.Combine(baseDir, "assets", "bezels", platDir, key + suffix);
-            string p2 = Path.Combine(baseDir, "assets", "bezels", platDir, key + ".webp");
-            string p3 = Path.Combine(baseDir, "assets", "bezels", key + suffix);
-            string p4 = Path.Combine(baseDir, "assets", "bezels", key + ".webp");
-            string? path = File.Exists(p1) ? p1 : (File.Exists(p2) ? p2 : (File.Exists(p3) ? p3 : (File.Exists(p4) ? p4 : null)));
-            if (path == null) return null;
-            try { return SKBitmap.Decode(path); } catch { return null; }
+            string[] candidates = isPortrait
+                ? [
+                    Path.Combine(baseDir, "assets", "bezels", platDir, key + "_portrait.webp"),
+                    Path.Combine(baseDir, "assets", "bezels", platDir, key + ".webp"),
+                    Path.Combine(baseDir, "assets", "bezels", key + "_portrait.webp"),
+                    Path.Combine(baseDir, "assets", "bezels", key + ".webp"),
+                ]
+                : [
+                    Path.Combine(baseDir, "assets", "bezels", platDir, key + "_landscape.webp"),
+                    Path.Combine(baseDir, "assets", "bezels", platDir, key + ".webp"),
+                    Path.Combine(baseDir, "assets", "bezels", key + "_landscape.webp"),
+                    Path.Combine(baseDir, "assets", "bezels", key + ".webp"),
+                ];
+            string? path = candidates.FirstOrDefault(File.Exists);
+            return path == null ? null : DecodeCappedBitmap(path);
         });
     }
 
@@ -120,7 +245,7 @@ public static class WiiUBezelRenderer
 
         if (theme == SystemBezelTheme.CustomPng && !string.IsNullOrWhiteSpace(profile.CustomBezelPath) && File.Exists(profile.CustomBezelPath))
         {
-            using var skBmp = SKBitmap.Decode(profile.CustomBezelPath);
+            using var skBmp = DecodeCappedBitmap(profile.CustomBezelPath);
             if (skBmp != null && skBmp.Width > 0 && skBmp.Height > 0)
             {
                 DrawAdaptiveCustomPng(canvas, skBmp, w, h, screenRect, dim);
@@ -136,12 +261,8 @@ public static class WiiUBezelRenderer
             var studioBmp = LoadStudioWebp(platform, effective, h > w);
             if (studioBmp != null && studioBmp.Width > 0 && studioBmp.Height > 0)
             {
-                using var paint = new SKPaint { IsAntialias = true };
-                if (dim < 0.999f)
-                {
-                    paint.Color = new SKColor(255, 255, 255, (byte)Math.Clamp((int)(dim * 255f), 20, 255));
-                }
-                canvas.DrawBitmap(studioBmp, new SKRect(0, 0, w, h), paint);
+                var cutout = GetCutoutSpec(platform, effective);
+                DrawStudioImageWithCutout(canvas, studioBmp, w, h, screenRect, dim, cutout);
             }
             else
             {
@@ -185,6 +306,86 @@ public static class WiiUBezelRenderer
         };
         var vp = new Rect(width * 0.21, height * 0.08, width * 0.58, height * 0.84);
         return RenderBezelBitmap(width, height, vp, platform, tempProf);
+    }
+
+    private static void DrawStudioImageWithCutout(
+        SKCanvas canvas,
+        SKBitmap bmp,
+        int cw,
+        int ch,
+        Rect screenRect,
+        float dim,
+        BezelCutoutSpec? cutout)
+    {
+        using var paint = new SKPaint { IsAntialias = true };
+        if (dim < 0.999f)
+        {
+            paint.Color = new SKColor(255, 255, 255, (byte)Math.Clamp((int)(dim * 255f), 20, 255));
+        }
+
+        int bw = Math.Max(4, bmp.Width);
+        int bh = Math.Max(4, bmp.Height);
+        bool isLandscape = cw >= ch;
+
+        if (isLandscape && bw >= bh)
+        {
+            using var bgP = new SKPaint { Color = ApplyDim(SKColor.Parse("#06080E"), dim) };
+            canvas.DrawRect(0, 0, cw, ch, bgP);
+
+            float cutL = cutout?.Left ?? 0.1719f;
+            float cutR = cutout?.Right ?? 0.8281f;
+            float cutT = cutout?.Top ?? 0.0622f;
+            float cutB = cutout?.Bottom ?? 0.9378f;
+
+            int srcCutL = Math.Clamp((int)Math.Round(bw * cutL), 8, bw / 2 - 4);
+            int srcCutR = Math.Clamp((int)Math.Round(bw * cutR), bw / 2 + 4, bw - 8);
+            int srcCutT = Math.Clamp((int)Math.Round(bh * cutT), 0, bh / 2 - 4);
+            int srcCutB = Math.Clamp((int)Math.Round(bh * cutB), bh / 2 + 4, bh);
+
+            float dstL = Math.Clamp((float)screenRect.X, 0, cw);
+            float dstR = Math.Clamp((float)screenRect.Right, dstL, cw);
+            float dstT = Math.Clamp((float)screenRect.Y, 0, ch);
+            float dstB = Math.Clamp((float)screenRect.Bottom, dstT, ch);
+
+            if (dstL > 0 && dstT > 0 && srcCutT > 0) canvas.DrawBitmap(bmp, new SKRect(0, 0, srcCutL, srcCutT), new SKRect(0, 0, dstL, dstT), paint);
+            if (dstR - dstL > 0 && dstT > 0 && srcCutT > 0) canvas.DrawBitmap(bmp, new SKRect(srcCutL, 0, srcCutR, srcCutT), new SKRect(dstL, 0, dstR, dstT), paint);
+            if (cw - dstR > 0 && dstT > 0 && srcCutT > 0) canvas.DrawBitmap(bmp, new SKRect(srcCutR, 0, bw, srcCutT), new SKRect(dstR, 0, cw, dstT), paint);
+            if (dstL > 0 && dstB - dstT > 0) canvas.DrawBitmap(bmp, new SKRect(0, srcCutT, srcCutL, srcCutB), new SKRect(0, dstT, dstL, dstB), paint);
+            if (cw - dstR > 0 && dstB - dstT > 0) canvas.DrawBitmap(bmp, new SKRect(srcCutR, srcCutT, bw, srcCutB), new SKRect(dstR, dstT, cw, dstB), paint);
+            if (dstL > 0 && ch - dstB > 0 && bh - srcCutB > 0) canvas.DrawBitmap(bmp, new SKRect(0, srcCutB, srcCutL, bh), new SKRect(0, dstB, dstL, ch), paint);
+            if (dstR - dstL > 0 && ch - dstB > 0 && bh - srcCutB > 0) canvas.DrawBitmap(bmp, new SKRect(srcCutL, srcCutB, srcCutR, bh), new SKRect(dstL, dstB, dstR, ch), paint);
+            if (cw - dstR > 0 && ch - dstB > 0 && bh - srcCutB > 0) canvas.DrawBitmap(bmp, new SKRect(srcCutR, srcCutB, bw, bh), new SKRect(dstR, dstB, cw, ch), paint);
+        }
+        else if (!isLandscape && bh >= bw)
+        {
+            float cutL = cutout?.PortraitLeft ?? 0.0597f;
+            float cutR = cutout?.PortraitRight ?? 0.9403f;
+            float cutT = cutout?.PortraitTop ?? 0.17f;
+            float cutB = cutout?.PortraitBottom ?? 0.4675f;
+
+            int srcCutL = Math.Clamp((int)Math.Round(bw * cutL), 4, bw / 2 - 4);
+            int srcCutR = Math.Clamp((int)Math.Round(bw * cutR), bw / 2 + 4, bw - 4);
+            int srcCutT = Math.Clamp((int)Math.Round(bh * cutT), 8, bh / 2);
+            int srcCutB = Math.Clamp((int)Math.Round(bh * cutB), srcCutT + 4, bh - 8);
+
+            float dstT = Math.Clamp((float)screenRect.Y, 0, ch);
+            float dstB = Math.Clamp((float)screenRect.Bottom, dstT, ch);
+            float dstL = Math.Clamp((float)screenRect.X, 0, cw);
+            float dstR = Math.Clamp((float)screenRect.Right, dstL, cw);
+
+            if (dstL > 0 && dstT > 0) canvas.DrawBitmap(bmp, new SKRect(0, 0, srcCutL, srcCutT), new SKRect(0, 0, dstL, dstT), paint);
+            if (dstR - dstL > 0 && dstT > 0) canvas.DrawBitmap(bmp, new SKRect(srcCutL, 0, srcCutR, srcCutT), new SKRect(dstL, 0, dstR, dstT), paint);
+            if (cw - dstR > 0 && dstT > 0) canvas.DrawBitmap(bmp, new SKRect(srcCutR, 0, bw, srcCutT), new SKRect(dstR, 0, cw, dstT), paint);
+            if (dstL > 0 && dstB - dstT > 0) canvas.DrawBitmap(bmp, new SKRect(0, srcCutT, srcCutL, srcCutB), new SKRect(0, dstT, dstL, dstB), paint);
+            if (cw - dstR > 0 && dstB - dstT > 0) canvas.DrawBitmap(bmp, new SKRect(srcCutR, srcCutT, bw, srcCutB), new SKRect(dstR, dstT, cw, dstB), paint);
+            if (dstL > 0 && ch - dstB > 0) canvas.DrawBitmap(bmp, new SKRect(0, srcCutB, srcCutL, bh), new SKRect(0, dstB, dstL, ch), paint);
+            if (dstR - dstL > 0 && ch - dstB > 0) canvas.DrawBitmap(bmp, new SKRect(srcCutL, srcCutB, srcCutR, bh), new SKRect(dstL, dstB, dstR, ch), paint);
+            if (cw - dstR > 0 && ch - dstB > 0) canvas.DrawBitmap(bmp, new SKRect(srcCutR, srcCutB, bw, bh), new SKRect(dstR, dstB, cw, ch), paint);
+        }
+        else
+        {
+            DrawAdaptiveCustomPng(canvas, bmp, cw, ch, screenRect, dim);
+        }
     }
 
     private static void DrawAdaptiveCustomPng(SKCanvas canvas, SKBitmap bmp, int cw, int ch, Rect screenRect, float dim)

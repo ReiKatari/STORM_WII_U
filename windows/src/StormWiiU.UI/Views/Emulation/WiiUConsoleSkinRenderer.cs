@@ -1,6 +1,8 @@
 // Copyright (c) 2026 STORM TEAM. All rights reserved.
 // Licensed under the Mozilla Public License, Version 2.0 (MPL-2.0).
 
+using System.Collections.Concurrent;
+using System.Text.Json;
 using Avalonia;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
@@ -45,6 +47,204 @@ public sealed record ConsoleSkinPalette(
 /// </summary>
 public static class WiiUConsoleSkinRenderer
 {
+    private readonly record struct Skin3DCutout(float Left, float Top, float Right, float Bottom);
+
+    private readonly record struct Skin3DManifestEntry(
+        string Platform,
+        string Style,
+        string PortraitAssetFile,
+        string LandscapeAssetFile,
+        Skin3DCutout PortraitCutout,
+        Skin3DCutout LandscapeCutout);
+
+    private static readonly ConcurrentDictionary<string, SKBitmap?> s_skin3dCache = new();
+    private static readonly ConcurrentDictionary<string, Dictionary<string, Skin3DManifestEntry>> s_skin3dManifestCache = new();
+
+    private static string PlatformKeyFor(StormPlatform platform) => platform switch
+    {
+        StormPlatform.WiiUeShop => "wiiu_shop",
+        StormPlatform.WiiUHomebrew => "wiiu_homebrew",
+        _ => "wiiu",
+    };
+
+    private static string StyleKeyFor(ConsoleSkinPalette p)
+    {
+        string low = p.DisplayName.ToLowerInvariant();
+        if (low.Contains("white") || low.Contains("pearl") || low.Contains("basic") || low.Contains("silver")) return "pearl_white_3d";
+        if (low.Contains("blue") || low.Contains("cobalt") || low.Contains("cyan") || low.Contains("aroma") || low.Contains("aurora") || low.Contains("xenoblade")) return "cobalt_matte_3d";
+        if (low.Contains("black") || low.Contains("deluxe") || low.Contains("obsidian") || low.Contains("dark")) return "obsidian_3d";
+        if (low.Contains("crystal") || low.Contains("pcb") || low.Contains("smoke") || low.Contains("style") || low.Contains("splatoon")) return "atomic_smoke_3d";
+        return "classic_3d";
+    }
+
+    private static Dictionary<string, Skin3DManifestEntry> LoadSkin3DManifest(string manifestPath)
+    {
+        return s_skin3dManifestCache.GetOrAdd(manifestPath, p =>
+        {
+            var dict = new Dictionary<string, Skin3DManifestEntry>(StringComparer.OrdinalIgnoreCase);
+            if (!File.Exists(p)) return dict;
+            try
+            {
+                using var doc = JsonDocument.Parse(File.ReadAllText(p));
+                if (!doc.RootElement.TryGetProperty("skins", out var arr) || arr.ValueKind != JsonValueKind.Array)
+                    return dict;
+                foreach (var item in arr.EnumerateArray())
+                {
+                    string plat = item.TryGetProperty("platform", out var pe) ? (pe.GetString()?.Trim().ToLowerInvariant() ?? "") : "";
+                    string style = item.TryGetProperty("style", out var se) ? (se.GetString()?.Trim().ToLowerInvariant() ?? "") : "";
+                    if (string.IsNullOrEmpty(plat) || string.IsNullOrEmpty(style)) continue;
+
+                    string asset = item.TryGetProperty("assetFile", out var ae) ? (ae.GetString()?.Trim() ?? "") : "";
+                    string pAsset = item.TryGetProperty("portraitAssetFile", out var pae) ? (pae.GetString()?.Trim() ?? asset) : asset;
+                    string lAsset = item.TryGetProperty("landscapeAssetFile", out var lae) ? (lae.GetString()?.Trim() ?? asset) :
+                        (item.TryGetProperty("file", out var fe) ? (fe.GetString()?.Trim() ?? asset) : asset);
+
+                    Skin3DCutout ReadCutout(string arrProp, string prefix, float dL, float dT, float dR, float dB)
+                    {
+                        if (item.TryGetProperty(arrProp, out var cArr) && cArr.ValueKind == JsonValueKind.Array && cArr.GetArrayLength() > 0)
+                        {
+                            var c0 = cArr[0];
+                            float l = c0.TryGetProperty("left", out var le) && le.TryGetSingle(out var lv) ? lv : dL;
+                            float t = c0.TryGetProperty("top", out var te) && te.TryGetSingle(out var tv) ? tv : dT;
+                            float r = c0.TryGetProperty("right", out var re) && re.TryGetSingle(out var rv) ? rv : dR;
+                            float b = c0.TryGetProperty("bottom", out var be) && be.TryGetSingle(out var bv) ? bv : dB;
+                            return new Skin3DCutout(Math.Clamp(l, 0.01f, 0.45f), Math.Clamp(t, 0.01f, 0.45f), Math.Clamp(r, 0.55f, 0.99f), Math.Clamp(b, 0.25f, 0.98f));
+                        }
+                        float ReadSingle(string prop, float def) =>
+                            item.TryGetProperty(prop, out var el) && el.TryGetSingle(out float v) ? v : def;
+                        return new Skin3DCutout(
+                            Math.Clamp(ReadSingle(prefix + "Left", dL), 0.01f, 0.45f),
+                            Math.Clamp(ReadSingle(prefix + "Top", dT), 0.01f, 0.45f),
+                            Math.Clamp(ReadSingle(prefix + "Right", dR), 0.55f, 0.99f),
+                            Math.Clamp(ReadSingle(prefix + "Bottom", dB), 0.25f, 0.98f));
+                    }
+
+                    dict[$"{plat}/{style}"] = new Skin3DManifestEntry(
+                        plat, style, pAsset, lAsset,
+                        ReadCutout("cutouts", "portraitCutout", 0.05f, 0.125f, 0.95f, 0.3531f),
+                        ReadCutout("landscapeCutouts", "cutout", 0.175f, 0.1756f, 0.825f, 0.8244f));
+                }
+            }
+            catch
+            {
+            }
+            return dict;
+        });
+    }
+
+    private static string? ResolveSkins3DBaseDir()
+    {
+        string baseDir = AppContext.BaseDirectory;
+        string d1 = Path.Combine(baseDir, "assets", "skins3d");
+        if (Directory.Exists(d1)) return d1;
+        string d2 = Path.GetFullPath(Path.Combine(baseDir, "..", "..", "..", "assets", "skins3d"));
+        return Directory.Exists(d2) ? d2 : null;
+    }
+
+    private static SKBitmap? DecodeCappedBitmap(string path, int maxDimension = 2048)
+    {
+        try
+        {
+            using var stream = File.OpenRead(path);
+            using var codec = SKCodec.Create(stream);
+            if (codec == null) return SKBitmap.Decode(path);
+            var info = codec.Info;
+            if (info.Width <= 0 || info.Height <= 0) return null;
+            int maxDim = Math.Max(info.Width, info.Height);
+            if (maxDim > maxDimension)
+            {
+                float ratio = (float)maxDimension / maxDim;
+                var scaled = codec.GetScaledDimensions(ratio);
+                var scaledInfo = new SKImageInfo(scaled.Width, scaled.Height, SKColorType.Bgra8888, SKAlphaType.Premul);
+                var scaledBmp = new SKBitmap(scaledInfo);
+                var res = codec.GetPixels(scaledInfo, scaledBmp.GetPixels());
+                if (res == SKCodecResult.Success || res == SKCodecResult.IncompleteInput)
+                    return scaledBmp;
+                scaledBmp.Dispose();
+            }
+            var fullInfo = new SKImageInfo(info.Width, info.Height, SKColorType.Bgra8888, SKAlphaType.Premul);
+            var fullBmp = new SKBitmap(fullInfo);
+            var fullRes = codec.GetPixels(fullInfo, fullBmp.GetPixels());
+            if (fullRes != SKCodecResult.Success && fullRes != SKCodecResult.IncompleteInput)
+            {
+                fullBmp.Dispose();
+                return SKBitmap.Decode(path);
+            }
+            if (maxDim <= maxDimension) return fullBmp;
+            int tw = Math.Max(1, (int)Math.Round(info.Width * ((double)maxDimension / maxDim)));
+            int th = Math.Max(1, (int)Math.Round(info.Height * ((double)maxDimension / maxDim)));
+            var resized = fullBmp.Resize(new SKImageInfo(tw, th, SKColorType.Bgra8888, SKAlphaType.Premul), SKSamplingOptions.Default);
+            fullBmp.Dispose();
+            return resized;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static (SKBitmap? Bitmap, Skin3DCutout Cutout) LoadSkin3DAsset(StormPlatform platform, ConsoleSkinPalette palette, bool isLandscape)
+    {
+        var defCut = isLandscape ? new Skin3DCutout(0.175f, 0.1756f, 0.825f, 0.8244f) : new Skin3DCutout(0.05f, 0.125f, 0.95f, 0.3531f);
+        string? skinsDir = ResolveSkins3DBaseDir();
+        if (skinsDir == null) return (null, defCut);
+        string platKey = PlatformKeyFor(platform);
+        string styleKey = StyleKeyFor(palette);
+        var manifest = LoadSkin3DManifest(Path.Combine(skinsDir, "skins3d_manifest.json"));
+        manifest.TryGetValue($"{platKey}/{styleKey}", out var entry);
+        var cut = entry.Platform != null ? (isLandscape ? entry.LandscapeCutout : entry.PortraitCutout) : defCut;
+        string ck = $"{platKey}/{styleKey}|{(isLandscape ? "L" : "P")}";
+        var bmp = s_skin3dCache.GetOrAdd(ck, _ =>
+        {
+            List<string> rels = isLandscape
+                ? [entry.LandscapeAssetFile, $"{platKey}/{styleKey}_landscape.webp", entry.PortraitAssetFile, $"{platKey}/{styleKey}.webp"]
+                : [entry.PortraitAssetFile, $"{platKey}/{styleKey}.webp"];
+            foreach (string rel in rels.Where(r => !string.IsNullOrWhiteSpace(r)).Distinct())
+            {
+                string full = Path.Combine(skinsDir, rel.Replace('/', Path.DirectorySeparatorChar));
+                if (File.Exists(full))
+                {
+                    var decoded = DecodeCappedBitmap(full);
+                    if (decoded != null) return decoded;
+                }
+            }
+            return null;
+        });
+        return (bmp, cut);
+    }
+
+    private static void DrawNineSliceSkin(SKCanvas canvas, SKBitmap bmp, int cw, int ch, Rect screenRect, Skin3DCutout cut, bool nightDimming)
+    {
+        int bw = Math.Max(4, bmp.Width);
+        int bh = Math.Max(4, bmp.Height);
+        int srcCutL = Math.Clamp((int)Math.Round(bw * cut.Left), 4, bw / 2 - 4);
+        int srcCutR = Math.Clamp((int)Math.Round(bw * cut.Right), bw / 2 + 4, bw - 4);
+        int srcCutT = Math.Clamp((int)Math.Round(bh * cut.Top), 4, bh / 2 - 2);
+        int srcCutB = Math.Clamp((int)Math.Round(bh * cut.Bottom), srcCutT + 4, bh - 4);
+
+        float dstL = Math.Clamp((float)screenRect.X, 0, cw);
+        float dstR = Math.Clamp((float)screenRect.Right, dstL, cw);
+        float dstT = Math.Clamp((float)screenRect.Y, 0, ch);
+        float dstB = Math.Clamp((float)screenRect.Bottom, dstT, ch);
+
+        using var bgPaint = new SKPaint { Color = SKColor.Parse("#06080E") };
+        canvas.DrawRect(0, 0, cw, ch, bgPaint);
+
+        using var paint = new SKPaint { IsAntialias = true };
+        if (nightDimming)
+        {
+            paint.Color = new SKColor(180, 180, 180, 255);
+        }
+
+        if (dstL > 0 && dstT > 0) canvas.DrawBitmap(bmp, new SKRect(0, 0, srcCutL, srcCutT), new SKRect(0, 0, dstL, dstT), paint);
+        if (dstR - dstL > 0 && dstT > 0) canvas.DrawBitmap(bmp, new SKRect(srcCutL, 0, srcCutR, srcCutT), new SKRect(dstL, 0, dstR, dstT), paint);
+        if (cw - dstR > 0 && dstT > 0) canvas.DrawBitmap(bmp, new SKRect(srcCutR, 0, bw, srcCutT), new SKRect(dstR, 0, cw, dstT), paint);
+        if (dstL > 0 && dstB - dstT > 0) canvas.DrawBitmap(bmp, new SKRect(0, srcCutT, srcCutL, srcCutB), new SKRect(0, dstT, dstL, dstB), paint);
+        if (cw - dstR > 0 && dstB - dstT > 0) canvas.DrawBitmap(bmp, new SKRect(srcCutR, srcCutT, bw, srcCutB), new SKRect(dstR, dstT, cw, dstB), paint);
+        if (dstL > 0 && ch - dstB > 0) canvas.DrawBitmap(bmp, new SKRect(0, srcCutB, srcCutL, bh), new SKRect(0, dstB, dstL, ch), paint);
+        if (dstR - dstL > 0 && ch - dstB > 0) canvas.DrawBitmap(bmp, new SKRect(srcCutL, srcCutB, srcCutR, bh), new SKRect(dstL, dstB, dstR, ch), paint);
+        if (cw - dstR > 0 && ch - dstB > 0) canvas.DrawBitmap(bmp, new SKRect(srcCutR, srcCutB, bw, bh), new SKRect(dstR, dstB, cw, ch), paint);
+    }
     public static ConsoleSkinPalette GetWiiUPalette(WiiUConsoleSkin skin) => skin switch
     {
         WiiUConsoleSkin.BasicWhite => new("Wii U Basic White", SKColor.Parse("#F1F5F9"), SKColor.Parse("#CBD5E1"), SKColor.Parse("#64748B"), SKColor.Parse("#1E293B"), SKColor.Parse("#009AC7"), SKColor.Parse("#334155"), SKColor.Parse("#0F172A"), SKColor.Parse("#38BDF8"), HardwareShellForm.WiiUBasic, false, false, "NINTENDO WII U"),
@@ -133,8 +333,8 @@ public static class WiiUConsoleSkinRenderer
         bool rotated = custom != null && (custom.RotationDeg == 90 || custom.RotationDeg == 270);
         double srcW = Math.Max(1, rotated ? nativeH : nativeW);
         double srcH = Math.Max(1, rotated ? nativeW : nativeH);
+        var scaleMode = StormWiiUUiState.Instance.Emulator.ResolveEffectiveScaleMode(settings);
         double aspect = srcW / srcH;
-        if (rotated) aspect = 1.0 / aspect;
 
         int preset = custom?.ScreenPreset ?? 0;
 
@@ -144,12 +344,12 @@ public static class WiiUConsoleSkinRenderer
             double boxW = Math.Max(80, width * Math.Clamp(custom.WidthFraction, 0.25f, 1.0f));
             double boxH = Math.Max(64, height * Math.Clamp(custom.HeightFraction, 0.20f, 1.0f));
             double cDrawW, cDrawH;
-            if (settings.ScaleMode == WiiUScaleMode.StretchFill)
+            if (scaleMode == WiiUScaleMode.StretchFill)
             {
                 cDrawW = boxW;
                 cDrawH = boxH;
             }
-            else if (settings.ScaleMode == WiiUScaleMode.IntegerPixelPerfect)
+            else if (scaleMode == WiiUScaleMode.IntegerPixelPerfect)
             {
                 int k = Math.Max(1, (int)Math.Floor(Math.Min(boxW / srcW, boxH / srcH)));
                 cDrawW = Math.Min(boxW, srcW * k);
@@ -224,12 +424,12 @@ public static class WiiUConsoleSkinRenderer
         double availH = Math.Max(64, height - padTop - padBottom);
 
         double drawW, drawH;
-        if (settings.ScaleMode == WiiUScaleMode.StretchFill && none)
+        if (scaleMode == WiiUScaleMode.StretchFill && none)
         {
             drawW = availW;
             drawH = availH;
         }
-        else if (settings.ScaleMode == WiiUScaleMode.IntegerPixelPerfect)
+        else if (scaleMode == WiiUScaleMode.IntegerPixelPerfect)
         {
             int k = Math.Max(1, (int)Math.Floor(Math.Min(availW / srcW, availH / srcH)));
             drawW = Math.Min(availW, srcW * k);
@@ -319,6 +519,20 @@ public static class WiiUConsoleSkinRenderer
                 canvas.DrawText(WiiULoc.T("SkinNoneUpper"), w * 0.5f, h * 0.54f, SKTextAlign.Center, txtFont, txtPaint);
             }
             return;
+        }
+
+        if (!isPreview)
+        {
+            var (skinBmp, skinCutout) = LoadSkin3DAsset(platform, p, w >= h);
+            if (skinBmp != null && skinBmp.Width > 0 && skinBmp.Height > 0)
+            {
+                var hole = new SKRoundRect(new SKRect((float)screenRect.X, (float)screenRect.Y, (float)screenRect.Right, (float)screenRect.Bottom), 6f, 6f);
+                canvas.Save();
+                canvas.ClipRoundRect(hole, SKClipOperation.Difference, true);
+                DrawNineSliceSkin(canvas, skinBmp, w, h, screenRect, skinCutout, nightDimming);
+                canvas.Restore();
+                return;
+            }
         }
 
         float sx = (float)screenRect.X;

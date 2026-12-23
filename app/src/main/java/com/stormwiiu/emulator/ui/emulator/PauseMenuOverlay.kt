@@ -134,6 +134,7 @@ import com.stormwiiu.emulator.ui.common.StormChoiceOption
 import com.stormwiiu.emulator.ui.common.StormDsDialogScaffold
 import com.stormwiiu.emulator.ui.common.StormDsPreferenceCard
 import com.stormwiiu.emulator.ui.common.StormDsSwitch
+import com.stormwiiu.emulator.ui.common.StormHintTrigger
 import com.stormwiiu.emulator.ui.common.StormModalBackBarReservedHeight
 import com.stormwiiu.emulator.ui.common.StormSettingsChoiceDialog
 import com.stormwiiu.emulator.ui.common.stormHorizontalSafePadding
@@ -251,7 +252,7 @@ fun PauseMenuOverlay(
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.screenWidthDp > configuration.screenHeightDp
     val cfg = WiiUPrefs.coreConfigState.value
-    val uiPrefs = remember(context) { context.getSharedPreferences("gbca_ui_prefs", Context.MODE_PRIVATE) }
+    val uiPrefs = remember(context) { context.getSharedPreferences("storm_wii_u_ui_prefs", Context.MODE_PRIVATE) }
 
     var subDialog by remember { mutableStateOf(PauseSubDialog.NONE) }
     var confirmAction by remember { mutableStateOf(ConfirmAction.NONE) }
@@ -481,12 +482,15 @@ PauseTileItem("sensors", stringResource(R.string.pause_sensors), Icons.Filled.Se
             if (isLandscapePauseSplit) {
                 val leftPaneWeight = 0.42f
                 val pauseOverlayProf = WiiUPrefs.getOverlayProfile(system)
+                val pauseRomKey = remember(rom) { RomRepository.getRomStorageKey(rom) }
+                val pauseFilterOverride = uiPrefs.getInt("rom_override_filter_$pauseRomKey", -1)
+                val effectivePauseFilter = if (pauseFilterOverride >= 0) pauseFilterOverride else pauseOverlayProf.shaderOverlay
                 val isVulkanActive = activeBackendLabel.startsWith("Vulkan", ignoreCase = true) || cfg.graphicsBackend == 1
                 val pauseRefreshHz = remember { readDisplayRefreshHz(context) }
                 val pauseVideoInterlock = computeVideoInterlockState(
                     cfg = cfg,
                     activeSlangpPath = pauseOverlayProf.retroArchShaderPath,
-                    effectiveFilter = pauseOverlayProf.shaderOverlay,
+                    effectiveFilter = effectivePauseFilter,
                     isVulkan = isVulkanActive,
                     displayRefreshHz = pauseRefreshHz,
                     fsrQualityMode = cfg.fsrQualityMode,
@@ -776,6 +780,10 @@ PauseTileItem("sensors", stringResource(R.string.pause_sensors), Icons.Filled.Se
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.weight(1f, fill = false),
                                 )
+                                StormHintTrigger(
+                                    title = stringResource(R.string.pause_extended_menu),
+                                    hint = stringResource(R.string.pause_customize),
+                                )
                                 Switch(
                                     checked = isExtended,
                                     onCheckedChange = { v -> WiiUPrefs.updateCoreConfig { it.copy(extendedPauseMenu = v) } },
@@ -1022,12 +1030,15 @@ PauseTileItem("sensors", stringResource(R.string.pause_sensors), Icons.Filled.Se
             }
 
             val pauseOverlayProf = WiiUPrefs.getOverlayProfile(system)
+            val pauseRomKey = remember(rom) { RomRepository.getRomStorageKey(rom) }
+            val pauseFilterOverride = uiPrefs.getInt("rom_override_filter_$pauseRomKey", -1)
+            val effectivePauseFilter = if (pauseFilterOverride >= 0) pauseFilterOverride else pauseOverlayProf.shaderOverlay
             val isVulkanActive = activeBackendLabel.startsWith("Vulkan", ignoreCase = true) || cfg.graphicsBackend == 1
             val pauseRefreshHz = remember { readDisplayRefreshHz(context) }
             val pauseVideoInterlock = computeVideoInterlockState(
                 cfg = cfg,
                 activeSlangpPath = pauseOverlayProf.retroArchShaderPath,
-                effectiveFilter = pauseOverlayProf.shaderOverlay,
+                effectiveFilter = effectivePauseFilter,
                 isVulkan = isVulkanActive,
                 displayRefreshHz = pauseRefreshHz,
                 fsrQualityMode = cfg.fsrQualityMode,
@@ -1103,6 +1114,10 @@ PauseTileItem("sensors", stringResource(R.string.pause_sensors), Icons.Filled.Se
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
+                        )
+                        StormHintTrigger(
+                            title = stringResource(R.string.pause_extended_menu),
+                            hint = stringResource(R.string.pause_customize),
                         )
                     }
                     Switch(
@@ -1194,6 +1209,7 @@ PauseTileItem("sensors", stringResource(R.string.pause_sensors), Icons.Filled.Se
             onDismiss = { subDialog = PauseSubDialog.NONE },
         )
         PauseSubDialog.VIDEO -> VideoSettingsDialog(
+            rom = rom,
             system = system,
             isVulkanActive = activeBackendLabel.startsWith("Vulkan", ignoreCase = true) || cfg.graphicsBackend == 1,
             liveFrameBitmap = liveFrameBitmap,
@@ -1787,6 +1803,7 @@ private fun SaveSlotsDialog(
 
 @Composable
 private fun VideoSettingsDialog(
+    rom: RomEntry,
     system: ConsoleSystem,
     isVulkanActive: Boolean,
     liveFrameBitmap: Bitmap? = null,
@@ -1797,7 +1814,10 @@ private fun VideoSettingsDialog(
     val context = LocalContext.current
     val cfg = WiiUPrefs.coreConfigState.value
     val overlayProf = WiiUPrefs.getOverlayProfile(system)
-    val activeFilter = overlayProf.shaderOverlay
+    val uiPrefs = remember(context) { context.getSharedPreferences("storm_wii_u_ui_prefs", Context.MODE_PRIVATE) }
+    val romKey = remember(rom) { RomRepository.getRomStorageKey(rom) }
+    var romFilterOverride by remember(romKey) { mutableIntStateOf(uiPrefs.getInt("rom_override_filter_$romKey", -1)) }
+    val activeFilter = if (romFilterOverride >= 0) romFilterOverride else overlayProf.shaderOverlay
     val displayRefreshHz = remember { readDisplayRefreshHz(context) }
     val interlock = computeVideoInterlockState(
         cfg = cfg,
@@ -1950,6 +1970,11 @@ val fsrQualities = listOf(
 
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.wiiu_async_shader_compile), color = colors.text, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                    StormHintTrigger(
+                        title = stringResource(R.string.wiiu_async_shader_compile),
+                        hint = stringResource(R.string.wiiu_async_shader_compile),
+                    )
+                    Spacer(Modifier.width(6.dp))
                     WatermelonSwitch(
                         checked = cfg.asyncShaderCompile,
                         onCheckedChange = { c ->
@@ -2050,9 +2075,14 @@ val fsrQualities = listOf(
                             .background(if (sel) colors.greenDim else colors.surface2)
                             .border(1.dp, if (sel) colors.green else colors.line, RoundedCornerShape(9.dp))
                             .clickable(enabled = rowEnabled) {
-                                WiiUPrefs.updateOverlayProfile(system) { it.copy(shaderOverlay = id, retroArchShaderPath = "") }
-                                WiiUPrefs.updateCoreConfig { it.copy(videoFilter = id) }
-                                runCatching { NativeCore.nativeSetRetroArchShader("") }
+                                if (romFilterOverride >= 0) {
+                                    romFilterOverride = id
+                                    uiPrefs.edit().putInt("rom_override_filter_$romKey", id).apply()
+                                } else {
+                                    WiiUPrefs.updateOverlayProfile(system) { it.copy(shaderOverlay = id, retroArchShaderPath = "") }
+                                    WiiUPrefs.updateCoreConfig { it.copy(videoFilter = id) }
+                                    runCatching { NativeCore.nativeSetRetroArchShader("") }
+                                }
                                 onConfigApplied()
                             }
                             .padding(horizontal = 10.dp, vertical = 8.dp),
@@ -2152,6 +2182,11 @@ val fsrQualities = listOf(
                             fontSize = 10.5.sp,
                         )
                     }
+                    StormHintTrigger(
+                        title = stringResource(R.string.vid_frame_gen_title),
+                        hint = stringResource(R.string.vid_frame_gen_sub),
+                    )
+                    Spacer(Modifier.width(6.dp))
                     StormDsSwitch(
                         checked = cfg.frameGenerationEnabled && frameGenEnabled,
                         enabled = frameGenEnabled,
@@ -2323,7 +2358,7 @@ private fun AudioMixerDialog(
                     WiiUPrefs.updateCoreConfig { it.copy(masterVolume = masterVolSlider) }
                     onConfigApplied()
                 },
-                valueRange = 0f..1.5f,
+                valueRange = 0f..2.0f,
                 colors = SliderDefaults.colors(thumbColor = colors.green, activeTrackColor = colors.green),
             )
 
