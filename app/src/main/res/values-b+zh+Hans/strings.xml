@@ -230,7 +230,7 @@
     <string name="update_latest">已是最新版本 %s</string>
     <string name="update_available_fmt">有可用更新: %s</string>
     <string name="update_dialog_title">发现新版本</string>
-    <string name="update_dialog_size_mb_fmt">大小 %.1f MB</string>
+    <string name="update_dialog_size_mb_fmt">大小 %1$.1f MB</string>
     <string name="update_now">更新</string>
     <string name="update_skip">跳过此版本</string>
     <string name="update_install">安装更新</string>
@@ -782,12 +782,12 @@
     <string name="skin_gbc_clear_green">透明祖母绿</string>
     <string name="skin_gbc_pikachu">宝可梦 皮卡丘与皮丘</string>
     <string name="skin_gbc_gold_silver">宝可梦 金 / 银</string>
-    <string name="btn_style_dmg_magenta">Wii U Classic</string>
-    <string name="btn_style_gbc_atomic">Wii U Crimson</string>
-    <string name="btn_style_gba_indigo">Wii U Ruby</string>
-    <string name="btn_style_gba_glacier">Wii U Glacier</string>
-    <string name="btn_style_gbasp_cobalt">Wii U Cobalt</string>
-    <string name="btn_style_micro_famicom">Wii U Neon Blue</string>
+    <string name="btn_style_dmg_magenta">Wii U 经典</string>
+    <string name="btn_style_gbc_atomic">Wii U 绯红</string>
+    <string name="btn_style_gba_indigo">Wii U 红宝石</string>
+    <string name="btn_style_gba_glacier">Wii U 冰川</string>
+    <string name="btn_style_gbasp_cobalt">Wii U 钴蓝</string>
+    <string name="btn_style_micro_famicom">Wii U 霓虹蓝</string>
     <string name="btn_style_storm_neon">STORM 霓虹</string>
     <string name="btn_style_matte_dark">哑光黑</string>
     <string name="btn_style_crystal_glass">水晶玻璃</string>

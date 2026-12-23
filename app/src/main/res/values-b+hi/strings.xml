@@ -230,7 +230,7 @@
     <string name="update_latest">आपके पास नवीनतम संस्करण %s है</string>
     <string name="update_available_fmt">अपडेट उपलब्ध है: %s</string>
     <string name="update_dialog_title">अपडेट उपलब्ध है</string>
-    <string name="update_dialog_size_mb_fmt">%.1f एमबी</string>
+    <string name="update_dialog_size_mb_fmt">%1$.1f एमबी</string>
     <string name="update_now">अपडेट करें</string>
     <string name="update_skip">छोड़ें</string>
     <string name="update_install">अपडेट इंस्टॉल करें</string>
@@ -1342,7 +1342,7 @@
     <string name="ctrl_section_vs">Nintendo Vs. System</string>
     <string name="ctrl_section_pc10">Nintendo PlayChoice-10</string>
     <string name="ctrl_section_nesmaker">NESmaker</string>
-    <string name="bezel_chip_nes">8-BIT NES</string>
+    <string name="bezel_chip_nes">8-बिट NES</string>
     <string name="bezel_chip_famicom">फैमीकॉम</string>
     <string name="bezel_chip_fds">डिस्क सिस्टम</string>
     <string name="bezel_chip_dendy">DENDY 50 हर्ट्ज़</string>

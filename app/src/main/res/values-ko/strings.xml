@@ -230,7 +230,7 @@
     <string name="update_latest">최신 버전 %s 입니다</string>
     <string name="update_available_fmt">업데이트 가능: %s</string>
     <string name="update_dialog_title">업데이트 가능</string>
-    <string name="update_dialog_size_mb_fmt">크기 %.1f MB</string>
+    <string name="update_dialog_size_mb_fmt">크기 %1$.1f MB</string>
     <string name="update_now">업데이트</string>
     <string name="update_skip">건너뛰기</string>
     <string name="update_install">업데이트 설치</string>
@@ -782,12 +782,12 @@
     <string name="skin_gbc_clear_green">클리어 에메랄드</string>
     <string name="skin_gbc_pikachu">포켓몬 피카츄 &amp; 피츄</string>
     <string name="skin_gbc_gold_silver">포켓몬 골드 / 실버</string>
-    <string name="btn_style_dmg_magenta">Wii U Classic</string>
-    <string name="btn_style_gbc_atomic">Wii U Crimson</string>
-    <string name="btn_style_gba_indigo">Wii U Ruby</string>
-    <string name="btn_style_gba_glacier">Wii U Glacier</string>
-    <string name="btn_style_gbasp_cobalt">Wii U Cobalt</string>
-    <string name="btn_style_micro_famicom">Wii U Neon Blue</string>
+    <string name="btn_style_dmg_magenta">Wii U 클래식</string>
+    <string name="btn_style_gbc_atomic">Wii U 크림슨</string>
+    <string name="btn_style_gba_indigo">Wii U 루비</string>
+    <string name="btn_style_gba_glacier">Wii U 글레이셔</string>
+    <string name="btn_style_gbasp_cobalt">Wii U 코발트</string>
+    <string name="btn_style_micro_famicom">Wii U 네온 블루</string>
     <string name="btn_style_storm_neon">STORM 네온</string>
     <string name="btn_style_matte_dark">매트 다크</string>
     <string name="btn_style_crystal_glass">크리스탈 글래스</string>
@@ -1342,7 +1342,7 @@
     <string name="ctrl_section_vs">Nintendo Vs. System</string>
     <string name="ctrl_section_pc10">Nintendo PlayChoice-10</string>
     <string name="ctrl_section_nesmaker">NESmaker</string>
-    <string name="bezel_chip_nes">8-BIT NES</string>
+    <string name="bezel_chip_nes">8비트 NES</string>
     <string name="bezel_chip_famicom">패미컴</string>
     <string name="bezel_chip_fds">디스크 시스템</string>
     <string name="bezel_chip_dendy">DENDY 50헤르츠</string>

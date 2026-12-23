@@ -364,5 +364,24 @@ public sealed class AuroraLocalizationService
             ["TrayExit"] = "बाहर निकलें",
             ["UpdaterBothMirrorsFailed"] = "GitHub Releases और STORM GAMES WORLD मिरर से कनेक्ट नहीं हो सका।"
         };
+
+        // 12. Indonesian (id)
+        _stringTables[AuroraLanguage.Indonesian] = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["AppTitle"] = "STORM WII U",
+            ["Play"] = "Mainkan",
+            ["Pause"] = "Jeda",
+            ["Stop"] = "Berhenti",
+            ["Settings"] = "Pengaturan",
+            ["Library"] = "Pustaka",
+            ["Favorites"] = "Favorit",
+            ["Recent"] = "Baru Dimainkan",
+            ["Search"] = "Cari...",
+            ["UpdateAvailable"] = "Pembaruan tersedia",
+            ["Exit"] = "Keluar",
+            ["TrayOpenMainWindow"] = "Buka jendela utama",
+            ["TrayExit"] = "Keluar",
+            ["UpdaterBothMirrorsFailed"] = "Gagal terhubung ke GitHub Releases dan mirror STORM GAMES WORLD."
+        };
     }
 }

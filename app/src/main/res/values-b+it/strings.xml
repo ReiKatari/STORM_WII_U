@@ -230,7 +230,7 @@
     <string name="update_latest">Hai l\'ultima versione %s</string>
     <string name="update_available_fmt">Aggiornamento disponibile: %s</string>
     <string name="update_dialog_title">Aggiornamento disponibile</string>
-    <string name="update_dialog_size_mb_fmt">%.1f MB dimensione</string>
+    <string name="update_dialog_size_mb_fmt">%1$.1f MB dimensione</string>
     <string name="update_now">Aggiorna</string>
     <string name="update_skip">Salta</string>
     <string name="update_install">Installa aggiornamento</string>

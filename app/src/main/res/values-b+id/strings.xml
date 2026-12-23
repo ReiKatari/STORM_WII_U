@@ -58,7 +58,7 @@
     <string name="cat_library_data">Pustaka &amp; Data</string>
     <string name="cat_app_system">Aplikasi &amp; Sistem</string>
     <string name="set_system_title">Sistem</string>
-    <string name="set_system_summary">Unified STORM WII U core, old &amp; new device optimization, BIOS, rewind</string>
+    <string name="set_system_summary">Inti STORM WII U terpadu, optimasi perangkat lama &amp; baru, BIOS, putar balik</string>
     <string name="set_video_title">Video &amp; Tampilan</string>
     <string name="set_video_summary">OpenGL ES / Vulkan, AMD FSR 1/3, Frame Gen 120 FPS, shader, fosfor</string>
     <string name="set_audio_title">Suara</string>
@@ -341,7 +341,7 @@
     <string name="skin_subtitle">Casing 3D independen untuk seluruh 7 platform Wii U</string>
     <string name="skin_brightness_fmt">Kecerahan Cangkang (%s)</string>
     <string name="skin_none">Tanpa Skin (Layar Penuh)</string>
-    <string name="boot_initializing">Initializing STORM WII U...</string>
+    <string name="boot_initializing">Menginisialisasi STORM WII U...</string>
     <string name="overlay_separate_ab">Pisahkan tombol A dan B</string>
     <string name="overlay_ab_spacing">Jarak Tombol A / B</string>
     <string name="screen_preset_title">Mode Tampilan Layar</string>
@@ -419,7 +419,7 @@
     <string name="ra_lb_submitted_fmt">Papan peringkat dikirim: %1$s (%2$s)</string>
     <string name="about_legal_section">Hukum &amp; Privasi</string>
     <string name="about_privacy_policy">Kebijakan Privasi</string>
-    <string name="about_privacy_policy_sub">View STORM WII U privacy policy on GitHub</string>
+    <string name="about_privacy_policy_sub">Lihat kebijakan privasi STORM WII U di GitHub</string>
     <string name="about_third_party_licenses">Inti &amp; lisensi sumber terbuka</string>
     <string name="about_third_party_licenses_sub">rcheevos, librashader, Oboe dan lisensi sumber terbuka</string>
     <string name="shader_desc_fsr1">AMD FidelityFX Super Resolution 1 (EASU + penajaman RCAS)</string>
@@ -1199,17 +1199,17 @@
     <string name="bezel_picker_title">Bezel Layar &amp; Seni Samping</string>
     <string name="bezel_choose_btn">Pilih</string>
     <string name="bezel_auto_adapt_hint">Bezel otomatis menyesuaikan antara pilar samping lanskap dan spanduk konsol potret</string>
-    <string name="bezel_import_png">Import PNG Bezel (RetroArch / Bezel Project)</string>
+    <string name="bezel_import_png">Impor Bezel PNG (RetroArch / Bezel Project)</string>
     <string name="bezel_import_png_sub">Menyesuaikan potongan lanskap &amp; potret otomatis dari PNG, JPG, atau WebP</string>
     <string name="bezel_dimming_title">Kecerahan Bezel</string>
     <string name="bezel_style_none">Tidak Ada (Bersih)</string>
     <string name="bezel_style_none_desc">Batas hitam murni tanpa karya seni samping</string>
     <string name="bezel_style_hardware_art">Seni Perangkat Keras</string>
-    <string name="bezel_style_hardware_art_desc">Console &amp; controller side artwork inspired by RetroArch</string>
+    <string name="bezel_style_hardware_art_desc">Karya seni sisi konsol &amp; pengontrol yang terinspirasi oleh RetroArch</string>
     <string name="bezel_style_cartridge">Seni Kartrid</string>
     <string name="bezel_style_cartridge_desc">Panel samping kartrid sistem &amp; kisi retro</string>
     <string name="bezel_style_super_border">Bingkai Studio</string>
-    <string name="bezel_style_super_border_desc">Architectural handheld studio bezel frame</string>
+    <string name="bezel_style_super_border_desc">Bingkai bezel studio genggam arsitektural</string>
     <string name="bezel_style_cyber_arcade">Arkade Siber</string>
     <string name="bezel_style_cyber_arcade_desc">Pilar samping laser STORM NEON</string>
     <string name="bezel_style_museum_dark">Museum Gelap</string>
@@ -1217,7 +1217,7 @@
     <string name="bezel_style_retro_magazine">Retro 90-an</string>
     <string name="bezel_style_retro_magazine_desc">Cetakan konsol retro geometris tahun 90-an</string>
     <string name="bezel_style_custom">PNG Kustom</string>
-    <string name="bezel_style_custom_desc">Imported custom RetroArch / Bezel Project overlay</string>
+    <string name="bezel_style_custom_desc">Overlay RetroArch / Bezel Project kustom diimpor</string>
     <string name="shader_name_dot_glsl">dot.glsl (LCD Matriks Titik)</string>
     <string name="shader_desc_dot_glsl">Shader kisi piksel klasik RetroArch dot.glsl</string>
     <string name="shader_name_lcd_grid_v2">Kisi LCD v2 (RetroArch)</string>

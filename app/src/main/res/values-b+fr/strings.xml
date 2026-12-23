@@ -230,7 +230,7 @@
     <string name="update_latest">Vous avez la dernière version %s</string>
     <string name="update_available_fmt">Mise à jour disponible : %s</string>
     <string name="update_dialog_title">Mise à jour disponible</string>
-    <string name="update_dialog_size_mb_fmt">%.1f Mo</string>
+    <string name="update_dialog_size_mb_fmt">%1$.1f Mo</string>
     <string name="update_now">Mettre à jour</string>
     <string name="update_skip">Ignorer</string>
     <string name="update_install">Installer la mise à jour</string>
@@ -782,12 +782,12 @@
     <string name="skin_gbc_clear_green">Émeraude transparent</string>
     <string name="skin_gbc_pikachu">Pokémon Pikachu &amp; Pichu</string>
     <string name="skin_gbc_gold_silver">Pokemon Or / Argent</string>
-    <string name="btn_style_dmg_magenta">Wii U Classic</string>
-    <string name="btn_style_gbc_atomic">Wii U Crimson</string>
-    <string name="btn_style_gba_indigo">Wii U Ruby</string>
+    <string name="btn_style_dmg_magenta">Wii U Classique</string>
+    <string name="btn_style_gbc_atomic">Wii U Cramoisi</string>
+    <string name="btn_style_gba_indigo">Wii U Rubis</string>
     <string name="btn_style_gba_glacier">Wii U Glacier</string>
     <string name="btn_style_gbasp_cobalt">Wii U Cobalt</string>
-    <string name="btn_style_micro_famicom">Wii U Neon Blue</string>
+    <string name="btn_style_micro_famicom">Wii U Bleu néon</string>
     <string name="btn_style_storm_neon">STORM NÉON</string>
     <string name="btn_style_matte_dark">Sombre mat</string>
     <string name="btn_style_crystal_glass">Verre cristal</string>
@@ -1370,7 +1370,7 @@
     <string name="skin_fc_av_hvc101">AV Famicom HVC-101 (Japon)</string>
     <string name="skin_fc_twin_red">Twin Famicom Rouge</string>
     <string name="skin_fc_twin_black">Twin Famicom Noir</string>
-    <string name="skin_fc_sharp_c1">Sharp C1 Famicom TV</string>
+    <string name="skin_fc_sharp_c1">TV Sharp C1 Famicom</string>
     <string name="skin_fc_titler">Famicom Titler (S-Video)</string>
     <string name="skin_fc_gold_edition">Famicom Disque Or</string>
     <string name="skin_fc_transparent_crystal">Famicom Cristal Transparent</string>

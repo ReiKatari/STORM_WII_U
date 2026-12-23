@@ -230,7 +230,7 @@
     <string name="update_latest">Tienes la última versión %s</string>
     <string name="update_available_fmt">Actualización disponible: %s</string>
     <string name="update_dialog_title">Actualización disponible</string>
-    <string name="update_dialog_size_mb_fmt">%.1f MB tamaño</string>
+    <string name="update_dialog_size_mb_fmt">%1$.1f MB tamaño</string>
     <string name="update_now">Actualizar</string>
     <string name="update_skip">Omitir</string>
     <string name="update_install">Instalar actualización</string>
@@ -782,12 +782,12 @@
     <string name="skin_gbc_clear_green">Esmeralda transparente</string>
     <string name="skin_gbc_pikachu">Pokemon Pikachu y Pichu</string>
     <string name="skin_gbc_gold_silver">Pokemon Oro / Plata</string>
-    <string name="btn_style_dmg_magenta">Wii U Classic</string>
-    <string name="btn_style_gbc_atomic">Wii U Crimson</string>
-    <string name="btn_style_gba_indigo">Wii U Ruby</string>
-    <string name="btn_style_gba_glacier">Wii U Glacier</string>
-    <string name="btn_style_gbasp_cobalt">Wii U Cobalt</string>
-    <string name="btn_style_micro_famicom">Wii U Neon Blue</string>
+    <string name="btn_style_dmg_magenta">Wii U Clásica</string>
+    <string name="btn_style_gbc_atomic">Wii U Carmesí</string>
+    <string name="btn_style_gba_indigo">Wii U Rubí</string>
+    <string name="btn_style_gba_glacier">Wii U Glaciar</string>
+    <string name="btn_style_gbasp_cobalt">Wii U Cobalto</string>
+    <string name="btn_style_micro_famicom">Wii U Azul Neón</string>
     <string name="btn_style_storm_neon">STORM NEÓN</string>
     <string name="btn_style_matte_dark">Oscuro mate</string>
     <string name="btn_style_crystal_glass">Cristal</string>
