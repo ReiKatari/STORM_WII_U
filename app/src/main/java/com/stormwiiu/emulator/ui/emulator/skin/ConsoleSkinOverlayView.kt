@@ -613,6 +613,66 @@ private fun DrawScope.drawSkin3DWebpFrame(
     if (dstL > 0 && dstBotH > 0) drawImage(bmp, IntOffset(0, srcCutB), IntSize(srcCutL, (bh - srcCutB).coerceAtLeast(1)), IntOffset(0, dstB), IntSize(dstL, dstBotH), colorFilter = dimFilter)
     if (midDstW > 0 && dstBotH > 0) drawImage(bmp, IntOffset(srcCutL, srcCutB), IntSize(midSrcW, (bh - srcCutB).coerceAtLeast(1)), IntOffset(dstL, dstB), IntSize(midDstW, dstBotH), colorFilter = dimFilter)
     if (dstRightW > 0 && dstBotH > 0) drawImage(bmp, IntOffset(srcCutR, srcCutB), IntSize((bw - srcCutR).coerceAtLeast(1), (bh - srcCutB).coerceAtLeast(1)), IntOffset(dstR, dstB), IntSize(dstRightW, dstBotH), colorFilter = dimFilter)
+    if (cw > ch && bw > bh * 1.3f && dstL > 16 && dstRightW > 16) {
+        // Landscape 3D studio frames bake placeholder controls inside the rounded wing rails.
+        // Mask only the interior with the clean brushed strip from the same wing (keeping outer borders, title plate, and bevel intact).
+        val inOuter = (18f / 1600f)
+        val inInner = (248f / 1600f)
+        val srcStripT = (bh * 0.216f).roundToInt().coerceIn(0, bh - 2)
+        val srcStripB = (bh * 0.283f).roundToInt().coerceIn(srcStripT + 2, bh)
+        val srcStripH = (srcStripB - srcStripT).coerceAtLeast(1)
+        val dstInT = ch * (22f / 900f)
+        val dstInB = ch * (878f / 900f)
+        val dstInH = dstInB - dstInT
+        val dstInHInt = dstInH.roundToInt().coerceAtLeast(1)
+        val dstInTInt = dstInT.roundToInt()
+        val ry = ch * (36f / 900f)
+
+        val lSrc0 = (bw * inOuter).roundToInt().coerceIn(0, srcCutL - 2)
+        val lSrc1 = (bw * inInner).roundToInt().coerceIn(lSrc0 + 2, srcCutL)
+        val lDst0 = dstL * (lSrc0.toFloat() / srcCutL.toFloat())
+        val lDst1 = dstL * (lSrc1.toFloat() / srcCutL.toFloat())
+        val lDstW = lDst1 - lDst0
+        val lRx = dstL * ((36f / 1600f) * bw / srcCutL.toFloat())
+        if (lDstW > 4f && dstInH > 4f && lSrc1 > lSrc0) {
+            val lPath = Path().apply {
+                addRoundRect(RoundRect(left = lDst0, top = dstInT, right = lDst1, bottom = dstInB, cornerRadius = CornerRadius(lRx, ry)))
+            }
+            clipPath(lPath) {
+                drawImage(
+                    bmp,
+                    IntOffset(lSrc0, srcStripT),
+                    IntSize(lSrc1 - lSrc0, srcStripH),
+                    IntOffset(lDst0.roundToInt(), dstInTInt),
+                    IntSize(lDstW.roundToInt().coerceAtLeast(1), dstInHInt),
+                    colorFilter = dimFilter,
+                )
+            }
+        }
+
+        val srcRw = (bw - srcCutR).coerceAtLeast(1)
+        val rSrc0 = (bw * (1f - inInner)).roundToInt().coerceIn(srcCutR, bw - 2)
+        val rSrc1 = (bw * (1f - inOuter)).roundToInt().coerceIn(rSrc0 + 2, bw)
+        val rDst0 = dstR + dstRightW * ((rSrc0 - srcCutR).toFloat() / srcRw.toFloat())
+        val rDst1 = dstR + dstRightW * ((rSrc1 - srcCutR).toFloat() / srcRw.toFloat())
+        val rDstW = rDst1 - rDst0
+        val rRx = dstRightW * ((36f / 1600f) * bw / srcRw.toFloat())
+        if (rDstW > 4f && dstInH > 4f && rSrc1 > rSrc0) {
+            val rPath = Path().apply {
+                addRoundRect(RoundRect(left = rDst0, top = dstInT, right = rDst1, bottom = dstInB, cornerRadius = CornerRadius(rRx, ry)))
+            }
+            clipPath(rPath) {
+                drawImage(
+                    bmp,
+                    IntOffset(rSrc0, srcStripT),
+                    IntSize(rSrc1 - rSrc0, srcStripH),
+                    IntOffset(rDst0.roundToInt(), dstInTInt),
+                    IntSize(rDstW.roundToInt().coerceAtLeast(1), dstInHInt),
+                    colorFilter = dimFilter,
+                )
+            }
+        }
+    }
 }
 
 @Composable

@@ -431,7 +431,7 @@ public static class WiiUOverlayRenderer
         using var border = new SKPaint { Style = SKPaintStyle.Stroke, StrokeWidth = pressed ? 1.6f : 1.0f, Color = new SKColor((byte)(255), (byte)(255), (byte)(255), (byte)(110)), IsAntialias = true };
         canvas.DrawRoundRect(new SKRoundRect(rect, 5f), border);
 
-        using var tf = SKTypeface.FromFamilyName("Consolas", SKFontStyleWeight.Bold, SKFontStyleWidth.Normal, SKFontStyleSlant.Upright);
+        using var tf = SKTypeface.FromFamilyName("Segoe UI", SKFontStyleWeight.Bold, SKFontStyleWidth.Normal, SKFontStyleSlant.Upright);
         using var font = new SKFont(tf, Math.Clamp(rect.Height * 0.56f, 9f, 13f));
         using var tp = new SKPaint { Color = glyphCol, IsAntialias = true };
         var fm = font.Metrics;

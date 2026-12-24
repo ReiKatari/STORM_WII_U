@@ -291,10 +291,10 @@ fun computeOverlayControlRects(
     val bezelInvariantRail = isLandscape && preset != OverlayLayoutPreset.CUSTOM
     fun ctrlScale(s: Float): Float = s.coerceIn(0.60f, 1.60f)
     val minDim = minOf(w, h)
-    val dpadR = (minDim * (if (isLandscape) 0.118f else 0.125f) * baseScale * ctrlScale(activeControls.dpadPos.scale)).coerceIn(dpPx(34f), dpPx(64f))
-    val lStickR = (minDim * (if (isLandscape) 0.110f else 0.115f) * baseScale * ctrlScale(activeControls.leftStickPos.scale)).coerceIn(dpPx(32f), dpPx(60f))
-    val rStickR = (minDim * (if (isLandscape) 0.105f else 0.112f) * baseScale * ctrlScale(activeControls.rightStickPos.scale)).coerceIn(dpPx(30f), dpPx(58f))
-    val baseAbR = (minDim * (if (isLandscape) 0.058f else 0.064f) * baseScale).coerceIn(dpPx(19f), dpPx(29f))
+    val dpadR = (minDim * (if (isLandscape) 0.130f else 0.138f) * baseScale * ctrlScale(activeControls.dpadPos.scale)).coerceIn(dpPx(38f), dpPx(70f))
+    val lStickR = (minDim * (if (isLandscape) 0.118f else 0.124f) * baseScale * ctrlScale(activeControls.leftStickPos.scale)).coerceIn(dpPx(36f), dpPx(64f))
+    val rStickR = (minDim * (if (isLandscape) 0.100f else 0.118f) * baseScale * ctrlScale(activeControls.rightStickPos.scale)).coerceIn(dpPx(28f), dpPx(62f))
+    val baseAbR = (minDim * (if (isLandscape) 0.056f else 0.068f) * baseScale).coerceIn(dpPx(17f), dpPx(32f))
     val abClusterScale = ctrlScale(activeControls.abPos.scale)
     val btnAR = (baseAbR * if (profile.separateABButtons) ctrlScale(activeControls.btnAPos.scale) else abClusterScale).coerceIn(dpPx(14f), dpPx(32f))
     val btnBR = (baseAbR * if (profile.separateABButtons) ctrlScale(activeControls.btnBPos.scale) else abClusterScale).coerceIn(dpPx(14f), dpPx(32f))
@@ -391,11 +391,19 @@ fun computeOverlayControlRects(
         pos.x.coerceIn(safeLeftPx + radius + sidePad, (w - safeRightPx - radius - sidePad).coerceAtLeast(safeLeftPx + radius + sidePad)),
         pos.y.coerceIn(safeTopPx + radius + 6f, (h - safeBottomPx - radius - 6f).coerceAtLeast(safeTopPx + radius + 6f)),
     )
-    val landscapeHotkeyReservePx = if (isLandscape) dpPx(102f).coerceAtMost(safeH * 0.12f) else 0f
+    // Reserve exact 2x2 landscape wing hotkey height (6 top + 46 max btn + 6 gap + 46 max btn) + 12dp clearance
+    val landscapeHotkeyReservePx = if (isLandscape && profile.showQuickStrip) dpPx(116f) else 0f
     fun clampBox(pos: Offset, boxW: Float, boxH: Float, extraTopPx: Float = 0f): Offset = Offset(
         pos.x.coerceIn(safeLeftPx + boxW * 0.52f + 4f, (w - safeRightPx - boxW * 0.52f - 4f).coerceAtLeast(safeLeftPx + boxW * 0.52f + 4f)),
         pos.y.coerceIn(safeTopPx + extraTopPx + boxH * 0.52f + 4f, (h - safeBottomPx - boxH * 0.52f - 4f).coerceAtLeast(safeTopPx + extraTopPx + boxH * 0.52f + 4f)),
     )
+
+    val shLBox = clampBox(lC, shLW, shLH, if (preset != OverlayLayoutPreset.CUSTOM) landscapeHotkeyReservePx else 0f)
+    val shRBox = clampBox(rC, shRW, shRH, if (preset != OverlayLayoutPreset.CUSTOM) landscapeHotkeyReservePx else 0f)
+    val zlBox = clampBox(zlC, zlW, zlH, if (preset != OverlayLayoutPreset.CUSTOM) landscapeHotkeyReservePx else 0f)
+    val zrBox = clampBox(zrC, zrW, zrH, if (preset != OverlayLayoutPreset.CUSTOM) landscapeHotkeyReservePx else 0f)
+    val selBox = clampBox(selectC, selectW, selectH)
+    val stBox = clampBox(startC, startW, startH)
 
     val btnA: Offset
     val btnB: Offset
@@ -409,7 +417,17 @@ fun computeOverlayControlRects(
     } else {
         // Authentic Wii U 4-button diamond (X top, Y left, A right, B bottom) centered cleanly on abBase
         val spacing = (profile.abSpacingPercent.coerceIn(100, 180) / 100f)
-        val dR = (baseAbR * 1.48f * spacing).coerceIn(dpPx(30f), dpPx(56f))
+        val rawDr = (baseAbR * 1.48f * spacing).coerceIn(dpPx(30f), dpPx(56f))
+        val dR = if (isLandscape) {
+            val shRBot = maxOf(shRBox.y + shRH * 0.5f, zrBox.y + zrH * 0.5f)
+            val stTop = minOf(stBox.y - startH * 0.5f, clampCircle(r3C, r3R).y - r3R)
+            val availRightH = (stTop - shRBot).coerceAtLeast(dpPx(120f))
+            val maxFitDr = ((availRightH - rStickR * 2f - dpPx(18f)) * 0.5f - maxOf(btnXR, btnBR))
+                .coerceAtLeast(maxOf(btnAR, btnBR, btnXR, btnYR) * 2f + dpPx(2f))
+            minOf(rawDr, maxFitDr)
+        } else {
+            rawDr
+        }
         val cX = abBase.x.coerceIn(safeLeftPx + dR + btnYR + 8f, (w - safeRightPx - dR - btnAR - 8f).coerceAtLeast(safeLeftPx + dR + btnYR + 8f))
         val cY = abBase.y.coerceIn(safeTopPx + dR + btnXR + 8f, (h - safeBottomPx - dR - btnBR - 8f).coerceAtLeast(safeTopPx + dR + btnXR + 8f))
         btnX = clampCircle(Offset(cX, cY - dR), btnXR)
@@ -454,13 +472,9 @@ fun computeOverlayControlRects(
         }
     }
 
-    val baseTurboR = (baseAbR * 0.92f).coerceIn(dpPx(20f), dpPx(30f))
-    val turboAR = (baseTurboR * ctrlScale(activeControls.turboAPos.scale)).coerceIn(dpPx(20f), dpPx(32f))
-    val turboBR = (baseTurboR * ctrlScale(activeControls.turboBPos.scale)).coerceIn(dpPx(20f), dpPx(32f))
-    val turboA = if (preset == OverlayLayoutPreset.CUSTOM) clampCircle(ptAt(activeControls.turboAPos), turboAR)
-        else clampCircle(Offset(btnA.x, btnX.y - btnXR - turboAR - dpPx(10f)), turboAR)
-    val turboB = if (preset == OverlayLayoutPreset.CUSTOM) clampCircle(ptAt(activeControls.turboBPos), turboBR)
-        else clampCircle(Offset(btnY.x, btnX.y - btnXR - turboBR - dpPx(10f)), turboBR)
+    val baseTurboR = if (isLandscape) (baseAbR * 0.80f).coerceIn(dpPx(14f), dpPx(16f)) else (baseAbR * 0.92f).coerceIn(dpPx(20f), dpPx(30f))
+    val turboAR = (baseTurboR * ctrlScale(activeControls.turboAPos.scale)).coerceIn(dpPx(14f), if (isLandscape) dpPx(16f) else dpPx(32f))
+    val turboBR = (baseTurboR * ctrlScale(activeControls.turboBPos.scale)).coerceIn(dpPx(14f), if (isLandscape) dpPx(16f) else dpPx(32f))
 
     val tvHomeGap = kotlin.math.abs(homeC.x - tvC.x) - (tvW + homeW) * 0.5f
     val selectStartGap = kotlin.math.abs(startC.x - selectC.x) - (selectW + startW) * 0.5f
@@ -473,48 +487,103 @@ fun computeOverlayControlRects(
 
     fun mx(pt: Offset): Offset = if (profile.leftHandedMirror) pt.copy(x = w - pt.x) else pt
 
-    val effDpadC = if (profile.swapDpadAndStick) lStickC else dpadC
-    val effLStickC = if (profile.swapDpadAndStick) dpadC else lStickC
+    var resolvedDpadC = clampCircle(if (profile.swapDpadAndStick) lStickC else dpadC, dpadR)
+    var resolvedLStickC = clampCircle(if (profile.swapDpadAndStick) dpadC else lStickC, lStickR)
+    var resolvedRStickC = clampCircle(rStickC, rStickR)
+    var resolvedBtnA = btnA
+    var resolvedBtnB = btnB
+    var resolvedBtnX = btnX
+    var resolvedBtnY = btnY
+
+    val l3Box = clampCircle(l3C, l3R)
+    val r3Box = clampCircle(r3C, r3R)
+
+    if (isLandscape && preset != OverlayLayoutPreset.CUSTOM) {
+        val shLBot = maxOf(shLBox.y + shLH * 0.5f, zlBox.y + zlH * 0.5f)
+        val selTop = minOf(selBox.y - selectH * 0.5f, l3Box.y - l3R)
+        val topLeftCtrlIsStick = !profile.swapDpadAndStick
+        if (topLeftCtrlIsStick) {
+            val minLsY = shLBot + lStickR + dpPx(6f)
+            val maxDpadY = (selTop - dpadR - dpPx(6f)).coerceAtLeast(minLsY)
+            resolvedLStickC = resolvedLStickC.copy(y = resolvedLStickC.y.coerceIn(minLsY, maxDpadY))
+            val minDpadY = resolvedLStickC.y + lStickR + dpadR + dpPx(6f)
+            resolvedDpadC = resolvedDpadC.copy(y = resolvedDpadC.y.coerceIn(minDpadY.coerceAtMost(maxDpadY), maxDpadY))
+        } else {
+            val minDpY = shLBot + dpadR + dpPx(6f)
+            val maxLsY = (selTop - lStickR - dpPx(6f)).coerceAtLeast(minDpY)
+            resolvedDpadC = resolvedDpadC.copy(y = resolvedDpadC.y.coerceIn(minDpY, maxLsY))
+            val minLsY = resolvedDpadC.y + dpadR + lStickR + dpPx(6f)
+            resolvedLStickC = resolvedLStickC.copy(y = resolvedLStickC.y.coerceIn(minLsY.coerceAtMost(maxLsY), maxLsY))
+        }
+
+        val shRBot = maxOf(shRBox.y + shRH * 0.5f, zrBox.y + zrH * 0.5f)
+        val minDiamondTop = shRBot + dpPx(6f)
+        val diamondTop = resolvedBtnX.y - btnXR
+        if (diamondTop < minDiamondTop) {
+            val dyShift = minDiamondTop - diamondTop
+            resolvedBtnA = resolvedBtnA.copy(y = resolvedBtnA.y + dyShift)
+            resolvedBtnB = resolvedBtnB.copy(y = resolvedBtnB.y + dyShift)
+            resolvedBtnX = resolvedBtnX.copy(y = resolvedBtnX.y + dyShift)
+            resolvedBtnY = resolvedBtnY.copy(y = resolvedBtnY.y + dyShift)
+        }
+        val stTop = minOf(stBox.y - startH * 0.5f, r3Box.y - r3R)
+        val minRsY = resolvedBtnB.y + btnBR + rStickR + dpPx(6f)
+        val maxRsY = (stTop - rStickR - dpPx(4f)).coerceAtLeast(safeTopPx + rStickR + 6f)
+        resolvedRStickC = resolvedRStickC.copy(y = resolvedRStickC.y.coerceIn(minRsY.coerceAtMost(maxRsY), maxRsY))
+    }
+
+    // Place optional user-enabled TA/TB flanking X inside the diamond's upper corners (clear of X/Y/A/B, R/ZR, and vp.right).
+    val turboA = when {
+        preset == OverlayLayoutPreset.CUSTOM -> clampCircle(ptAt(activeControls.turboAPos), turboAR)
+        isLandscape -> clampCircle(Offset(resolvedBtnX.x + btnXR + turboAR + dpPx(2f), resolvedBtnX.y), turboAR)
+        else -> clampCircle(Offset(resolvedBtnA.x, resolvedBtnX.y - btnXR - turboAR - dpPx(10f)), turboAR)
+    }
+    val turboB = when {
+        preset == OverlayLayoutPreset.CUSTOM -> clampCircle(ptAt(activeControls.turboBPos), turboBR)
+        isLandscape -> clampCircle(Offset(resolvedBtnX.x - btnXR - turboBR - dpPx(2f), resolvedBtnX.y), turboBR)
+        else -> clampCircle(Offset(resolvedBtnY.x, resolvedBtnX.y - btnXR - turboBR - dpPx(10f)), turboBR)
+    }
+
     return ResolvedControlRects(
-        dpadCenter = mx(clampCircle(effDpadC, dpadR)),
+        dpadCenter = mx(resolvedDpadC),
         dpadRadius = dpadR,
-        leftStickCenter = mx(clampCircle(effLStickC, lStickR)),
+        leftStickCenter = mx(resolvedLStickC),
         leftStickRadius = lStickR,
-        rightStickCenter = mx(clampCircle(rStickC, rStickR)),
+        rightStickCenter = mx(resolvedRStickC),
         rightStickRadius = rStickR,
-        btnACenter = mx(btnA),
+        btnACenter = mx(resolvedBtnA),
         btnARadius = btnAR,
-        btnBCenter = mx(btnB),
+        btnBCenter = mx(resolvedBtnB),
         btnBRadius = btnBR,
-        btnXCenter = mx(btnX),
+        btnXCenter = mx(resolvedBtnX),
         btnXRadius = btnXR,
-        btnYCenter = mx(btnY),
+        btnYCenter = mx(resolvedBtnY),
         btnYRadius = btnYR,
         turboACenter = mx(turboA),
         turboARadius = turboAR,
         turboBCenter = mx(turboB),
         turboBRadius = turboBR,
-        selectCenter = mx(clampBox(selectC, selectW, selectH)),
+        selectCenter = mx(selBox),
         selectW = selectW,
         selectH = selectH,
-        startCenter = mx(clampBox(startC, startW, startH)),
+        startCenter = mx(stBox),
         startW = startW,
         startH = startH,
-        shoulderLCenter = mx(clampBox(lC, shLW, shLH, if (preset != OverlayLayoutPreset.CUSTOM) landscapeHotkeyReservePx else 0f)),
+        shoulderLCenter = mx(shLBox),
         shoulderLW = shLW,
         shoulderLH = shLH,
-        shoulderRCenter = mx(clampBox(rC, shRW, shRH, if (preset != OverlayLayoutPreset.CUSTOM) landscapeHotkeyReservePx else 0f)),
+        shoulderRCenter = mx(shRBox),
         shoulderRW = shRW,
         shoulderRH = shRH,
-        zlCenter = mx(clampBox(zlC, zlW, zlH, if (preset != OverlayLayoutPreset.CUSTOM) landscapeHotkeyReservePx else 0f)),
+        zlCenter = mx(zlBox),
         zlW = zlW,
         zlH = zlH,
-        zrCenter = mx(clampBox(zrC, zrW, zrH, if (preset != OverlayLayoutPreset.CUSTOM) landscapeHotkeyReservePx else 0f)),
+        zrCenter = mx(zrBox),
         zrW = zrW,
         zrH = zrH,
-        l3Center = mx(clampCircle(l3C, l3R)),
+        l3Center = mx(l3Box),
         l3Radius = l3R,
-        r3Center = mx(clampCircle(r3C, r3R)),
+        r3Center = mx(r3Box),
         r3Radius = r3R,
         homeCenter = mx(clampBox(homeC, homeW, homeH)),
         homeW = homeW,
@@ -629,38 +698,12 @@ fun VirtualGamepadOverlay(
 
         val densityPx = density.density
         val autoSkinBezel = WiiUPrefs.autoSkinBezelOrientationState.value
-        val activeSkinKey = WiiUPrefs.getSkinKey(system)
-        val screenCfg = (if (isLandscape) profile.landscapeScreen else profile.portraitScreen)
-        val isFullscreenMode = screenCfg.screenPreset == 1 || screenCfg.screenPreset == 2 ||
-            (screenCfg.useCustom && screenCfg.widthFraction >= 0.96f && screenCfg.heightFraction >= 0.88f)
-        val isSkin3DActive = coreCfg.consoleSkinEnabled &&
-            !activeSkinKey.equals("none", ignoreCase = true) &&
-            !(isFullscreenMode && screenCfg.hideSkinInFullscreen) &&
-            !(autoSkinBezel && isLandscape) &&
-            preset != OverlayLayoutPreset.CUSTOM
-        val skin3DQuery = if (isSkin3DActive) {
-            val pDir = com.stormwiiu.emulator.ui.emulator.skin.Skin3DRepository.resolvePlatformDir(system, activeSkinKey)
-            val st = com.stormwiiu.emulator.ui.emulator.skin.Skin3DRepository.extractStyle(activeSkinKey)
-            "${pDir}__${st}"
-        } else null
-        val skin3DRegions = remember(skin3DQuery, isLandscape, w, h) {
-            if (skin3DQuery != null) {
-                com.stormwiiu.emulator.ui.emulator.skin.Skin3DTouchAlignmentMapper.resolveRegions(
-                    context = context,
-                    skinAssetPathOrId = skin3DQuery,
-                    isLandscape = isLandscape,
-                    containerWidth = w,
-                    containerHeight = h,
-                )
-            } else {
-                emptyMap()
-            }
-        }
+        // E295: Keep overlay rects bezel- and 3D-skin-invariant so L/R/ZL/ZR stay below hotkeys and all controls keep uniform sizing.
         val rects = remember(
             w, h, system, isLandscape, preset, profile, baseScale, activeControls,
-            safeLeftPx, safeTopPx, safeRightPx, safeBottomPx, densityPx, skin3DRegions,
+            safeLeftPx, safeTopPx, safeRightPx, safeBottomPx, densityPx,
         ) {
-            val base = computeOverlayControlRects(
+            computeOverlayControlRects(
                 width = w,
                 height = h,
                 system = system,
@@ -671,9 +714,7 @@ fun VirtualGamepadOverlay(
                 safeBottomPx = safeBottomPx,
                 densityPx = densityPx,
             )
-            applySkin3DRegions(base, skin3DRegions)
         }
-
         fun resolveDirectionalMask(dx: Float, dy: Float): Int {
             val dead = rects.dpadRadius * 0.22f
             var mask = 0
@@ -1393,8 +1434,8 @@ fun VirtualGamepadOverlay(
         quickCallbacks.clear()
         val showAnyQuick = profile.showQuickStrip
         val hotkeyScale = (profile.scalePercent.coerceIn(70, 140) / 100f)
-        val desiredBtnDp = (46.dp * hotkeyScale).coerceIn(38.dp, 54.dp)
-        val symmetricBtnDp = minOf(desiredBtnDp, 48.dp).coerceIn(36.dp, 54.dp)
+        val desiredBtnDp = (44.dp * hotkeyScale).coerceIn(38.dp, 46.dp)
+        val symmetricBtnDp = desiredBtnDp.coerceIn(38.dp, 46.dp)
         val dockHeightDp = 46.dp
         val dockHeightPx = with(density) { dockHeightDp.toPx() }
         val dockGapPx = with(density) { 6.dp.toPx() }
@@ -2795,10 +2836,10 @@ private fun PillButton(
                 Text(
                     text = label,
                     color = textColor,
-                    fontFamily = WatermelonMono,
-                    fontSize = 10.5.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.6.sp,
+                    fontFamily = SpaceGrotesk,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = 0.4.sp,
                     textAlign = TextAlign.Center,
                 )
             }
