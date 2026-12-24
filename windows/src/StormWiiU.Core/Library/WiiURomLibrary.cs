@@ -153,7 +153,7 @@ public sealed partial class WiiURomLibrary
     public static bool IsSupportedRomExtension(string filePath)
     {
         string ext = Path.GetExtension(filePath).ToLowerInvariant();
-        return ext is ".wud" or ".wux" or ".wua" or ".wuhb" or ".rpx" or ".elf" or ".iso" or ".tmd" or ".zip" or ".7z";
+        return ext is ".wud" or ".wux" or ".wua" or ".wuhb" or ".rpx" or ".elf" or ".iso" or ".tmd" or ".m3u" or ".m3u8" or ".zip" or ".7z";
     }
 
     public async Task ScanDirectoriesAsync(IEnumerable<string>? userFolders, CancellationToken ct = default)
@@ -202,7 +202,7 @@ public sealed partial class WiiURomLibrary
                     }
                     catch { }
 
-                    var files = Directory.EnumerateFiles(dir, "*.*", SearchOption.AllDirectories)
+                    var allSupported = Directory.EnumerateFiles(dir, "*.*", SearchOption.AllDirectories)
                         .Where(f =>
                         {
                             if (!IsSupportedRomExtension(f)) return false;
@@ -213,7 +213,38 @@ public sealed partial class WiiURomLibrary
                             }
                             string? parent = Path.GetDirectoryName(f);
                             return parent == null || !loadiineRoots.Contains(Path.GetFullPath(parent));
-                        });
+                        })
+                        .ToList();
+                    var m3uReferenced = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                    foreach (string mf in allSupported)
+                    {
+                        string mext = Path.GetExtension(mf).ToLowerInvariant();
+                        if (mext is not (".m3u" or ".m3u8")) continue;
+                        try
+                        {
+                            string? mdir = Path.GetDirectoryName(mf);
+                            foreach (string rawLine in File.ReadLines(mf))
+                            {
+                                string line = rawLine.Trim();
+                                if (string.IsNullOrEmpty(line) || line.StartsWith('#')) continue;
+                                string resolved = Path.IsPathRooted(line) ? line : Path.Combine(mdir ?? dir, line);
+                                m3uReferenced.Add(Path.GetFullPath(resolved));
+                                m3uReferenced.Add(Path.GetFileName(line));
+                            }
+                        }
+                        catch { }
+                    }
+                    var files = allSupported.Where(f =>
+                    {
+                        string fext = Path.GetExtension(f).ToLowerInvariant();
+                        if (fext is ".m3u" or ".m3u8") return true;
+                        try
+                        {
+                            if (m3uReferenced.Contains(Path.GetFullPath(f))) return false;
+                        }
+                        catch { }
+                        return !m3uReferenced.Contains(Path.GetFileName(f));
+                    });
 
                     foreach (string file in files)
                     {

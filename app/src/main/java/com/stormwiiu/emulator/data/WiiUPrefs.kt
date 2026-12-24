@@ -85,32 +85,32 @@ object WiiUPrefs {
 
     fun defaultOverlayFor(system: ConsoleSystem): SystemOverlayProfile = when (system) {
         ConsoleSystem.WII_U_ESHOP -> SystemOverlayProfile(
-            layoutVersion = 14,
+            layoutVersion = 15,
             buttonStyle = "wiiu_white",
             shaderOverlay = NativeCore.FILTER_NEAREST,
             showPlatformActions = true,
             showShoulders = true,
-            showTurboButtons = true,
+            showTurboButtons = false,
             portraitControls = OrientationControlsLayout.defaultPortrait(system),
             landscapeControls = OrientationControlsLayout.defaultLandscape(system),
         )
         ConsoleSystem.WII_U_HOMEBREW -> SystemOverlayProfile(
-            layoutVersion = 14,
+            layoutVersion = 15,
             buttonStyle = "storm_neon",
             shaderOverlay = NativeCore.FILTER_NEAREST,
             showPlatformActions = true,
             showShoulders = true,
-            showTurboButtons = true,
+            showTurboButtons = false,
             portraitControls = OrientationControlsLayout.defaultPortrait(system),
             landscapeControls = OrientationControlsLayout.defaultLandscape(system),
         )
         ConsoleSystem.WII_U -> SystemOverlayProfile(
-            layoutVersion = 14,
+            layoutVersion = 15,
             buttonStyle = "wiiu_gamepad",
             shaderOverlay = NativeCore.FILTER_NEAREST,
             showPlatformActions = true,
             showShoulders = true,
-            showTurboButtons = true,
+            showTurboButtons = false,
             portraitControls = OrientationControlsLayout.defaultPortrait(system),
             landscapeControls = OrientationControlsLayout.defaultLandscape(system),
         )
@@ -392,13 +392,13 @@ object WiiUPrefs {
         if (!raw.isNullOrBlank()) {
             val decoded = runCatching { json.decodeFromString<SystemOverlayProfile>(raw) }.getOrNull()
             if (decoded != null) {
-                if (decoded.layoutVersion < 14) {
+                if (decoded.layoutVersion < 15) {
                     val isPre13 = decoded.layoutVersion < 13
                     val migrated = decoded.copy(
-                        layoutVersion = 14,
-                        showTurboButtons = true,
+                        layoutVersion = 15,
+                        showTurboButtons = false,
                         portraitControls = if (isPre13) OrientationControlsLayout.defaultPortrait(system) else decoded.portraitControls,
-                        landscapeControls = if (isPre13) OrientationControlsLayout.defaultLandscape(system) else decoded.landscapeControls,
+                        landscapeControls = OrientationControlsLayout.defaultLandscape(system),
                     )
                     prefs.edit().putString(overlayPrefKey(system), json.encodeToString(migrated)).apply()
                     return migrated

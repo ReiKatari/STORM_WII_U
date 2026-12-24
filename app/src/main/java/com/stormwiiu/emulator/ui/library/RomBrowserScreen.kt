@@ -1370,7 +1370,7 @@ private fun FilterChipsRow(
     val hbLabel = stringResource(R.string.sgw_tab_wiiu_homebrew)
     val rusLabel = stringResource(R.string.library_filter_rus)
     val raLabel = stringResource(R.string.library_filter_ra)
-    val allPlatformsLabel = "${stringResource(R.string.info_platform)}: $allShortLabel"
+    val allPlatformsLabel = stringResource(R.string.filter_all_platforms)
 
     val categoryItems = remember(allLabel, favLabel, recentLabel, unplayedLabel, savesLabel, rusLabel, raLabel) {
         listOf(

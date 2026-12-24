@@ -23,7 +23,7 @@ import java.util.Locale
 import java.util.zip.ZipInputStream
 
 object RomRepository {
-    private val ROM_EXTENSIONS = setOf("wud", "wux", "wua", "wuhb", "rpx", "elf", "iso", "tmd")
+    private val ROM_EXTENSIONS = setOf("wud", "wux", "wua", "wuhb", "rpx", "elf", "iso", "tmd", "m3u", "m3u8")
     private val ARCHIVE_EXTENSIONS = setOf("zip", "7z")
     private val AUTO_DISCOVERY_SUBDIRS = listOf(
         "CONSOLES/Nintendo Wii U",
@@ -310,6 +310,17 @@ object RomRepository {
         return null
     }
 
+    private fun parseM3uReferencedFiles(text: String): Set<String> {
+        val out = HashSet<String>()
+        for (rawLine in text.lineSequence()) {
+            val line = rawLine.trim()
+            if (line.isEmpty() || line.startsWith("#")) continue
+            val base = line.replace('\\', '/').substringAfterLast('/').lowercase(Locale.ROOT)
+            if (base.isNotEmpty()) out.add(base)
+        }
+        return out
+    }
+
     private fun scanLocalDir(
         context: Context,
         dir: File,
@@ -325,15 +336,25 @@ object RomRepository {
             return
         }
         val children = dir.listFiles() ?: return
-        for (child in children) {
-            if (child.isDirectory) {
-                scanLocalDir(context, child, existingByUri, out, depth + 1, forceRescan)
-                continue
+        val files = children.filter { it.isFile }
+        val dirs = children.filter { it.isDirectory }
+        val m3uReferenced = HashSet<String>()
+        for (f in files) {
+            val fExt = f.extension.lowercase(Locale.ROOT)
+            if (fExt == "m3u" || fExt == "m3u8") {
+                val txt = runCatching { f.readText() }.getOrNull() ?: continue
+                m3uReferenced.addAll(parseM3uReferencedFiles(txt))
             }
+        }
+        for (sub in dirs) {
+            scanLocalDir(context, sub, existingByUri, out, depth + 1, forceRescan)
+        }
+        for (child in files) {
             val name = child.name
-            val ext = name.substringAfterLast('.', "").lowercase()
+            val ext = name.substringAfterLast('.', "").lowercase(Locale.ROOT)
             if (ext !in ROM_EXTENSIONS && ext !in ARCHIVE_EXTENSIONS) continue
             if (ext == "tmd" && !name.equals("title.tmd", ignoreCase = true)) continue
+            if (ext != "m3u" && ext != "m3u8" && name.lowercase(Locale.ROOT) in m3uReferenced) continue
             val uri = Uri.fromFile(child)
             val uriStr = uri.toString()
             val isArchive = ext in ARCHIVE_EXTENSIONS
@@ -379,15 +400,32 @@ object RomRepository {
             out.add(loadiineDoc)
             return
         }
+        val namedFiles = ArrayList<Pair<DocumentFile, String>>()
+        val namedDirs = ArrayList<DocumentFile>()
+        val m3uReferenced = HashSet<String>()
         for (child in children) {
             val childName = child.name ?: continue
             if (child.isDirectory) {
-                scanDocumentDir(context, child, existingByUri, out, depth + 1, forceRescan)
-                continue
+                namedDirs.add(child)
+            } else {
+                namedFiles.add(child to childName)
+                val cExt = childName.substringAfterLast('.', "").lowercase(Locale.ROOT)
+                if (cExt == "m3u" || cExt == "m3u8") {
+                    val txt = runCatching {
+                        context.contentResolver.openInputStream(child.uri)?.use { readBoundedHeader(it, 65536).toString(Charsets.UTF_8) }
+                    }.getOrNull()
+                    if (!txt.isNullOrBlank()) m3uReferenced.addAll(parseM3uReferencedFiles(txt))
+                }
             }
-            val ext = childName.substringAfterLast('.', "").lowercase()
+        }
+        for (sub in namedDirs) {
+            scanDocumentDir(context, sub, existingByUri, out, depth + 1, forceRescan)
+        }
+        for ((child, childName) in namedFiles) {
+            val ext = childName.substringAfterLast('.', "").lowercase(Locale.ROOT)
             if (ext !in ROM_EXTENSIONS && ext !in ARCHIVE_EXTENSIONS) continue
             if (ext == "tmd" && !childName.equals("title.tmd", ignoreCase = true)) continue
+            if (ext != "m3u" && ext != "m3u8" && childName.lowercase(Locale.ROOT) in m3uReferenced) continue
 
             val uriStr = child.uri.toString()
             val isArchive = ext in ARCHIVE_EXTENSIONS
@@ -524,6 +562,13 @@ object RomRepository {
             if (uri.scheme == "file") {
                 val f = uri.path?.let(::File)
                 if (f != null && f.isFile) return@withContext f
+            }
+            if (uri.scheme == "content" && uri.authority == "com.android.externalstorage.documents") {
+                val docId = runCatching { DocumentsContract.getDocumentId(uri) }.getOrNull()
+                if (docId != null && docId.startsWith("primary:")) {
+                    val direct = File("/storage/emulated/0", docId.removePrefix("primary:").trimStart('/'))
+                    if (direct.isFile && direct.canRead()) return@withContext direct
+                }
             }
             if (ext == "rpx" && uri.scheme == "content") {
                 val stagedRpx = stageSafLoadiinePackage(context, uri, rom.fileName, cacheDir)

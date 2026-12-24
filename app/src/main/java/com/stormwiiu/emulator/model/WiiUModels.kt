@@ -173,12 +173,12 @@ data class OrientationControlsLayout(
 
         fun defaultLandscape(system: ConsoleSystem = ConsoleSystem.WII_U): OrientationControlsLayout {
             return OrientationControlsLayout(
-                dpadPos = CustomControlPos(0.066f, 0.665f, 0.82f),
-                abPos = CustomControlPos(0.930f, 0.500f, 0.84f),
-                btnAPos = CustomControlPos(0.960f, 0.500f, 0.84f),
-                btnBPos = CustomControlPos(0.930f, 0.580f, 0.84f),
-                selectPos = CustomControlPos(0.105f, 0.915f, 0.84f),
-                startPos = CustomControlPos(0.895f, 0.915f, 0.84f),
+                dpadPos = CustomControlPos(0.066f, 0.765f, 0.82f),
+                abPos = CustomControlPos(0.930f, 0.535f, 0.84f),
+                btnAPos = CustomControlPos(0.960f, 0.535f, 0.84f),
+                btnBPos = CustomControlPos(0.930f, 0.615f, 0.84f),
+                selectPos = CustomControlPos(0.105f, 0.940f, 0.84f),
+                startPos = CustomControlPos(0.895f, 0.940f, 0.84f),
                 lPos = CustomControlPos(0.105f, 0.145f, 0.84f),
                 rPos = CustomControlPos(0.895f, 0.145f, 0.84f),
                 menuBtnPos = CustomControlPos(0.028f, 0.060f, 0.94f),
@@ -189,14 +189,14 @@ data class OrientationControlsLayout(
                 screenshotBtnPos = CustomControlPos(0.972f, 0.060f, 0.94f),
                 turboAPos = CustomControlPos(0.960f, 0.278f, 0.90f),
                 turboBPos = CustomControlPos(0.930f, 0.278f, 0.90f),
-                rightStickPos = CustomControlPos(0.934f, 0.770f, 0.78f),
-                leftStickPos = CustomControlPos(0.066f, 0.400f, 0.80f),
-                btnXPos = CustomControlPos(0.930f, 0.420f, 0.84f),
-                btnYPos = CustomControlPos(0.892f, 0.500f, 0.84f),
+                rightStickPos = CustomControlPos(0.934f, 0.815f, 0.78f),
+                leftStickPos = CustomControlPos(0.066f, 0.515f, 0.80f),
+                btnXPos = CustomControlPos(0.930f, 0.455f, 0.84f),
+                btnYPos = CustomControlPos(0.892f, 0.535f, 0.84f),
                 zlPos = CustomControlPos(0.042f, 0.145f, 0.84f),
                 zrPos = CustomControlPos(0.958f, 0.145f, 0.84f),
-                l3Pos = CustomControlPos(0.042f, 0.905f, 0.80f),
-                r3Pos = CustomControlPos(0.958f, 0.905f, 0.80f),
+                l3Pos = CustomControlPos(0.042f, 0.940f, 0.80f),
+                r3Pos = CustomControlPos(0.958f, 0.940f, 0.80f),
                 homeBtnPos = CustomControlPos(0.575f, 0.048f, 0.85f),
                 tvBtnPos = CustomControlPos(0.425f, 0.048f, 0.85f),
             )
@@ -219,7 +219,7 @@ data class ScreenRectConfig(
 
 @Serializable
 data class SystemOverlayProfile(
-    val layoutVersion: Int = 14,
+    val layoutVersion: Int = 15,
     val layoutPreset: String = OverlayLayoutPreset.CLASSIC_HANDHELD.key,
     val buttonStyle: String = "storm_neon",
     val customAccentColorHex: String = "",
@@ -260,7 +260,7 @@ data class SystemOverlayProfile(
     val showStickClicks: Boolean = true,
     val showHomeTvButtons: Boolean = true,
     val rightStickMapping: String = RightStickMapping.AB_LR.key,
-    val showTurboButtons: Boolean = true,
+    val showTurboButtons: Boolean = false,
     val portraitScreen: ScreenRectConfig = ScreenRectConfig(
         useCustom = false, screenPreset = 0, hideSkinInFullscreen = true, centerX = 0.50f, centerY = 0.30f, widthFraction = 0.94f, heightFraction = 0.43f, aspectMode = 0, rotationDeg = 0,
     ),
