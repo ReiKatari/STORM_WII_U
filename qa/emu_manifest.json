@@ -2,10 +2,10 @@
   "schema": "storm.emu.qa/1",
   "emulator": "STORM WII U",
   "package": "com.stormwiiu.emulator",
-  "version": "1.3.10",
-  "version_code": 140,
-  "artifact_path": "releases/STORM_WII_U_1.3.10.apk",
-  "artifact_sha256": "0db2624da55899347e0966c0a2fbf25b95c80a0d79fafb3bd6f8843955798429",
+  "version": "1.3.12",
+  "version_code": 142,
+  "artifact_path": "F:\\STORM WII U\\app\\build\\outputs\\apk\\release\\STORM_WII_U_1.3.12.apk",
+  "artifact_sha256": "2d53c3a8aec0e26d59bca89a971d186b14b34f8515228520ed357e4da12d7f53",
   "release_artifacts": {
     "android_apk": {
       "path": "releases/STORM_WII_U_1.3.10.apk",
