@@ -2,25 +2,25 @@
   "schema": "storm.emu.qa/1",
   "emulator": "STORM WII U",
   "package": "com.stormwiiu.emulator",
-  "version": "1.3.12",
-  "version_code": 142,
-  "artifact_path": "F:\\STORM WII U\\app\\build\\outputs\\apk\\release\\STORM_WII_U_1.3.12.apk",
-  "artifact_sha256": "2d53c3a8aec0e26d59bca89a971d186b14b34f8515228520ed357e4da12d7f53",
+  "version": "1.3.13",
+  "version_code": 143,
+  "artifact_path": "F:\\STORM WII U\\Files\\STORM_WII_U_1.3.13.apk",
+  "artifact_sha256": "4997110ac70997deb598122d578b4a99e8e76dee40ff9bc9d17d03a6b006c95f",
   "release_artifacts": {
     "android_apk": {
-      "path": "releases/STORM_WII_U_1.3.10.apk",
-      "sha256": "0db2624da55899347e0966c0a2fbf25b95c80a0d79fafb3bd6f8843955798429",
-      "size_bytes": 38405248
+      "path": "Files/STORM_WII_U_1.3.13.apk",
+      "sha256": "4997110ac70997deb598122d578b4a99e8e76dee40ff9bc9d17d03a6b006c95f",
+      "size_bytes": 38846768
     },
     "windows_setup": {
-      "path": "releases/STORM_WII_U_1.3.10_Setup.exe",
-      "sha256": "36f7ae0291d98abf5246a3a38420ca8b86a64d15a2ea30e915f947d9ab135e86",
-      "size_bytes": 148818856
+      "path": "Files/STORM_WII_U_1.3.13_Setup.exe",
+      "sha256": "5c399ad97be58d9b2236d75562bccd090cbf5e9f4e665af8bea6c11ea7d413ec",
+      "size_bytes": 85255144
     },
     "windows_zip": {
-      "path": "releases/STORM_WII_U_1.3.10_Windows.zip",
-      "sha256": "e3780994ca6c82bff3c3e0b0605a0f131057f2b71491f73d10018d2e29234733",
-      "size_bytes": 96781330
+      "path": "Files/STORM_WII_U_1.3.13_Portable.zip",
+      "sha256": "27573ad96d64b4891224d178932a3aef374715f9b8f3af1286a969b36f0ca572",
+      "size_bytes": 32385834
     }
   },
   "device": {
@@ -80,8 +80,8 @@
     "Sega Mega Play": 58.57
   },
   "notes": "EQ8 Ultra 300-rule release (Block 22: GBCA audio sync & menu hotkey fix, Mali optimization, 6/12ms audio latency & Stereo Panorama 1-12, uniform red hotkey border, 2-block landscape Pause Menu + WINDOS full UI parity, unified Skin+Bezel dialog with cascade-off, bezel-invariant outer landscape controls, gamepad D-Pad Down + L1/R1/Tab block switching + IME safety + Settings cursor restore, TV Calibration Snow & 7 Test Cards)",
-  "verified_at_utc": "2026-12-22T20:19:40Z",
-  "previous_version": "1.3.8",
+  "verified_at_utc": "2026-12-25T09:33:37Z",
+  "previous_version": "1.3.12",
   "platforms_verified": [
     {
       "platform": "Nintendo Wii U",

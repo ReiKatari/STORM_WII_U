@@ -54,8 +54,9 @@ class Rules25To27Test {
         )
         for (icon in requiredIcons) {
             assertTrue("Android icon missing: $icon", File(root, "app/src/main/res/drawable-nodpi/$icon").isFile)
-            assertTrue("Windows icon missing: $icon", File(root, "windows/src/StormWiiU.UI/Assets/Icons/Dropdowns/$icon").isFile)
         }
+        assertTrue("Windows TV card asset missing", File(root, "windows/assets/tv_card_indian_head.png").isFile)
+        assertTrue("Windows guide asset missing", File(root, "windows/assets/guide/01_library.png").isFile)
 
         // Region icon mapping + fallback -> ic_reg_ww
         assertEquals(R.drawable.ic_reg_all, sgwRegionIconRes("ALL"))
@@ -81,19 +82,15 @@ class Rules25To27Test {
         // Region normalization supports BRA/BR and KOR/KR
         assertEquals(listOf("BR", "KR", "US"), SgwVersionMatcher.normalizeRegions(listOf("BRA", "KOR", "USA")))
 
-        // Windows helper & CatalogView wiring
-        val helperCs = File(root, "windows/src/StormWiiU.UI/Common/StormPlatformDropdownHelper.cs").readText(Charsets.UTF_8)
-        assertTrue(helperCs.contains("GetRegionIconFile"))
-        assertTrue(helperCs.contains("GetSourceIconFile"))
-        assertTrue(helperCs.contains("ic_reg_bra.png"))
-        assertTrue(helperCs.contains("ic_reg_kor.png"))
-        assertTrue(helperCs.contains("ic_src_other_team.png"))
-
-        val catalogCs = File(root, "windows/src/StormWiiU.UI/Views/Sections/CatalogView.cs").readText(Charsets.UTF_8)
-        assertTrue(catalogCs.contains("_sourceDropdown"))
-        assertTrue(catalogCs.contains("_regionDropdown"))
-        assertTrue(catalogCs.contains("GetSourceIconFile"))
-        assertTrue(catalogCs.contains("GetRegionIconFile"))
+        // Windows Rust SGW catalog & filter wiring
+        val winSpec = File(root, "windows/src/spec.rs").readText(Charsets.UTF_8)
+        val winSgw = File(root, "windows/src/sgw.rs").readText(Charsets.UTF_8)
+        val winAppJs = File(root, "windows/ui/app.js").readText(Charsets.UTF_8)
+        val winI18n = File(root, "windows/ui/i18n.js").readText(Charsets.UTF_8)
+        assertTrue(winSpec.contains("SGW_SLUG: &str = \"STORM_WII_U\""))
+        assertTrue(winSgw.contains("fetch_platforms") && winSgw.contains("fetch_games"))
+        assertTrue(winAppJs.contains("sgwPlatform") && winAppJs.contains("sgwLang") && winAppJs.contains("renderSgwView"))
+        assertTrue(winI18n.contains("\"sgw_all_langs\"") && winI18n.contains("\"filter_translated\""))
     }
 
     @Test
@@ -138,13 +135,12 @@ class Rules25To27Test {
         assertTrue(galleryKt.contains("selectedStableKey"))
         assertTrue(galleryKt.contains("entry.stableKey == selectedStableKey"))
 
-        val engineCs = File(root, "windows/src/StormWiiU.UI/Views/Emulation/RetroArchSkslShaderEngine.cs").readText(Charsets.UTF_8)
-        assertTrue(engineCs.contains("CanonicalBuiltinAliasKey"))
-        assertTrue(engineCs.contains("NormalizeShaderPath"))
-
-        val settingsCs = File(root, "windows/src/StormWiiU.UI/Views/Settings/SettingsView.cs").readText(Charsets.UTF_8)
-        assertTrue(settingsCs.contains("selectedEntryId"))
-        assertTrue(settingsCs.contains("string.Equals(entry.Id, selectedEntryId, StringComparison.Ordinal)"))
+        val winShadersJs = File(root, "windows/ui/shaders.js").readText(Charsets.UTF_8)
+        val winViewportJs = File(root, "windows/ui/viewport.js").readText(Charsets.UTF_8)
+        val winAppJs = File(root, "windows/ui/app.js").readText(Charsets.UTF_8)
+        assertTrue(winShadersJs.contains("FRAG_PROGRAMS") && winShadersJs.contains("sharp_bilinear") && winShadersJs.contains("crt_royale"))
+        assertTrue(winViewportJs.contains("STORM_SHADERS") && winViewportJs.contains("setShader("))
+        assertTrue(winAppJs.contains("set_shader") && winAppJs.contains("data-psh"))
     }
 
     @Test
@@ -228,14 +224,12 @@ class Rules25To27Test {
         assertTrue(emuKt.contains("emptyBuffer && rewindActive.get()"))
         assertTrue(emuKt.contains("if (paused && rewindActive.get())"))
 
-        val winSessionCs = File(root, "windows/src/StormWiiU.Core/Engine/WiiUEmulatorSession.cs").readText(Charsets.UTF_8)
-        assertTrue(winSessionCs.contains("SetRewindActive"))
-        assertTrue(winSessionCs.contains("rwBufferEmptied"))
-        assertTrue(winSessionCs.contains("SpeedStateChanged"))
-
-        val winViewCs = File(root, "windows/src/StormWiiU.UI/Views/Emulation/SingleScreenSessionView.cs").readText(Charsets.UTF_8)
-        assertTrue(winViewCs.contains("StormSpeedRadialWheelOverlay"))
-        assertTrue(winViewCs.contains("SpeedHotkeyGestureHandler"))
-        assertTrue(winViewCs.contains("AttachSpeedHotkeyGestures"))
+        val winCoreAbi = File(root, "windows/src/core_abi.rs").readText(Charsets.UTF_8)
+        val winModels = File(root, "windows/src/models.rs").readText(Charsets.UTF_8)
+        val winAppJs = File(root, "windows/ui/app.js").readText(Charsets.UTF_8)
+        assertTrue(winCoreAbi.contains("pub fn rewind_step(") && winCoreAbi.contains("pub fn set_fast_forward("))
+        assertTrue(winCoreAbi.contains("flush_rewind_audio"))
+        assertTrue(winModels.contains("pub rewind_enabled: bool") && winModels.contains("pub fast_forward_mult: f32"))
+        assertTrue(winAppJs.contains("hk_rewind") && winAppJs.contains("hk_ff"))
     }
 }

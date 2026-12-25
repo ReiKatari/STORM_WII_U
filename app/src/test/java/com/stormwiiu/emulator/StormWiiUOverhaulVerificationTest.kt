@@ -41,11 +41,17 @@ class StormWiiUOverhaulVerificationTest {
     fun version130HarmonizedAcrossCoreAndroidAndWindows() {
         val root = resolveRepoRoot()
         val gradle = File(root, "app/build.gradle.kts").readText(Charsets.UTF_8)
-        assertTrue(gradle.contains("versionCode = 142"))
-        assertTrue(gradle.contains("versionName = \"1.3.12\""))
+        assertTrue(gradle.contains("versionCode = 143"))
+        assertTrue(gradle.contains("versionName = \"1.3.13\""))
+
+        val cargo = File(root, "windows/Cargo.toml").readText(Charsets.UTF_8)
+        assertTrue(cargo.contains("version = \"1.3.13\""))
+
+        val installer = File(root, "windows/installer/Program.cs").readText(Charsets.UTF_8)
+        assertTrue(installer.contains("private const string AppVersion = \"1.3.13\";"))
 
         val header = File(root, "core/include/storm_wii_u_core.h").readText(Charsets.UTF_8)
-        assertTrue(header.contains("\"1.3.12\""))
+        assertTrue(header.contains("\"1.3.13\""))
         assertTrue(header.contains("storm_wii_u_preinit_system_paths"))
         assertTrue(header.contains("storm_wii_u_set_player_input"))
         assertTrue(header.contains("storm_wii_u_rewind_step_speed"))
@@ -167,7 +173,13 @@ class StormWiiUOverhaulVerificationTest {
         }
         for (icon in listOf("ic_plat_all.png", "ic_plat_wiiu.png", "ic_plat_wiiu_shop.png", "ic_plat_wiiu_homebrew.png")) {
             assertTrue("Android icon missing $icon", File(root, "app/src/main/res/drawable-nodpi/$icon").isFile)
-            assertTrue("Windows icon missing $icon", File(root, "windows/src/StormWiiU.UI/Assets/Icons/Dropdowns/$icon").isFile)
         }
+        assertTrue("Windows bezel manifest missing", File(root, "windows/assets/bezels/bezel_manifest.json").isFile)
+        assertTrue("Windows skins3d manifest missing", File(root, "windows/assets/skins3d/skins3d_manifest.json").isFile)
+        assertTrue("Windows TV card missing", File(root, "windows/assets/tv_card_indian_head.png").isFile)
+        assertTrue("Windows guide missing", File(root, "windows/assets/guide/01_library.png").isFile)
+        val winSpec = File(root, "windows/src/spec.rs").readText(Charsets.UTF_8)
+        assertTrue(winSpec.contains("SGW_SLUG: &str = \"STORM_WII_U\""))
+        assertTrue(winSpec.contains("Wii U"))
     }
 }

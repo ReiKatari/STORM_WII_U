@@ -20,7 +20,7 @@ extern "C" {
   #define STORM_WII_U_API __attribute__((visibility("default")))
 #endif
 
-#define STORM_WII_U_VERSION_STRING "1.3.12"
+#define STORM_WII_U_VERSION_STRING "1.3.13"
 #define STORM_CORE_BRAND_NAME      "STORM CORE"
 #define STORM_COMPILER_BRAND_NAME  "STORM COMPILER"
 
@@ -303,6 +303,8 @@ STORM_WII_U_API void storm_wii_u_set_vpad_input(StormWiiUContext* ctx,
                                                 float accel_x, float accel_y, float accel_z);
 STORM_WII_U_API void storm_wii_u_set_drc_swap(StormWiiUContext* ctx, int show_drc_on_tv);
 STORM_WII_U_API void storm_wii_u_set_pad_window_open(StormWiiUContext* ctx, int open);
+STORM_WII_U_API int  storm_wii_u_load_amiibo_file(StormWiiUContext* ctx, const char* path);
+STORM_WII_U_API int  storm_wii_u_remove_amiibo(StormWiiUContext* ctx);
 STORM_WII_U_API int  storm_wii_u_run_frame(StormWiiUContext* ctx);
 STORM_WII_U_API void storm_wii_u_set_fast_forward(StormWiiUContext* ctx, float mult);
 

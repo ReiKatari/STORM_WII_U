@@ -20,7 +20,13 @@
 #include "Cafe/HW/Latte/Renderer/RendererShader.h"
 #include "Cafe/HW/Latte/Renderer/RendererOuputShader.h"
 #include "Cafe/OS/libs/coreinit/coreinit_Thread.h"
+#include "Cafe/OS/libs/mic/mic.h"
+#include "Cafe/OS/libs/nfc/nfc.h"
+#include "Cafe/OS/libs/nn_nfp/nn_nfp.h"
 #include "Cafe/OS/libs/snd_core/ax.h"
+
+void mic_feedSamples(uint32 drcIndex, sint16* sampleData, sint32 numSamples);
+void nnNfp_unloadAmiibo();
 #include "config/ActiveSettings.h"
 #include "config/CemuConfig.h"
 #include "config/NetworkSettings.h"
@@ -273,6 +279,7 @@ public:
         map_btn(STORM_KEY_RIGHT, kButton14);
         map_btn(STORM_KEY_L3, kButton15);
         map_btn(STORM_KEY_R3, kButton16);
+        map_btn(STORM_KEY_MIC, kButton17);
         return s;
     }
 
@@ -777,6 +784,7 @@ void ensure_cemu_initialized(const std::string& custom_mlc = "") {
             vpad0->set_mapping(VPADController::kButtonId_StickR_Down, g_drc_controller, kRotationYN);
             vpad0->set_mapping(VPADController::kButtonId_StickR_Left, g_drc_controller, kRotationXN);
             vpad0->set_mapping(VPADController::kButtonId_StickR_Right, g_drc_controller, kRotationXP);
+            vpad0->set_mapping(VPADController::kButtonId_Mic, g_drc_controller, kButton17);
         }
 
         g_pro_controller_p2 = std::make_shared<StormDrcController>();
@@ -938,6 +946,10 @@ struct StormWiiUContext {
     float gyro_x = 0.0f, gyro_y = 0.0f, gyro_z = 0.0f;
     float accel_x = 0.0f, accel_y = 0.0f, accel_z = -1.0f;
     uint64_t frame_counter = 0;
+    uint32_t mic_phase = 0;
+    uint32_t mic_lfsr = 0xACE1u;
+    bool amiibo_loaded = false;
+    std::string amiibo_path;
     bool sram_dirty = false;
     bool hardcore_mode = false;
 
@@ -1374,6 +1386,56 @@ STORM_WII_U_API void storm_wii_u_set_pad_window_open(StormWiiUContext* ctx, int 
     WindowSystem::GetWindowInfo().pad_open = (open != 0);
 }
 
+static void inject_synthetic_mic_pulse(StormWiiUContext* ctx) {
+    if (!ctx || !ctx->cemu_title_running || !mic_isActive(0)) return;
+    // 3ms mono 32kHz block matching MIC_SAMPLES_PER_3MS_32KHZ (96 samples)
+    constexpr int kMicSamples = 96;
+    sint16 samples[kMicSamples];
+    for (int i = 0; i < kMicSamples; ++i) {
+        // 16-bit Galois LFSR for breath turbulence noise
+        uint32_t lsb = ctx->mic_lfsr & 1u;
+        ctx->mic_lfsr >>= 1;
+        if (lsb) ctx->mic_lfsr ^= 0xB400u;
+        const float noise = (static_cast<float>(static_cast<int32_t>(ctx->mic_lfsr) - 32768) / 32768.0f);
+        // Voice/blow fundamental (~180 Hz at 32 kHz) modulated by breath envelope
+        const float t = static_cast<float>(ctx->mic_phase++) / 32000.0f;
+        const float env = 0.65f + 0.35f * std::sin(2.0f * 3.14159265f * 6.0f * t);
+        const float tone = std::sin(2.0f * 3.14159265f * 180.0f * t);
+        const float mix = (0.45f * tone + 0.55f * noise) * env;
+        samples[i] = static_cast<sint16>(std::clamp(mix * 22000.0f, -32767.0f, 32767.0f));
+    }
+    mic_feedSamples(0, samples, kMicSamples);
+}
+
+STORM_WII_U_API int storm_wii_u_load_amiibo_file(StormWiiUContext* ctx, const char* path) {
+    if (!ctx || !path || !path[0]) return -1;
+    std::lock_guard<std::recursive_mutex> lk(ctx->core_mutex);
+    std::error_code ec;
+    fs::path fpath(path);
+    if (!fs::is_regular_file(fpath, ec)) return -1;
+    const auto fsize = fs::file_size(fpath, ec);
+    if (ec || fsize < 532u || fsize > 4096u) return -1;
+    ensure_cemu_initialized();
+    uint32 nfc_err = NFC_TOUCH_TAG_ERROR_NONE;
+    if (!nfc::TouchTagFromFile(fpath, &nfc_err)) {
+        return -1;
+    }
+    ctx->amiibo_loaded = true;
+    ctx->amiibo_path = path;
+    return 0;
+}
+
+STORM_WII_U_API int storm_wii_u_remove_amiibo(StormWiiUContext* ctx) {
+    if (!ctx) return -1;
+    std::lock_guard<std::recursive_mutex> lk(ctx->core_mutex);
+    if (g_cemu_initialized && nnNfp_isInitialized()) {
+        nnNfp_unloadAmiibo();
+    }
+    ctx->amiibo_loaded = false;
+    ctx->amiibo_path.clear();
+    return 0;
+}
+
 STORM_WII_U_API int storm_wii_u_run_frame(StormWiiUContext* ctx) {
     if (!ctx) return -1;
     std::lock_guard<std::recursive_mutex> lk(ctx->core_mutex);
@@ -1407,6 +1469,13 @@ STORM_WII_U_API int storm_wii_u_run_frame(StormWiiUContext* ctx) {
                                     ctx->gyro_x, ctx->gyro_y, ctx->gyro_z,
                                     ctx->accel_x, ctx->accel_y, ctx->accel_z);
     }
+    const uint32_t effective_keys = (has_remote_in || ctx->drc_host.hasClient())
+        ? (ctx->keys_mask | (has_remote_in ? remote_in.buttonsMask : ctx->drc_host.latestInput().buttonsMask))
+        : ctx->keys_mask;
+    if (effective_keys & STORM_KEY_MIC) {
+        inject_synthetic_mic_pulse(ctx);
+    }
+
     if (g_pro_controller_p2) {
         g_pro_controller_p2->set_state(ctx->player_keys[1], ctx->player_lx[1], ctx->player_ly[1],
                                        ctx->player_rx[1], ctx->player_ry[1],

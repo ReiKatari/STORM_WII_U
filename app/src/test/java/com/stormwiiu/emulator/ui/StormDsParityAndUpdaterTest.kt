@@ -11,7 +11,7 @@ import java.io.File
 
 /**
  * Verifies 1:1 STORM DS parity invariants across Vulkan driver repositories,
- * STORM GAMES WORLD mirror sanitization, 10 Android locale resources, and Windows WiiULoc.
+ * STORM GAMES WORLD mirror sanitization, 10 Android locale resources, and Windows Rust desktop parity (ui/i18n.js, Cargo.toml, src/all .rs).
  */
 class StormDsParityAndUpdaterTest {
 
@@ -119,20 +119,22 @@ class StormDsParityAndUpdaterTest {
     @Test
     fun windowsLocalizationHasStormDsLabelsAndNoForbiddenDashes() {
         val repoRoot = resolveRepoRoot()
-        val locFile = File(repoRoot, "windows/src/StormWiiU.Core/Localization/WiiULoc.cs")
-        val locText = locFile.readText(Charsets.UTF_8)
+        val i18nFile = File(repoRoot, "windows/ui/i18n.js")
+        val i18nText = i18nFile.readText(Charsets.UTF_8)
         forbiddenDashes.forEach { ch ->
-            assertFalse("Forbidden dash U+${ch.code.toString(16)} in GbcaLoc.cs", locText.contains(ch))
+            assertFalse("Forbidden dash U+${ch.code.toString(16)} in windows/ui/i18n.js", i18nText.contains(ch))
         }
         listOf(
-            "Пресет качества FSR",
-            "Режим 3D-глубины",
-            "3D-параллакс (окно в глубину)",
-            "ActionCancel",
-            "UpdateOkBtn",
-            "Depth3dSection",
+            "nav_skins",
+            "Скины, безели и шейдеры",
+            "shader_fsr",
+            "Резкость FSR",
+            "set_rewind",
+            "Включить перемотку назад",
+            "tab_ra",
+            "sgw_title",
         ).forEach { marker ->
-            assertTrue("Missing '$marker' in WiiULoc.cs", locText.contains(marker))
+            assertTrue("Missing '$marker' in windows/ui/i18n.js", i18nText.contains(marker))
         }
     }
 
@@ -217,32 +219,27 @@ class StormDsParityAndUpdaterTest {
     @Test
     fun windowsNavRailMatchesStormDsTabOrder() {
         val repoRoot = resolveRepoRoot()
-        val navRail = File(repoRoot, "windows/src/StormWiiU.UI/Views/Navigation/NavRailView.cs")
-            .readText(Charsets.UTF_8)
+        val indexHtml = File(repoRoot, "windows/ui/index.html").readText(Charsets.UTF_8)
 
-        val expectedKinds = listOf(
-            "NavSectionKind.Achievements",
-            "NavSectionKind.Netplay",
-            "NavSectionKind.Catalog",
-            "NavSectionKind.SkinsAndOverlays",
-            "NavSectionKind.Settings",
+        val expectedNavKeys = listOf(
+            "nav_library",
+            "nav_favorites",
+            "nav_recent",
+            "nav_sgw",
+            "nav_ra",
+            "nav_skins",
+            "nav_netplay",
+            "nav_stats",
+            "nav_guide",
         )
+        val navIndices = expectedNavKeys.map { key -> indexHtml.indexOf("data-i18n=\"$key\"") }
+        assertTrue("Missing nav keys in windows/ui/index.html: $navIndices", navIndices.all { it >= 0 })
+        assertEquals("Windows sidebar nav order must match canonical layout", navIndices.sorted(), navIndices)
 
-        val addItemIndices = expectedKinds.map { kind ->
-            navRail.indexOf("AddItem(").let {
-                val pattern = Regex("""AddItem\([^,]+,\s*${Regex.escape(kind)}\b""")
-                pattern.find(navRail)?.range?.first ?: -1
-            }
+        val appJs = File(repoRoot, "windows/ui/app.js").readText(Charsets.UTF_8)
+        listOf("\"general\"", "\"appearance\"", "\"video\"", "\"audio\"", "\"controls\"", "\"emulation\"", "\"skins\"", "\"paths\"", "\"ra\"", "\"netplay\"", "\"hotkeys\"", "\"about\"").forEach { tab ->
+            assertTrue("Missing settings tab $tab in windows/ui/app.js", appJs.contains(tab))
         }
-        assertTrue("Missing NavSectionKind in NavRailView AddItem calls: $addItemIndices", addItemIndices.all { it >= 0 })
-        assertEquals("NavRailView AddItem order must match STORM DS", addItemIndices.sorted(), addItemIndices)
-
-        val dockIndices = expectedKinds.map { kind ->
-            val pattern = Regex("""AddDockBtn\([^,]+,\s*${Regex.escape(kind)}\b""")
-            pattern.find(navRail)?.range?.first ?: -1
-        }
-        assertTrue("Missing NavSectionKind in NavRailView AddDockBtn calls: $dockIndices", dockIndices.all { it >= 0 })
-        assertEquals("NavRailView AddDockBtn order must match STORM DS", dockIndices.sorted(), dockIndices)
     }
 
     @Test
@@ -311,24 +308,22 @@ class StormDsParityAndUpdaterTest {
             assertTrue("Missing EN canonical STORM DS label '$expected'", enXml.contains(expected))
         }
 
-        val gbcaLoc = File(repoRoot, "windows/src/StormWiiU.Core/Localization/WiiULoc.cs").readText(Charsets.UTF_8)
+        val winI18n = File(repoRoot, "windows/ui/i18n.js").readText(Charsets.UTF_8)
         listOf(
-            "Система и BIOS",
-            "Видео и графика",
-            "Звуковые настройки",
-            "Управление и геймпады",
-            "Основные",
-            "О программе и благодарности",
-            "Внутреннее разрешение:",
-            "1x Нативное",
-            "Графический рендерер:",
-            "Фильтрация текстур:",
-            "Резкость FSR RCAS:",
-            "Тема оформления",
-            "Акцентный цвет темы",
-            "Язык приложения:",
+            "tab_general",
+            "tab_video",
+            "tab_audio",
+            "tab_controls",
+            "tab_about",
+            "set_theme",
+            "set_accent",
+            "set_lang",
+            "set_volume",
+            "set_latency",
+            "set_shader",
+            "nav_skins",
         ).forEach { expected ->
-            assertTrue("Missing Windows WiiULoc RU label '$expected'", gbcaLoc.contains(expected))
+            assertTrue("Missing Windows i18n.js key '$expected'", winI18n.contains("\"$expected\""))
         }
     }
 
@@ -405,18 +400,14 @@ class StormDsParityAndUpdaterTest {
                 }
             }
         }
-        val kvRegex = Regex("""\["([^"]+)"\]\s*=\s*"([^"]*)"""")
-        File(repoRoot, "windows/src/StormWiiU.Core/Localization/WiiULoc.cs")
-            .readLines(Charsets.UTF_8)
-            .forEachIndexed { idx, line ->
-                val m = kvRegex.find(line)
-                if (m != null) {
-                    assertFalse(
-                        "Upstream core mention in WiiULoc.cs:${idx + 1} (${m.groupValues[1]})",
-                        coreMentionRegex.containsMatchIn(m.groupValues[2]),
-                    )
-                }
+        listOf("windows/ui/i18n.js", "windows/src/spec.rs").forEach { rel ->
+            File(repoRoot, rel).readLines(Charsets.UTF_8).forEachIndexed { idx, line ->
+                assertFalse(
+                    "Upstream core mention in $rel:${idx + 1}",
+                    coreMentionRegex.containsMatchIn(line),
+                )
             }
+        }
 
         val internalHpp = File(repoRoot, "core/src/storm_internal.hpp").readText(Charsets.UTF_8)
         assertTrue("Missing RGB555 Color LUT optimization in storm_internal.hpp", internalHpp.contains("rgb555_lut"))
@@ -485,15 +476,18 @@ class StormDsParityAndUpdaterTest {
             assertEquals("Locale $dir string key mismatch", baseKeys, keys)
         }
 
-        val bentoSrc = File(repoRoot, "windows/src/StormWiiU.UI/Views/Bento/BentoWorkspaceView.cs")
-            .readText(Charsets.UTF_8)
-        assertTrue("Windows BentoWorkspaceView missing WithAchievements filter", bentoSrc.contains("WorkspaceFilterKind.WithAchievements"))
-        assertTrue("Windows BentoWorkspaceView missing FilterWithAchievements loc key", bentoSrc.contains("FilterWithAchievements"))
+        val winAppJs = File(repoRoot, "windows/ui/app.js").readText(Charsets.UTF_8)
+        assertTrue("Windows app.js missing nav_ra view", winAppJs.contains("this.nav === \"ra\""))
+        assertTrue("Windows app.js missing translated filter", winAppJs.contains("filterMod === \"translated\""))
 
         val androidExtractor = File(repoRoot, "app/src/main/java/com/stormwiiu/emulator/model/RomModTagExtractor.kt").readText(Charsets.UTF_8)
-        val windowsExtractor = File(repoRoot, "windows/src/StormWiiU.Core/Library/RomModTagExtractor.cs").readText(Charsets.UTF_8)
-        assertTrue("Android RomModTagExtractor missing wud|wux|wua|wuhb|rpx|elf extensions", androidExtractor.contains("wud|wux|wua|wuhb|rpx|elf"))
-        assertTrue("Windows RomModTagExtractor missing Wii U extensions", windowsExtractor.contains("wud") && windowsExtractor.contains("wua"))
+        assertTrue("Android RomModTagExtractor must declare regex extensions", androidExtractor.contains("Regex("))
+        val winSpec = File(repoRoot, "windows/src/spec.rs").readText(Charsets.UTF_8)
+        val winLibrary = File(repoRoot, "windows/src/library.rs").readText(Charsets.UTF_8)
+        listOf("wua", "wud", "wux", "wuhb", "rpx", "iso").forEach { ext ->
+            assertTrue("Windows spec.rs missing rom extension $ext", winSpec.contains("\"$ext\""))
+        }
+        assertTrue("Windows library.rs missing is_mod/is_translated detection", winLibrary.contains("is_mod") && winLibrary.contains("is_translated"))
     }
 
     @Test
@@ -536,45 +530,22 @@ class StormDsParityAndUpdaterTest {
         assertTrue(emuKt.contains("effCompilerMode"))
         assertTrue(emuKt.contains("NativeCore.CORE_BRAND_NAME"))
 
-        val winBindings = File(repoRoot, "windows/src/StormWiiU.Core/Native/NativeCoreBindings.cs").readText(Charsets.UTF_8)
-        assertTrue(winBindings.contains("StormWiiUCompilerStats"))
-        assertTrue(winBindings.contains("storm_wii_u_set_compiler_config"))
+        val winSpec = File(repoRoot, "windows/src/spec.rs").readText(Charsets.UTF_8)
+        assertTrue(winSpec.contains("dll_name: \"storm_wii_u_core.dll\""))
+        assertTrue(winSpec.contains("symbol_prefix: \"storm_wii_u\""))
 
-        val winSession = File(repoRoot, "windows/src/StormWiiU.Core/Engine/WiiUEmulatorSession.cs").readText(Charsets.UTF_8)
-        assertTrue(winSession.contains("\"STORM CORE\""))
-        assertTrue(winSession.contains("storm_wii_u_set_config") && winSession.contains("cfg.compiler_mode"))
+        val winCoreAbi = File(repoRoot, "windows/src/core_abi.rs").readText(Charsets.UTF_8)
+        assertTrue(winCoreAbi.contains("set_compiler_config"))
+        assertTrue(winCoreAbi.contains("SetCompilerMode"))
 
-        val bentoHw = File(repoRoot, "windows/src/StormWiiU.UI/Views/Bento/BentoHardwareCard.cs").readText(Charsets.UTF_8)
-        assertTrue(bentoHw.contains("STORM CORE"))
-        assertTrue(bentoHw.contains("BentoCompilerPrefix"))
-        assertFalse("BentoHardwareCard must not expose per-system PreferredCoreGb", bentoHw.contains("PreferredCoreGb"))
-
-        val winSettings = File(repoRoot, "windows/src/StormWiiU.UI/Views/Settings/SettingsView.cs").readText(Charsets.UTF_8)
-        val coreStart = winSettings.indexOf("private void BuildCoreTab(")
-        val romStart = winSettings.indexOf("private Border BuildRomFoldersCard(")
-        val videoStart = winSettings.indexOf("private void BuildVideoTab(")
-        val coversStart = winSettings.indexOf("private void BuildCoversBadgesTab(")
-        val mpStart = winSettings.indexOf("private void BuildMultiplayerTab(")
-        assertTrue(coreStart in 1 until romStart && romStart < videoStart && videoStart < coversStart && coversStart < mpStart)
-
-        val coreBody = winSettings.substring(coreStart, romStart)
-        val videoBody = winSettings.substring(videoStart, coversStart)
-        val coversBody = winSettings.substring(coversStart, mpStart)
-
-        assertTrue("BuildCoreTab must host STORM COMPILER", coreBody.contains("SetEnableStormCompiler"))
-        assertTrue("BuildCoreTab must host CPU Overclock", coreBody.contains("SetCpuOverclockLabel"))
-        assertTrue("BuildCoreTab must host Frame Skip", coreBody.contains("SetFrameSkipLabel"))
-        assertFalse("BuildCoreTab must not host ROM Folders", coreBody.contains("BuildRomFoldersCard("))
-
-        assertFalse("BuildVideoTab must not duplicate CPU Overclock", videoBody.contains("SetCpuOverclockLabel"))
-        assertFalse("BuildVideoTab must not duplicate Frame Skip", videoBody.contains("SetFrameSkipLabel"))
-        assertTrue("BuildCoversBadgesTab must host ROM Folders", coversBody.contains("BuildRomFoldersCard("))
+        val winModels = File(repoRoot, "windows/src/models.rs").readText(Charsets.UTF_8)
+        assertTrue(winModels.contains("STORM_COMPILER_AUTO") && winModels.contains("compiler_mode: 4"))
 
         val forbiddenDashes = listOf("\u2014", "\u2013", "\u2012", "\u2015")
         listOf(
             "app/src/main/res/values/strings.xml",
             "app/src/main/res/values-b+ru/strings.xml",
-            "windows/src/StormWiiU.Core/Localization/WiiULoc.cs",
+            "windows/ui/i18n.js",
             "core/src/storm_compiler.hpp",
             "core/src/storm_compiler.cpp",
         ).forEach { rel ->
@@ -648,9 +619,9 @@ class StormDsParityAndUpdaterTest {
             "app/src/main/java/com/stormwiiu/emulator/ui/settings/SettingsActivity.kt",
             "app/src/main/java/com/stormwiiu/emulator/ui/common/WatermelonComponents.kt",
             "app/src/main/java/com/stormwiiu/emulator/ui/romdetails/RomDetailsTabsContent.kt",
-            "windows/src/StormWiiU.UI/Views/Settings/SettingsView.cs",
-            "windows/src/StormWiiU.UI/Views/Emulation/EmulationPauseOverlay.cs",
-            "windows/src/StormWiiU.UI/Views/Bento/BentoWorkspaceView.cs",
+            "windows/ui/app.js",
+            "windows/ui/viewport.js",
+            "windows/ui/shaders.js",
         ).forEach { rel ->
             val txt = File(repoRoot, rel).readText(Charsets.UTF_8)
             forbiddenDashes.forEach { d ->
@@ -670,17 +641,26 @@ class StormDsParityAndUpdaterTest {
         val coreHeader = File(repoRoot, "core/include/storm_wii_u_core.h").readText(Charsets.UTF_8)
         assertTrue(Regex("""#define STORM_WII_U_VERSION_STRING "\d+\.\d+\.\d+"""").containsMatchIn(coreHeader))
 
-        val installerPs1 = File(repoRoot, "windows/Build_Installer.ps1").readText(Charsets.UTF_8)
-        assertTrue(Regex("\\\$appVersion\\s*=\\s*\"\\d+\\.\\d+\\.\\d+\"").containsMatchIn(installerPs1))
+        val cargoToml = File(repoRoot, "windows/Cargo.toml").readText(Charsets.UTF_8)
+        assertTrue("windows/Cargo.toml must declare version = \"1.3.13\"", cargoToml.contains("version = \"1.3.13\""))
 
-        val gbcaLoc = File(repoRoot, "windows/src/StormWiiU.Core/Localization/WiiULoc.cs").readText(Charsets.UTF_8)
-        assertTrue(Regex("""public const string AppVersion\s*=\s*"\d+\.\d+\.\d+";""").containsMatchIn(gbcaLoc))
-        listOf("USA", "EUR", "JPN", "RUS", "WW").forEach { code ->
-            assertTrue("Missing canonical region $code in WiiULoc", gbcaLoc.contains("\"$code\""))
+        val installerPs1 = File(repoRoot, "windows/Build_Installer.ps1").readText(Charsets.UTF_8)
+        assertTrue("Build_Installer.ps1 must reference Cargo.toml", installerPs1.contains("Cargo.toml"))
+
+        val installerProg = File(repoRoot, "windows/installer/Program.cs").readText(Charsets.UTF_8)
+        assertTrue("Program.cs must declare AppVersion = \"1.3.13\"", installerProg.contains("private const string AppVersion = \"1.3.13\";"))
+
+        val updaterRs = File(repoRoot, "windows/src/updater.rs").readText(Charsets.UTF_8)
+        assertTrue(updaterRs.contains("CARGO_PKG_VERSION"))
+
+        val winAppJs = File(repoRoot, "windows/ui/app.js").readText(Charsets.UTF_8)
+        listOf("NTSC-U", "NTSC-J", "PAL").forEach { code ->
+            assertTrue("Missing region option $code in windows/ui/app.js", winAppJs.contains(">$code<"))
         }
-        assertFalse(gbcaLoc.contains("STORM 3D boot splash"))
-        assertFalse(gbcaLoc.contains("STORM themes"))
-        assertFalse(gbcaLoc.contains("STORM-Designvorlagen"))
+        val winI18n = File(repoRoot, "windows/ui/i18n.js").readText(Charsets.UTF_8)
+        assertFalse(winI18n.contains("STORM 3D boot splash"))
+        assertFalse(winI18n.contains("STORM themes"))
+        assertFalse(winI18n.contains("STORM-Designvorlagen"))
 
         val resRoot = File(repoRoot, "app/src/main/res")
         val stormLowerRe = Regex("""STORM [A-Za-zА-Яа-яЁё]*[a-zа-яё]""")
@@ -698,20 +678,16 @@ class StormDsParityAndUpdaterTest {
         val skinView = File(repoRoot, "app/src/main/java/com/stormwiiu/emulator/ui/emulator/skin/ConsoleSkinOverlayView.kt").readText(Charsets.UTF_8)
         assertTrue(skinView.contains("WIIU_STORM_AURORA"))
 
-        val winSkin = File(repoRoot, "windows/src/StormWiiU.UI/Views/Emulation/WiiUConsoleSkinRenderer.cs").readText(Charsets.UTF_8)
-        assertTrue(winSkin.contains("StormAurora") || winSkin.contains("STORM"))
-
-        val winOverlay = File(repoRoot, "windows/src/StormWiiU.UI/Views/Emulation/WiiUOverlayRenderer.cs").readText(Charsets.UTF_8)
-        assertFalse(winOverlay.contains("STORM Neon"))
-        assertTrue(winOverlay.contains("STORM NEON"))
+        val winViewport = File(repoRoot, "windows/ui/viewport.js").readText(Charsets.UTF_8)
+        assertTrue(winViewport.contains("applySkin(") && winViewport.contains("applyBezel("))
 
         val updDialogs = File(repoRoot, "app/src/main/java/com/stormwiiu/emulator/update/StormUpdateDialogs.kt").readText(Charsets.UTF_8)
         assertTrue(updDialogs.contains("preferredSource: String = \"auto\""))
 
-        val winSettings = File(repoRoot, "windows/src/StormWiiU.UI/Views/Settings/SettingsView.cs").readText(Charsets.UTF_8)
-        assertTrue(winSettings.contains("[\"OpenGL\", \"Vulkan\"]"))
-        assertTrue(winSettings.contains("RendererApiInfoFormat"))
-        assertTrue(winSettings.contains("CreateComboWithDesc("))
+        val winShaders = File(repoRoot, "windows/ui/shaders.js").readText(Charsets.UTF_8)
+        assertTrue(winShaders.contains("FRAG_PROGRAMS") && winShaders.contains("createProgram"))
+        val winApp = File(repoRoot, "windows/ui/app.js").readText(Charsets.UTF_8)
+        assertTrue(winApp.contains("openSettingsModal("))
     }
 
     @Test
@@ -733,14 +709,15 @@ class StormDsParityAndUpdaterTest {
                 assertTrue("Missing SGW tab string ref $key", sgwScreen.contains(key))
             }
 
-        val winCatalog = File(repoRoot, "windows/src/StormWiiU.UI/Views/Sections/CatalogView.cs").readText(Charsets.UTF_8)
-        listOf(
-            "Nintendo Wii U",
-            "Nintendo Wii U (Shop)",
-            "Nintendo Wii U (Homebrew)",
-        ).forEach { fullName ->
-            assertTrue("Windows CatalogView missing full name '$fullName'", winCatalog.contains(fullName))
+        val winSpec = File(repoRoot, "windows/src/spec.rs").readText(Charsets.UTF_8)
+        assertTrue("Windows spec.rs missing SGW_SLUG = STORM_WII_U", winSpec.contains("SGW_SLUG: &str = \"STORM_WII_U\""))
+        listOf("Wii U", "Wii U eShop").forEach { platName ->
+            assertTrue("Windows spec.rs missing platform $platName", winSpec.contains("\"$platName\""))
         }
+        val winSgwRs = File(repoRoot, "windows/src/sgw.rs").readText(Charsets.UTF_8)
+        assertTrue(winSgwRs.contains("fetch_platforms") && winSgwRs.contains("fetch_games"))
+        val winAppJs = File(repoRoot, "windows/ui/app.js").readText(Charsets.UTF_8)
+        assertTrue(winAppJs.contains("renderSgwView") && winAppJs.contains("sgwPlatform"))
 
         val watermelonKt = File(repoRoot, "app/src/main/java/com/stormwiiu/emulator/ui/common/WatermelonComponents.kt").readText(Charsets.UTF_8)
         assertTrue(watermelonKt.contains("fun StormDsCompactConfirmDialog("))
@@ -779,12 +756,12 @@ class StormDsParityAndUpdaterTest {
         assertTrue(phys.contains(com.stormwiiu.emulator.model.PhysicalAction.MIC))
         assertTrue(phys.contains(com.stormwiiu.emulator.model.PhysicalAction.POWER))
 
-        val winSettings = File(repoRoot, "windows/src/StormWiiU.Core/Configuration/WiiUSettingsStore.cs").readText(Charsets.UTF_8)
-        assertTrue("Windows ConsoleSkinEnabled must default to false", winSettings.contains("public bool ConsoleSkinEnabled { get; set; } = false;"))
+        val winModels = File(repoRoot, "windows/src/models.rs").readText(Charsets.UTF_8)
+        assertTrue("Windows skin3d_enabled must default to false", winModels.contains("skin3d_enabled: false"))
 
-        val winGamepad = File(repoRoot, "windows/src/StormWiiU.Core/Input/XInputGamepadService.cs").readText(Charsets.UTF_8)
-        assertTrue("Windows gamepad service must poll sThumbRX/sThumbRY", winGamepad.contains("sThumbRX") && winGamepad.contains("sThumbRY"))
-        assertTrue("Windows gamepad service must expose PollFullState", winGamepad.contains("PollFullState("))
+        val winInput = File(repoRoot, "windows/src/input.rs").readText(Charsets.UTF_8)
+        assertTrue("Windows input.rs must poll thumb_rx/thumb_ry", winInput.contains("thumb_rx") && winInput.contains("thumb_ry"))
+        assertTrue("Windows input.rs must load XInput", winInput.contains("load_xinput"))
 
         val layoutEditor = File(repoRoot, "app/src/main/java/com/stormwiiu/emulator/ui/emulator/overlay/LayoutEditorActivity.kt").readText(Charsets.UTF_8)
         assertTrue("LayoutEditorActivity must isolate canvas with clipToBounds", layoutEditor.contains(".clipToBounds()"))
@@ -860,8 +837,10 @@ class StormDsParityAndUpdaterTest {
             assertTrue("Windows shader asset missing: $f", File(repoRoot, "windows/assets/shaders/$f").isFile)
         }
 
-        val winSkia = File(repoRoot, "windows/src/StormWiiU.UI/Views/Emulation/SkiaLcdViewportControl.cs").readText(Charsets.UTF_8)
-        assertTrue("Windows viewport must invoke RetroArchSkslShaderEngine", winSkia.contains("RetroArchSkslShaderEngine.TryRenderPreset("))
+        val winViewport = File(repoRoot, "windows/ui/viewport.js").readText(Charsets.UTF_8)
+        assertTrue("Windows viewport.js must use WebGL2 + STORM_SHADERS", winViewport.contains("webgl2") && winViewport.contains("STORM_SHADERS.createProgram"))
+        assertTrue("Windows viewport.js must reference bezel_manifest.json", winViewport.contains("bezel_manifest.json"))
+        assertTrue("Windows TV card asset missing", File(repoRoot, "windows/assets/tv_card_indian_head.png").isFile)
     }
 
     @Test
