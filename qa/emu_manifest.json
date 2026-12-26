@@ -2,25 +2,25 @@
   "schema": "storm.emu.qa/1",
   "emulator": "STORM WII U",
   "package": "com.stormwiiu.emulator",
-  "version": "1.3.13",
-  "version_code": 143,
-  "artifact_path": "F:\\STORM WII U\\Files\\STORM_WII_U_1.3.13.apk",
-  "artifact_sha256": "4997110ac70997deb598122d578b4a99e8e76dee40ff9bc9d17d03a6b006c95f",
+  "version": "1.3.14",
+  "version_code": 144,
+  "artifact_path": "Files/STORM_WII_U_1.3.14.apk",
+  "artifact_sha256": "94eddbe521d140256cf902bc63560e7a3510ddad03a87d5a58101f7d80948dcd",
   "release_artifacts": {
     "android_apk": {
-      "path": "Files/STORM_WII_U_1.3.13.apk",
-      "sha256": "4997110ac70997deb598122d578b4a99e8e76dee40ff9bc9d17d03a6b006c95f",
-      "size_bytes": 38846768
+      "path": "Files/STORM_WII_U_1.3.14.apk",
+      "sha256": "94eddbe521d140256cf902bc63560e7a3510ddad03a87d5a58101f7d80948dcd",
+      "size_bytes": 38866285
     },
     "windows_setup": {
-      "path": "Files/STORM_WII_U_1.3.13_Setup.exe",
-      "sha256": "5c399ad97be58d9b2236d75562bccd090cbf5e9f4e665af8bea6c11ea7d413ec",
-      "size_bytes": 85255144
+      "path": "Files/STORM_WII_U_1.3.14_Setup.exe",
+      "sha256": "992cb8de02a15640303dc4be7ec55ee22dff9e34da64665cf815e2dfa6c36d92",
+      "size_bytes": 151537248
     },
     "windows_zip": {
-      "path": "Files/STORM_WII_U_1.3.13_Portable.zip",
-      "sha256": "27573ad96d64b4891224d178932a3aef374715f9b8f3af1286a969b36f0ca572",
-      "size_bytes": 32385834
+      "path": "Files/STORM_WII_U_1.3.14_Portable.zip",
+      "sha256": "22427984db8a0509993eb970c9f3ea10bb2b6823e213432131d4288c3056f08c",
+      "size_bytes": 33101534
     }
   },
   "device": {
@@ -32,7 +32,7 @@
     "resolution": "1440x3120",
     "gpu": "Adreno 830"
   },
-  "rules_version_audited": 332,
+  "rules_version_audited": 333,
   "screen_categories_verified": [
     "about_credits",
     "ingame_hud",
@@ -79,9 +79,9 @@
     "Sega Mega-Tech": 59.92,
     "Sega Mega Play": 58.57
   },
-  "notes": "EQ8 Ultra 300-rule release (Block 22: GBCA audio sync & menu hotkey fix, Mali optimization, 6/12ms audio latency & Stereo Panorama 1-12, uniform red hotkey border, 2-block landscape Pause Menu + WINDOS full UI parity, unified Skin+Bezel dialog with cascade-off, bezel-invariant outer landscape controls, gamepad D-Pad Down + L1/R1/Tab block switching + IME safety + Settings cursor restore, TV Calibration Snow & 7 Test Cards)",
-  "verified_at_utc": "2026-12-25T09:33:37Z",
-  "previous_version": "1.3.12",
+  "notes": "EQ8 Ultra 333-rule release 1.3.14 (STORM WII U): Rust Aurora Fluid desktop (close exits by default, E333), canonical STORM LIMITS installer, malisx2/Vulkan Driver Center persistence fixes, 3D/Neural shader fixes, and C++ core upgrades.",
+  "verified_at_utc": "2026-12-26T01:45:31Z",
+  "previous_version": "1.3.13",
   "platforms_verified": [
     {
       "platform": "Nintendo Wii U",
@@ -101,5 +101,6 @@
       "fps": 60.0,
       "device": "SM-S938B"
     }
-  ]
+  ],
+  "status": "release"
 }

@@ -80,6 +80,8 @@ public:
         stereo_panorama_level_.store(std::clamp(level_0_to_12, 0, 12), std::memory_order_relaxed);
     }
 
+    std::atomic<int32_t> pending_buf_frames_{0};
+
     oboe::DataCallbackResult onAudioReady(oboe::AudioStream* stream, void* audioData, int32_t numFrames) override {
         auto* dst = static_cast<int16_t*>(audioData);
         StormWiiUContext* ctx = ctx_.load(std::memory_order_acquire);
@@ -112,7 +114,7 @@ public:
                     xruns
                 );
                 if (burst > 0 && cap > 0 && desired != stream->getBufferSizeInFrames()) {
-                    stream->setBufferSizeInFrames(std::clamp(desired, std::min(burst * 2, cap), cap));
+                    pending_buf_frames_.store(std::clamp(desired, std::min(burst * 2, cap), cap), std::memory_order_release);
                 }
             }
         }

@@ -250,11 +250,11 @@ class FullLocalizationCompletenessTest {
     fun windowsInstallerHas16LanguagesWithFullEntryParityAndMatchesCargoVersion() {
         val root = resolveRepoRoot()
         val cargoToml = File(root, "windows/Cargo.toml").readText(Charsets.UTF_8)
-        assertTrue("windows/Cargo.toml must declare version = \"1.3.13\"", cargoToml.contains("version = \"1.3.13\""))
+        assertTrue("windows/Cargo.toml must declare version = \"1.3.14\"", cargoToml.contains("version = \"1.3.14\""))
 
         val instFile = File(root, "windows/installer/Program.cs")
         val instTxt = instFile.readText(Charsets.UTF_8)
-        assertTrue("Program.cs must declare AppVersion = \"1.3.13\"", instTxt.contains("private const string AppVersion = \"1.3.13\";"))
+        assertTrue("Program.cs must declare AppVersion = \"1.3.14\"", instTxt.contains("private const string AppVersion = \"1.3.14\";"))
         forbiddenDashes.forEach { ch ->
             assertFalse("Forbidden dash in Program.cs", instTxt.contains(ch))
         }

@@ -35,6 +35,22 @@
 #define LOGW(...) __android_log_print(ANDROID_LOG_WARN, "StormVulkan", __VA_ARGS__)
 #define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, "StormVulkan", __VA_ARGS__)
 
+
+namespace {
+std::mutex& g_last_vk_drv_mu() { static std::mutex m; return m; }
+std::string& g_last_vk_drv_str() { static std::string s; return s; }
+void g_last_vk_driver_info_set(const std::string& v) {
+    std::lock_guard<std::mutex> lk(g_last_vk_drv_mu());
+    g_last_vk_drv_str() = v;
+}
+} // namespace
+namespace storm {
+std::string vk_last_driver_info() {
+    std::lock_guard<std::mutex> lk(g_last_vk_drv_mu());
+    return g_last_vk_drv_str();
+}
+} // namespace storm
+
 namespace storm {
 
 extern bool librashader_has_preset();
@@ -175,6 +191,7 @@ struct VkFuncs {
     PFN_vkEnumeratePhysicalDevices enumeratePhysicalDevices = nullptr;
     PFN_vkEnumerateDeviceExtensionProperties enumerateDeviceExtensionProperties = nullptr;
     PFN_vkGetPhysicalDeviceProperties getPhysicalDeviceProperties = nullptr;
+    PFN_vkGetPhysicalDeviceProperties2 getPhysicalDeviceProperties2 = nullptr;
     PFN_vkGetPhysicalDeviceMemoryProperties getPhysicalDeviceMemoryProperties = nullptr;
     PFN_vkGetPhysicalDeviceQueueFamilyProperties getPhysicalDeviceQueueFamilyProperties = nullptr;
     PFN_vkCreateDevice createDevice = nullptr;
@@ -332,32 +349,34 @@ struct VkFuncs {
         using_direct_icd = false;
 
         if (!custom_driver_path.empty()) {
-            const bool is_panvk_or_mali =
-                contains_ci(custom_driver_path, "panvk") ||
-                contains_ci(custom_driver_path, "panfrost") ||
-                contains_ci(custom_driver_path, "malisx2") ||
-                contains_ci(custom_driver_path, "mali");
-            if (is_panvk_or_mali) {
-                setenv("PAN_I_WANT_A_BROKEN_VULKAN_DRIVER", "1", 1);
-                setenv("MESA_NO_ERROR", "1", 1);
-                if (post_process_state().storm_compiler_enabled.load(std::memory_order_relaxed)) {
-                    setenv("PAN_MESA_DEBUG", "gofaster", 0);
-                }
-            }
+        const bool is_panvk_or_mali =
+            contains_ci(custom_driver_path, "panvk") ||
+            contains_ci(custom_driver_path, "panfrost") ||
+            contains_ci(custom_driver_path, "malisx2") ||
+            contains_ci(custom_driver_path, "mali");
 
-            // Tier 1: Direct ICD
+        if (is_panvk_or_mali) {
+            setenv("PAN_I_WANT_A_BROKEN_VULKAN_DRIVER", "1", 1);
+            setenv("MESA_NO_ERROR", "1", 1);
+            if (post_process_state().storm_compiler_enabled.load(std::memory_order_relaxed)) {
+                setenv("PAN_MESA_DEBUG", "gofaster", 0);
+            }
+            // Mali/PanVK: Tier-1 Direct ICD first
             PFN_vkGetInstanceProcAddr icd_get = nullptr;
             lib = try_open_direct_icd(custom_driver_path, icd_get);
             if (lib && icd_get) {
                 getInstanceProcAddr = icd_get;
                 using_custom_driver = true;
                 using_direct_icd = true;
-                LOGI("Loaded custom Vulkan driver via Tier-1 Direct ICD: %s", custom_driver_path.c_str());
+                LOGI("Loaded custom Mali/PanVK ICD via Direct ICD: %s", custom_driver_path.c_str());
             }
+        } else {
+            unsetenv("PAN_I_WANT_A_BROKEN_VULKAN_DRIVER");
+            unsetenv("MESA_NO_ERROR");
+            unsetenv("PAN_MESA_DEBUG");
 
 #if defined(STORM_HAS_ADRENOTOOLS) && defined(__aarch64__)
-            // Tier 2: adrenotools_open_libvulkan
-            if (!lib && !native_lib_dir.empty()) {
+            if (!native_lib_dir.empty()) {
                 std::string drv_dir, drv_name;
                 split_dir_and_file(custom_driver_path, drv_dir, drv_name);
                 if (!drv_dir.empty() && !drv_name.empty()) {
@@ -374,7 +393,7 @@ struct VkFuncs {
                         nullptr);
                     if (lib) {
                         using_custom_driver = true;
-                        LOGI("Loaded custom Vulkan driver via Tier-2 libadrenotools: %s", drv_name.c_str());
+                        LOGI("Loaded custom Turnip/Adreno driver via libadrenotools: %s", drv_name.c_str());
                     }
                 }
             }
@@ -382,7 +401,22 @@ struct VkFuncs {
             (void)native_lib_dir;
             (void)tmp_dir;
 #endif
+            if (!lib) {
+                PFN_vkGetInstanceProcAddr icd_get = nullptr;
+                lib = try_open_direct_icd(custom_driver_path, icd_get);
+                if (lib && icd_get) {
+                    getInstanceProcAddr = icd_get;
+                    using_custom_driver = true;
+                    using_direct_icd = true;
+                    LOGI("Loaded custom Vulkan driver via Direct ICD fallback: %s", custom_driver_path.c_str());
+                }
+            }
         }
+    } else {
+        unsetenv("PAN_I_WANT_A_BROKEN_VULKAN_DRIVER");
+        unsetenv("MESA_NO_ERROR");
+        unsetenv("PAN_MESA_DEBUG");
+    }
 
         // Tier 3: System libvulkan.so
         if (!lib) {
@@ -470,6 +504,7 @@ struct VkFuncs {
         g(enumeratePhysicalDevices, "vkEnumeratePhysicalDevices");
         g(enumerateDeviceExtensionProperties, "vkEnumerateDeviceExtensionProperties");
         g(getPhysicalDeviceProperties, "vkGetPhysicalDeviceProperties");
+        g(getPhysicalDeviceProperties2, "vkGetPhysicalDeviceProperties2");
         g(getPhysicalDeviceMemoryProperties, "vkGetPhysicalDeviceMemoryProperties");
         g(getPhysicalDeviceQueueFamilyProperties, "vkGetPhysicalDeviceQueueFamilyProperties");
         g(createDevice, "vkCreateDevice");
@@ -751,6 +786,22 @@ public:
                 }
                 VkPhysicalDeviceProperties props{};
                 tmp.getPhysicalDeviceProperties(chosen, &props);
+            std::string drv_str;
+            if (tmp.getPhysicalDeviceProperties2 && props.apiVersion >= VK_API_VERSION_1_1) {
+                VkPhysicalDeviceDriverProperties drv_props{};
+                drv_props.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DRIVER_PROPERTIES;
+                VkPhysicalDeviceProperties2 props2{};
+                props2.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2;
+                props2.pNext = &drv_props;
+                tmp.getPhysicalDeviceProperties2(chosen, &props2);
+                std::string dname(drv_props.driverName);
+                std::string dinfo(drv_props.driverInfo);
+                if (!dname.empty() && !dinfo.empty()) drv_str = dname + " " + dinfo;
+                else if (!dname.empty()) drv_str = dname;
+                else if (!dinfo.empty()) drv_str = dinfo;
+            }
+            driver_info_ = drv_str;
+            g_last_vk_driver_info_set(drv_str);
                 device_name_ = props.deviceName;
                 device_api_ver_ = format_vk_version(props.apiVersion);
                 instance_api_ver_ = inst_ver_str;
@@ -2592,6 +2643,7 @@ private:
     VkSurfaceTransformFlagBitsKHR swap_pre_transform_ = VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR;
     VkSurfaceTransformFlagBitsKHR swap_current_transform_ = VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR;
     std::string device_api_ver_;
+    std::string driver_info_;
     std::string instance_api_ver_;
 };
 

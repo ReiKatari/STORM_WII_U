@@ -642,13 +642,13 @@ class StormDsParityAndUpdaterTest {
         assertTrue(Regex("""#define STORM_WII_U_VERSION_STRING "\d+\.\d+\.\d+"""").containsMatchIn(coreHeader))
 
         val cargoToml = File(repoRoot, "windows/Cargo.toml").readText(Charsets.UTF_8)
-        assertTrue("windows/Cargo.toml must declare version = \"1.3.13\"", cargoToml.contains("version = \"1.3.13\""))
+        assertTrue("windows/Cargo.toml must declare version = \"1.3.14\"", cargoToml.contains("version = \"1.3.14\""))
 
         val installerPs1 = File(repoRoot, "windows/Build_Installer.ps1").readText(Charsets.UTF_8)
         assertTrue("Build_Installer.ps1 must reference Cargo.toml", installerPs1.contains("Cargo.toml"))
 
         val installerProg = File(repoRoot, "windows/installer/Program.cs").readText(Charsets.UTF_8)
-        assertTrue("Program.cs must declare AppVersion = \"1.3.13\"", installerProg.contains("private const string AppVersion = \"1.3.13\";"))
+        assertTrue("Program.cs must declare AppVersion = \"1.3.14\"", installerProg.contains("private const string AppVersion = \"1.3.14\";"))
 
         val updaterRs = File(repoRoot, "windows/src/updater.rs").readText(Charsets.UTF_8)
         assertTrue(updaterRs.contains("CARGO_PKG_VERSION"))

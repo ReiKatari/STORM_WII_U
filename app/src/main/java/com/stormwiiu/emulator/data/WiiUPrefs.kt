@@ -362,7 +362,7 @@ object WiiUPrefs {
     fun updateCoreConfig(transform: (WiiUCoreConfig) -> WiiUCoreConfig) {
         val next = sanitizeCoreConfig(transform(coreConfigState.value))
         coreConfigState.value = next
-        prefs.edit().putString("core_config_json", json.encodeToString(next)).apply()
+        prefs.edit().putString("core_config_json", json.encodeToString(next)).commit()
     }
 
     fun skinStateFor(system: ConsoleSystem) = skinStates.getValue(system)

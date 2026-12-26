@@ -14,6 +14,8 @@
 #include <string>
 #include <vector>
 
+namespace storm { std::string vk_last_driver_info(); }
+
 namespace storm {
 bool android_audio_start(StormWiiUContext* ctx);
 void android_audio_stop();
@@ -338,7 +340,7 @@ JNIEXPORT jstring JNICALL Java_ru_stormgames_wiiu_NativeCore_nativeGetVulkanDevi
 JNIEXPORT jstring JNICALL Java_ru_stormgames_wiiu_NativeCore_nativeGetVulkanInfo(JNIEnv* env, jclass) {
     std::string dev, dver, iver;
     storm::vk_probe_info(dev, dver, iver);
-    std::string res = dev + "|" + dver + "|" + iver;
+    std::string res = dev + "|" + dver + "|" + iver + "|" + storm::vk_last_driver_info();
     return safe_utf(env, res.c_str());
 }
 JNIEXPORT jboolean JNICALL Java_ru_stormgames_wiiu_NativeCore_nativeVkInit(JNIEnv* env, jclass, jobject surface, jstring driver, jstring libDir, jstring tmpDir) {
@@ -575,7 +577,7 @@ JNIEXPORT jstring JNICALL Java_ru_stormgames_wiiu_NativeCore_nativeGetVulkanInfo
     JNIEnv* env, jclass, jstring customDriverPath, jstring nativeLibDir, jstring tmpDir) {
     std::string dev, dver, iver;
     storm::vk_probe_info(dev, dver, iver, jstring_to_std(env, customDriverPath), jstring_to_std(env, nativeLibDir), jstring_to_std(env, tmpDir));
-    std::string res = dev + "|" + dver + "|" + iver;
+    std::string res = dev + "|" + dver + "|" + iver + "|" + storm::vk_last_driver_info();
     return safe_utf(env, res.c_str());
 }
 

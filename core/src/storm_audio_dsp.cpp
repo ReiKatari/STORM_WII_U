@@ -521,7 +521,8 @@ void AudioDsp::push_source_frames(const int16_t* src_interleaved, int src_frames
                 }
             }
             const uint32_t buffered = write_pos_.load(std::memory_order_relaxed) - eff_r;
-            fill_ratio = std::clamp(static_cast<double>(buffered) / 4096.0, 0.0, 1.0);
+            const double drc_span = std::max(1024.0, static_cast<double>(dst_rate) * 0.064);
+            fill_ratio = std::clamp(static_cast<double>(buffered) / drc_span, 0.0, 1.0);
         }
         const double max_skew = std::clamp(static_cast<double>(cfg.drc_max_skew), 0.0, 0.05);
         const double err = fill_ratio - 0.5;
@@ -559,9 +560,8 @@ int AudioDsp::read_frames(int16_t* dst_interleaved, int max_frames) {
             r = target;
             read_pos_.store(r, std::memory_order_release);
         }
-        last_out_l_ = 0;
-        last_out_r_ = 0;
-        gain_ = 0.0f;
+        // Keep previous sample for smooth ramp instead of snapping to 0 (avoids overrun pop/click).
+        gain_ = std::min(gain_, 0.25f);
     }
 
     const bool rw = rewind_active_.load(std::memory_order_acquire);
