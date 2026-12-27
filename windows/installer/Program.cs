@@ -1296,11 +1296,12 @@ namespace StormWiiU.Installer
     public sealed class InstallerForm : Form
     {
         private const string AppDisplayName = "STORM WII U";
-        private const string AppVersion = "1.3.14";
+        private const string AppVersion = "1.3.15";
         private const string AppFolderName = "STORM WII U";
         private const string ExeName = "STORM WII U.exe";
         private const string UninstallExeName = "Uninstall.exe";
         private const string UninstallSubKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\STORM WII U";
+        private const string LegacyUninstallSubKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\STORM_WII_U";
 
         private static readonly LangPack[] Languages = BuildLanguages();
 
@@ -1973,7 +1974,7 @@ namespace StormWiiU.Installer
 
         private static string? DetectExistingInstall()
         {
-            foreach (var sub in new[] { UninstallSubKey, @"Software\Microsoft\Windows\CurrentVersion\Uninstall\STORM_WII_U" })
+            foreach (var sub in new[] { UninstallSubKey, LegacyUninstallSubKey })
             {
                 try
                 {
@@ -2624,6 +2625,7 @@ namespace StormWiiU.Installer
                 if (string.IsNullOrEmpty(targetDir)) targetDir = GetDefaultStandardPath(detectedInstallLocation);
                 bool portable = rbPortable.Checked;
 
+                btnCancel.Enabled = false;
                 lblStatus.Text = currentPack.StepStop;
                 progressBar.Value = 10;
                 await Task.Delay(60);
@@ -2664,7 +2666,7 @@ namespace StormWiiU.Installer
                 lblStatus.Text = currentPack.StepDone;
                 isCompleted = true;
                 btnInstall.Text = currentPack.DoneBtn;
-                btnInstall.Enabled = true;
+                btnInstall.Enabled = true; btnCancel.Enabled = true;
                 btnCancel.Text = currentPack.CloseBtn;
                 btnInstall.Invalidate();
                 btnCancel.Invalidate();
@@ -2680,7 +2682,7 @@ namespace StormWiiU.Installer
             {
                 lblStatus.ForeColor = isDayTheme ? Color.FromArgb(190, 18, 60) : Color.FromArgb(244, 63, 94);
                 lblStatus.Text = currentPack.ErrPrefix + ex.Message;
-                btnInstall.Enabled = true;
+                btnInstall.Enabled = true; btnCancel.Enabled = true;
                 isInstalling = false;
             }
         }
@@ -2740,7 +2742,7 @@ namespace StormWiiU.Installer
                 foreach (var entry in zip.Entries)
                 {
                     string outPath = Path.GetFullPath(Path.Combine(opts.TargetDir, entry.FullName.Replace('/', Path.DirectorySeparatorChar)));
-                    if (!outPath.StartsWith(root, StringComparison.OrdinalIgnoreCase)) continue;
+                    if (!outPath.StartsWith(root, StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException($"Blocked unsafe archive entry path: {entry.FullName}");
                     if (string.IsNullOrEmpty(entry.Name)) { Directory.CreateDirectory(outPath); continue; }
                     string? dir = Path.GetDirectoryName(outPath);
                     if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
@@ -2797,7 +2799,7 @@ namespace StormWiiU.Installer
                     if (File.Exists(legacyStartLnk)) File.Delete(legacyStartLnk);
                 }
                 catch { }
-                try { Registry.CurrentUser.DeleteSubKeyTree(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\STORM_WII_U", throwOnMissingSubKey: false); } catch { }
+                try { Registry.CurrentUser.DeleteSubKeyTree(LegacyUninstallSubKey, throwOnMissingSubKey: false); } catch { }
                 try { Registry.LocalMachine.DeleteSubKeyTree(UninstallSubKey, throwOnMissingSubKey: false); } catch { }
                 using var key = Registry.CurrentUser.CreateSubKey(UninstallSubKey);
                 key?.SetValue("DisplayName", AppDisplayName);
@@ -2844,8 +2846,9 @@ namespace StormWiiU.Installer
             try
             {
                 Registry.CurrentUser.DeleteSubKeyTree(UninstallSubKey, throwOnMissingSubKey: false);
-                Registry.CurrentUser.DeleteSubKeyTree(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\STORM_WII_U", throwOnMissingSubKey: false);
-                try { Registry.LocalMachine.DeleteSubKeyTree(UninstallSubKey, throwOnMissingSubKey: false); } catch { }
+                Registry.CurrentUser.DeleteSubKeyTree(LegacyUninstallSubKey, throwOnMissingSubKey: false);
+                string legacyStartLnk = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), $"{AppDisplayName}.lnk");
+                if (File.Exists(legacyStartLnk)) File.Delete(legacyStartLnk);
             }
             catch { }
             try
@@ -2880,55 +2883,44 @@ namespace StormWiiU.Installer
             }
         }
 
+        private static void RunNetsh(params string[] args)
+        {
+            try
+            {
+                var psi = new ProcessStartInfo
+                {
+                    FileName = "netsh",
+                    UseShellExecute = false,
+                    CreateNoWindow = true
+                };
+                foreach (var a in args) psi.ArgumentList.Add(a);
+                using var p = Process.Start(psi);
+                p?.WaitForExit(4000);
+            }
+            catch { }
+        }
+
         private static void AddFirewallRules(string exePath, string name)
         {
+            RemoveFirewallRules(name);
             foreach (var dir in new[] { "in", "out" })
             {
-                try
-                {
-                    var psi = new ProcessStartInfo
-                    {
-                        FileName = "netsh",
-                        UseShellExecute = false,
-                        CreateNoWindow = true
-                    };
-                    psi.ArgumentList.Add("advfirewall");
-                    psi.ArgumentList.Add("firewall");
-                    psi.ArgumentList.Add("add");
-                    psi.ArgumentList.Add("rule");
-                    psi.ArgumentList.Add($"name={name} ({dir})");
-                    psi.ArgumentList.Add($"dir={dir}");
-                    psi.ArgumentList.Add("action=allow");
-                    psi.ArgumentList.Add($"program={exePath}");
-                    psi.ArgumentList.Add("enable=yes");
-                    using var p = Process.Start(psi);
-                    p?.WaitForExit(4000);
-                }
-                catch { }
+                RunNetsh("advfirewall", "firewall", "add", "rule", $"name={name} ({dir})", $"dir={dir}", "action=allow", $"program={exePath}", "enable=yes");
             }
         }
 
         private static void RemoveFirewallRules(string name)
         {
-            foreach (var dir in new[] { "in", "out" })
+            string[] ruleNames =
             {
-                try
-                {
-                    var psi = new ProcessStartInfo
-                    {
-                        FileName = "netsh",
-                        UseShellExecute = false,
-                        CreateNoWindow = true
-                    };
-                    psi.ArgumentList.Add("advfirewall");
-                    psi.ArgumentList.Add("firewall");
-                    psi.ArgumentList.Add("delete");
-                    psi.ArgumentList.Add("rule");
-                    psi.ArgumentList.Add($"name={name} ({dir})");
-                    using var p = Process.Start(psi);
-                    p?.WaitForExit(4000);
-                }
-                catch { }
+                $"{name} (in)",
+                $"{name} (out)",
+                $"{name} Inbound",
+                $"{name} Outbound"
+            };
+            foreach (var rn in ruleNames)
+            {
+                RunNetsh("advfirewall", "firewall", "delete", "rule", $"name={rn}");
             }
         }
 
@@ -2992,7 +2984,8 @@ namespace StormWiiU.Installer
                 string dir = "";
                 try
                 {
-                    using var k = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\STORM WII U");
+                    using var k = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\STORM WII U")
+                                ?? Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\STORM_WII_U");
                     dir = k?.GetValue("InstallLocation") as string ?? "";
                 }
                 catch { }
