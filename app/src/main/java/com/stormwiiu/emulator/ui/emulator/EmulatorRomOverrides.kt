@@ -78,12 +78,15 @@ internal data class RuntimeRomOverrides(
             StormPerGamePrefs.DPAD_FLOATING -> LeftControlMode.FLOATING_STICK.key
             else -> base.leftControlMode
         }
+        val effAspect = if (aspectOverride in 0..2) aspectOverride else null
         return base.copy(
             shaderOverlay = effectiveFilter(base.shaderOverlay),
             retroArchShaderPath = effectiveShaderPath(base.retroArchShaderPath),
             bezelStyle = overrides.bezelOverride.ifEmpty { base.bezelStyle },
             layoutPreset = overrides.overlayLayoutOverride.ifEmpty { base.layoutPreset },
             leftControlMode = leftModeKey,
+            portraitScreen = if (effAspect != null) base.portraitScreen.copy(aspectMode = effAspect) else base.portraitScreen,
+            landscapeScreen = if (effAspect != null) base.landscapeScreen.copy(aspectMode = effAspect) else base.landscapeScreen,
         )
     }
 

@@ -178,6 +178,123 @@ private fun resolvePalette(id: WiiUSkinId): SkinColors = when (id) {
     WiiUSkinId.NONE -> SkinColors(Color.Black, Color.Black, Color.Black, Color.Black, Color.Black, Color.Black, Color.White, Color.Green, HardwareShellForm.WIIU_DELUXE, false, false, "")
 }
 
+data class DualGameViewportRects(
+    val tvRect: Rect,
+    val drcRect: Rect? = null,
+)
+
+fun computeDualGameViewportRects(
+    containerW: Int,
+    containerH: Int,
+    nativeW: Int,
+    nativeH: Int,
+    skinId: WiiUSkinId,
+    aspectMode: Int,
+    displayMode: Int,
+    drcSwapped: Boolean,
+    customScreen: ScreenRectConfig? = null,
+    safeLeftPx: Float = 0f,
+    safeTopPx: Float = 0f,
+    safeRightPx: Float = 0f,
+    safeBottomPx: Float = 0f,
+): DualGameViewportRects {
+    if (displayMode != 2 && displayMode != 3) {
+        val single = computeGameViewportRect(
+            containerW = containerW,
+            containerH = containerH,
+            nativeW = nativeW,
+            nativeH = nativeH,
+            skinId = skinId,
+            aspectMode = aspectMode,
+            customScreen = customScreen,
+            safeLeftPx = safeLeftPx,
+            safeTopPx = safeTopPx,
+            safeRightPx = safeRightPx,
+            safeBottomPx = safeBottomPx,
+        )
+        return DualGameViewportRects(tvRect = single, drcRect = null)
+    }
+
+    val cw = (containerW.toFloat() - safeLeftPx - safeRightPx).coerceAtLeast(64f)
+    val ch = (containerH.toFloat() - safeTopPx - safeBottomPx).coerceAtLeast(64f)
+    val isLandscape = containerW > containerH
+    val scrAspect = 16f / 9f
+
+    if (displayMode == 2) {
+        val primary = computeGameViewportRect(
+            containerW = containerW,
+            containerH = containerH,
+            nativeW = nativeW,
+            nativeH = nativeH,
+            skinId = skinId,
+            aspectMode = aspectMode,
+            customScreen = customScreen,
+            safeLeftPx = safeLeftPx,
+            safeTopPx = safeTopPx,
+            safeRightPx = safeRightPx,
+            safeBottomPx = safeBottomPx,
+        )
+        val pipW = (primary.width * 0.28f).coerceIn(96f, cw * 0.42f)
+        val pipH = pipW / scrAspect
+        val inset = 10f
+        val pipRect = Rect(
+            left = (primary.right - pipW - inset).coerceAtLeast(safeLeftPx),
+            top = (primary.bottom - pipH - inset).coerceAtLeast(safeTopPx),
+            right = (primary.right - inset).coerceAtMost(containerW.toFloat() - safeRightPx),
+            bottom = (primary.bottom - inset).coerceAtMost(containerH.toFloat() - safeBottomPx),
+        )
+        return if (drcSwapped) {
+            DualGameViewportRects(tvRect = pipRect, drcRect = primary)
+        } else {
+            DualGameViewportRects(tvRect = primary, drcRect = pipRect)
+        }
+    }
+
+    // DISPLAY_SPLIT (displayMode == 3): 2 side-by-side (Landscape) or stacked (Portrait) 16:9 screens
+    val gap = 10f
+    val (firstRect, secondRect) = if (isLandscape) {
+        val availW = (cw * (if (skinId != WiiUSkinId.NONE) 0.72f else 0.84f) - gap).coerceAtLeast(64f)
+        val cellW = availW / 2f
+        val availH = ch * (if (skinId != WiiUSkinId.NONE) 0.74f else 0.82f)
+        val w: Float
+        val h: Float
+        if (cellW / availH > scrAspect) {
+            h = availH
+            w = h * scrAspect
+        } else {
+            w = cellW
+            h = w / scrAspect
+        }
+        val totalW = w * 2f + gap
+        val startX = safeLeftPx + (cw - totalW) / 2f
+        val topY = safeTopPx + (ch - h) / 2f
+        Rect(startX, topY, startX + w, topY + h) to
+            Rect(startX + w + gap, topY, startX + w + gap + w, topY + h)
+    } else {
+        val availW = cw * (if (skinId != WiiUSkinId.NONE) 0.82f else 0.92f)
+        val totalAvailH = (ch * 0.44f - gap).coerceAtLeast(64f)
+        val cellH = totalAvailH / 2f
+        val w: Float
+        val h: Float
+        if (availW / cellH > scrAspect) {
+            h = cellH
+            w = h * scrAspect
+        } else {
+            w = availW
+            h = w / scrAspect
+        }
+        val leftX = safeLeftPx + (cw - w) / 2f
+        val topY = safeTopPx + (ch * 0.08f).coerceAtLeast(16f)
+        Rect(leftX, topY, leftX + w, topY + h) to
+            Rect(leftX, topY + h + gap, leftX + w, topY + h + gap + h)
+    }
+    return if (drcSwapped) {
+        DualGameViewportRects(tvRect = secondRect, drcRect = firstRect)
+    } else {
+        DualGameViewportRects(tvRect = firstRect, drcRect = secondRect)
+    }
+}
+
 fun computeGameViewportRect(
     containerW: Int,
     containerH: Int,
@@ -319,7 +436,7 @@ fun computeGameViewportRect(
 }
 
 
-internal data class Skin3DCutout(
+data class Skin3DCutout(
     val left: Float,
     val top: Float,
     val right: Float,
@@ -336,6 +453,8 @@ internal data class Skin3DManifestEntry(
     val dual: Boolean,
     val portraitCutout: Skin3DCutout,
     val landscapeCutout: Skin3DCutout,
+    val portraitDualCutout: Skin3DCutout? = null,
+    val landscapeDualCutout: Skin3DCutout? = null,
 )
 
 object Skin3DRepository {
@@ -476,6 +595,8 @@ object Skin3DRepository {
                     if (plat.isEmpty() || style.isEmpty() || asset.isEmpty()) continue
                     val portraitAsset = obj.optString("portraitAssetFile", obj.optString("portraitFile", asset)).trim()
                     val landscapeAsset = obj.optString("landscapeAssetFile", obj.optString("file", asset)).trim()
+                    val pDualArr = obj.optJSONArray("dualCutouts")
+                    val lDualArr = obj.optJSONArray("landscapeDualCutouts")
                     val entry = Skin3DManifestEntry(
                         id = obj.optString("id", "${plat}__${style}"),
                         platform = plat,
@@ -486,6 +607,8 @@ object Skin3DRepository {
                         dual = obj.optBoolean("dual", false),
                         portraitCutout = parseCutoutArray(obj.optJSONArray("cutouts"), obj, "portraitCutout", 0.05, 0.125, 0.95, 0.3531),
                         landscapeCutout = parseCutoutArray(obj.optJSONArray("landscapeCutouts"), obj, "cutout", 0.175, 0.1756, 0.825, 0.8244),
+                        portraitDualCutout = if (pDualArr != null && pDualArr.length() > 1) parseCutoutArray(org.json.JSONArray().apply { put(pDualArr.optJSONObject(1)) }, obj, "portraitDualCutout", 0.05, 0.38, 0.95, 0.61) else null,
+                        landscapeDualCutout = if (lDualArr != null && lDualArr.length() > 1) parseCutoutArray(org.json.JSONArray().apply { put(lDualArr.optJSONObject(1)) }, obj, "landscapeDualCutout", 0.52, 0.22, 0.92, 0.78) else null,
                     )
                     map["$plat/$style"] = entry
                 }
@@ -576,6 +699,7 @@ private fun DrawScope.drawSkin3DWebpFrame(
     screenRect: Rect,
     cutout: Skin3DCutout,
     dimFactor: Float,
+    maskPlaceholderControls: Boolean = true,
 ) {
     val bw = bmp.width.coerceAtLeast(4)
     val bh = bmp.height.coerceAtLeast(4)
@@ -613,7 +737,7 @@ private fun DrawScope.drawSkin3DWebpFrame(
     if (dstL > 0 && dstBotH > 0) drawImage(bmp, IntOffset(0, srcCutB), IntSize(srcCutL, (bh - srcCutB).coerceAtLeast(1)), IntOffset(0, dstB), IntSize(dstL, dstBotH), colorFilter = dimFilter)
     if (midDstW > 0 && dstBotH > 0) drawImage(bmp, IntOffset(srcCutL, srcCutB), IntSize(midSrcW, (bh - srcCutB).coerceAtLeast(1)), IntOffset(dstL, dstB), IntSize(midDstW, dstBotH), colorFilter = dimFilter)
     if (dstRightW > 0 && dstBotH > 0) drawImage(bmp, IntOffset(srcCutR, srcCutB), IntSize((bw - srcCutR).coerceAtLeast(1), (bh - srcCutB).coerceAtLeast(1)), IntOffset(dstR, dstB), IntSize(dstRightW, dstBotH), colorFilter = dimFilter)
-    if (cw > ch && bw > bh * 1.3f && dstL > 16 && dstRightW > 16) {
+    if (maskPlaceholderControls && cw > ch && bw > bh * 1.3f && dstL > 16 && dstRightW > 16) {
         // Landscape 3D studio frames bake placeholder controls inside the rounded wing rails.
         // Mask only the interior with the clean brushed strip from the same wing (keeping outer borders, title plate, and bevel intact).
         val inOuter = (18f / 1600f)
@@ -682,6 +806,7 @@ fun ConsoleSkinOverlayView(
     dimmingPercent: Int = 100,
     modifier: Modifier = Modifier,
     skinKeyOverride: String? = null,
+    secondaryScreenRect: Rect? = null,
 ) {
     if (skinId == WiiUSkinId.NONE && !Skin3DRepository.is3DStyleKey(skinKeyOverride)) return
     val context = LocalContext.current
@@ -728,7 +853,7 @@ fun ConsoleSkinOverlayView(
         var renderedW by remember { mutableIntStateOf(0) }
         var renderedH by remember { mutableIntStateOf(0) }
 
-        LaunchedEffect(wInt, hInt, skinId, screenRect, dimmingPercent, loadReady, webpSkinBitmap, skinCutout) {
+        LaunchedEffect(wInt, hInt, skinId, screenRect, secondaryScreenRect, dimmingPercent, loadReady, webpSkinBitmap, skinCutout) {
             if (!loadReady) return@LaunchedEffect
             if (renderedW != 0 && (renderedW != wInt || renderedH != hInt)) {
                 kotlinx.coroutines.delay(45L)
@@ -747,29 +872,49 @@ fun ConsoleSkinOverlayView(
                     val h = size.height
                     val holePath = Path().apply {
                         addRoundRect(RoundRect(rect = screenRect, cornerRadius = CornerRadius(6f, 6f)))
+                        if (secondaryScreenRect != null && secondaryScreenRect.width > 1f && secondaryScreenRect.height > 1f) {
+                            addRoundRect(RoundRect(rect = secondaryScreenRect, cornerRadius = CornerRadius(6f, 6f)))
+                        }
                     }
                     val photoBmp = webpSkinBitmap
                     clipPath(holePath, clipOp = ClipOp.Difference) {
                         if (photoBmp != null) {
-                            drawSkin3DWebpFrame(photoBmp, wInt, hInt, screenRect, skinCutout, dimFactor)
+                            drawSkin3DWebpFrame(
+                                bmp = photoBmp,
+                                cw = wInt,
+                                ch = hInt,
+                                screenRect = screenRect,
+                                cutout = skinCutout,
+                                dimFactor = dimFactor,
+                                maskPlaceholderControls = (skinId.system == ConsoleSystem.WII_U),
+                            )
                         } else {
                             drawNesHardwareChassis(w, h, screenRect, palette, dimFactor)
                         }
+                        if (secondaryScreenRect != null && secondaryScreenRect.width > 1f && secondaryScreenRect.height > 1f) {
+                            drawSecondaryHardwareBezelFrame(w, h, secondaryScreenRect, palette, dimFactor)
+                        }
                     }
-                    drawRoundRect(
-                        color = Color.Black.copy(alpha = 0.85f),
-                        topLeft = Offset(screenRect.left - 2.5f, screenRect.top - 2.5f),
-                        size = Size(screenRect.width + 5f, screenRect.height + 5f),
-                        cornerRadius = CornerRadius(8f, 8f),
-                        style = Stroke(width = 3.5f),
+                    val trimmedRects = listOfNotNull(
+                        screenRect,
+                        secondaryScreenRect?.takeIf { it.width > 1f && it.height > 1f },
                     )
-                    drawRoundRect(
-                        color = Color.White.copy(alpha = 0.14f * dimFactor),
-                        topLeft = Offset(screenRect.left - 4f, screenRect.top - 4f),
-                        size = Size(screenRect.width + 8f, screenRect.height + 8f),
-                        cornerRadius = CornerRadius(10f, 10f),
-                        style = Stroke(width = 1.2f),
-                    )
+                    for (r in trimmedRects) {
+                        drawRoundRect(
+                            color = Color.Black.copy(alpha = 0.85f),
+                            topLeft = Offset(r.left - 2.5f, r.top - 2.5f),
+                            size = Size(r.width + 5f, r.height + 5f),
+                            cornerRadius = CornerRadius(8f, 8f),
+                            style = Stroke(width = 3.5f),
+                        )
+                        drawRoundRect(
+                            color = Color.White.copy(alpha = 0.14f * dimFactor),
+                            topLeft = Offset(r.left - 4f, r.top - 4f),
+                            size = Size(r.width + 8f, r.height + 8f),
+                            cornerRadius = CornerRadius(10f, 10f),
+                            style = Stroke(width = 1.2f),
+                        )
+                    }
                 }
                 imageBitmap.prepareToDraw()
                 imageBitmap
@@ -953,6 +1098,50 @@ private fun DrawScope.drawNesHardwareChassis(
         }
         canvas.nativeCanvas.drawText(p.title, bezelRect.center.x, baseY, paint)
     }
+}
+
+private fun DrawScope.drawSecondaryHardwareBezelFrame(
+    w: Float,
+    h: Float,
+    screenRect: Rect,
+    p: SkinColors,
+    dim: Float,
+) {
+    val padX = (screenRect.width * 0.065f).coerceIn(10f, 30f)
+    val padTop = (screenRect.height * 0.075f).coerceIn(10f, 24f)
+    val padBot = (screenRect.height * 0.105f).coerceIn(12f, 32f)
+    val bezelRect = Rect(
+        left = (screenRect.left - padX).coerceAtLeast(4f),
+        top = (screenRect.top - padTop).coerceAtLeast(4f),
+        right = (screenRect.right + padX).coerceAtMost(w - 4f),
+        bottom = (screenRect.bottom + padBot).coerceAtMost(h - 4f),
+    )
+    drawRoundRect(
+        color = Color.Black.copy(alpha = 0.56f),
+        topLeft = Offset(bezelRect.left - 2f, bezelRect.top - 1f),
+        size = Size(bezelRect.width + 4f, bezelRect.height + 5f),
+        cornerRadius = CornerRadius(16f, 16f),
+    )
+    drawRoundRect(
+        brush = Brush.verticalGradient(
+            listOf(p.bezelInner.scaleRgb(dim * 1.12f), p.bezelInner.scaleRgb(dim * 0.84f)),
+            startY = bezelRect.top,
+            endY = bezelRect.bottom,
+        ),
+        topLeft = Offset(bezelRect.left, bezelRect.top),
+        size = Size(bezelRect.width, bezelRect.height),
+        cornerRadius = CornerRadius(14f, 14f),
+    )
+    drawRoundRect(
+        color = (if (p.form == HardwareShellForm.AURORA) p.accent else p.bezelOuter).copy(alpha = 0.72f * dim),
+        topLeft = Offset(bezelRect.left, bezelRect.top),
+        size = Size(bezelRect.width, bezelRect.height),
+        cornerRadius = CornerRadius(14f, 14f),
+        style = Stroke(width = if (p.form == HardwareShellForm.AURORA) 2.4f else 1.8f),
+    )
+    val ledCenter = Offset(bezelRect.left + padX * 0.45f, screenRect.top + screenRect.height * 0.34f)
+    drawCircle(p.powerLed.copy(alpha = 0.34f), 6.5f, ledCenter)
+    drawCircle(p.powerLed, 3.0f, ledCenter)
 }
 
 private fun Color.scaleRgb(factor: Float): Color {

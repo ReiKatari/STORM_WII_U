@@ -3,7 +3,6 @@ package com.stormwiiu.emulator.ui.emulator.skin
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,6 +29,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.stormwiiu.emulator.R
@@ -77,30 +77,41 @@ fun UnifiedSkinBezelDialog(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             if (ConsoleSystem.entries.size > 1) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    ConsoleSystem.entries.forEach { sys ->
-                        val active = sys == selectedSys
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(if (active) colors.green else colors.surface2)
-                                .border(1.dp, if (active) colors.green else colors.line, RoundedCornerShape(10.dp))
-                                .clickable { selectedSys = sys }
-                                .padding(horizontal = 12.dp, vertical = 7.dp),
-                            contentAlignment = Alignment.Center,
+                    ConsoleSystem.entries.chunked(3).forEach { rowSystems ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
-                            Text(
-                                text = sys.label,
-                                color = if (active) Color(0xFF05060A) else colors.text,
-                                fontFamily = WatermelonMono,
-                                fontSize = 11.5.sp,
-                                fontWeight = FontWeight.Bold,
-                            )
+                            rowSystems.forEach { sys ->
+                                val active = sys == selectedSys
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(if (active) colors.green else colors.surface2)
+                                        .border(1.dp, if (active) colors.green else colors.line, RoundedCornerShape(10.dp))
+                                        .clickable { selectedSys = sys }
+                                        .padding(horizontal = 8.dp, vertical = 7.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(
+                                        text = sys.label,
+                                        color = if (active) Color(0xFF05060A) else colors.text,
+                                        fontFamily = WatermelonMono,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                            }
+                            repeat(3 - rowSystems.size) {
+                                Spacer(Modifier.weight(1f))
+                            }
                         }
                     }
                 }

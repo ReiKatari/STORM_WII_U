@@ -426,13 +426,15 @@ fun UnifiedBackButton(
     val cfg = LocalConfiguration.current
     val resolvedSize = size ?: if (cfg.screenWidthDp > cfg.screenHeightDp) StormBackButtonLandscapeSize else StormBackButtonSize
     val resolvedIconSize = if (cfg.screenWidthDp > cfg.screenHeightDp) 18.dp else iconSize
+    val interactionSource = remember { MutableInteractionSource() }
     Box(
         modifier = modifier
             .size(resolvedSize)
             .clip(CircleShape)
             .background(colors.surface2)
             .border(1.5.dp, colors.green, CircleShape)
-            .bouncingClickable(onClick = onClick),
+            .stormTvFocusRing(interactionSource, shape = CircleShape)
+            .bouncingClickable(interactionSource = interactionSource, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
@@ -1370,7 +1372,14 @@ fun StormDsDialogScaffold(
                 }
 
                 if (showBottomBackButton) {
-                    UnifiedBackButton(onClick = onDismiss)
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 2.dp, bottom = 4.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        UnifiedBackButton(onClick = onDismiss)
+                    }
                 }
             }
         }

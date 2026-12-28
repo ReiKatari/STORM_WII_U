@@ -684,9 +684,16 @@ object WiiUPrefs {
         updateCoreConfig { it.copy(rewindSpeed = clamped) }
     }
 
+    fun normalizeFastForwardMultiplier(mult: Float): Float = when {
+        mult.isNaN() -> 3.0f
+        mult <= 0.01f || mult >= 10.0f -> 16.0f
+        mult < 0.75f -> 0.5f
+        else -> mult.coerceIn(1.0f, 6.0f)
+    }
+
     fun setFastForwardMultiplier(mult: Float) {
-        val clamped = mult.coerceIn(1.5f, 8.0f)
-        updateCoreConfig { it.copy(fastForwardMultiplier = clamped) }
+        val normalized = normalizeFastForwardMultiplier(mult)
+        updateCoreConfig { it.copy(fastForwardMultiplier = normalized) }
     }
 
     fun setSgwDirectPlayEnabled(enabled: Boolean) {

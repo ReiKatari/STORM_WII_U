@@ -208,13 +208,13 @@ class Rules25To27Test {
         assertEquals(2, wheelOpens)
 
         // Radial wheel ranges
-        assertEquals(listOf(1.5f, 2.0f, 3.0f, 4.0f, 6.0f, 8.0f), STORM_FF_SPEED_PRESETS)
+        assertEquals(listOf(0.5f, 1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 6.0f, 16.0f), STORM_FF_SPEED_PRESETS)
         assertEquals(listOf(0.5f, 1.0f, 2.0f, 3.0f, 4.0f), STORM_REWIND_SPEED_PRESETS)
-        assertEquals("1.5x", formatFastForwardSpeedWheelLabel(1.5f))
-        assertEquals("8x", formatFastForwardSpeedWheelLabel(8.0f))
+        assertEquals("0.5x", formatFastForwardSpeedWheelLabel(0.5f))
+        assertEquals("MAX", formatFastForwardSpeedWheelLabel(16.0f))
         assertEquals("0.5x", formatRewindSpeedWheelLabel(0.5f))
         assertEquals("4x", formatRewindSpeedWheelLabel(4.0f))
-        assertEquals(0, findClosestFastForwardPresetIndex(1.5f))
+        assertEquals(0, findClosestFastForwardPresetIndex(0.5f))
         assertEquals(0, findClosestRewindPresetIndex(0.5f))
 
         // Mutual exclusivity, buffer-empty, and pause auto-disable present on Android & Windows
@@ -230,6 +230,6 @@ class Rules25To27Test {
         assertTrue(winCoreAbi.contains("pub fn rewind_step(") && winCoreAbi.contains("pub fn set_fast_forward("))
         assertTrue(winCoreAbi.contains("flush_rewind_audio"))
         assertTrue(winModels.contains("pub rewind_enabled: bool") && winModels.contains("pub fast_forward_mult: f32"))
-        assertTrue(winAppJs.contains("hk_rewind") && winAppJs.contains("hk_ff"))
+        assertTrue(winAppJs.contains("hk_rewind") && (winAppJs.contains("hk_ff") || winAppJs.contains("hk_speed_cycle")))
     }
 }

@@ -105,7 +105,6 @@ import com.stormwiiu.emulator.ui.emulator.skin.BezelRepository
 import com.stormwiiu.emulator.ui.emulator.skin.ConsoleSkinPickerDialog
 import com.stormwiiu.emulator.ui.emulator.skin.SystemBezelStyle
 import kotlinx.coroutines.launch
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import com.stormwiiu.emulator.ui.ra.AchievementDetailOverlay
@@ -115,7 +114,6 @@ import com.stormwiiu.emulator.ui.theme.SpaceGrotesk
 import com.stormwiiu.emulator.ui.theme.WatermelonColors
 import com.stormwiiu.emulator.ui.theme.WatermelonMono
 import com.stormwiiu.emulator.ui.theme.watermelon
-import kotlinx.coroutines.launch
 import org.json.JSONArray
 import ru.stormgames.wiiu.NativeCore
 import java.util.Locale
@@ -1077,10 +1075,10 @@ private fun RealCheatCard(
                     )
                 }
                 IconButton(onClick = onEdit, modifier = Modifier.size(30.dp)) {
-                    Icon(Icons.Filled.Edit, contentDescription = null, tint = colors.text3, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Filled.Edit, contentDescription = stringResource(R.string.rom_cheats_edit), tint = colors.text3, modifier = Modifier.size(16.dp))
                 }
                 IconButton(onClick = onDelete, modifier = Modifier.size(30.dp)) {
-                    Icon(Icons.Filled.Delete, contentDescription = null, tint = colors.red, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.vk_mgr_delete), tint = colors.red, modifier = Modifier.size(16.dp))
                 }
                 Spacer(Modifier.width(4.dp))
                 Switch(

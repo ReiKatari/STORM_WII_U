@@ -81,9 +81,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
-import androidx.compose.runtime.withFrameNanos
-import androidx.compose.material.icons.filled.Tv
-import androidx.compose.material.icons.filled.Devices
 import com.stormwiiu.emulator.ui.common.isSoftwareKeyboardVisible
 import com.stormwiiu.emulator.ui.emulator.skin.UnifiedSkinBezelDialog
 import com.stormwiiu.emulator.ui.theme.StormTvCalibrationBackgroundLayer
@@ -435,6 +432,7 @@ private enum class SettingsChoiceKind {
     SHADER_PRESET,
     CONTROLS_SYSTEM,
     LEFT_CONTROL_MODE,
+    FAST_FORWARD_SPEED,
     REWIND_SPEED,
     COLOR_CORRECTION,
     TV_RESOLUTION,
@@ -2098,6 +2096,11 @@ StormDsSwitchPreferenceCard(
         }
     },
 )
+StormDsPreferenceCard(
+    title = stringResource(R.string.ff_speed_menu_title),
+    summary = com.stormwiiu.emulator.ui.emulator.overlay.formatFastForwardSpeedWheelLabel(cfg.fastForwardMultiplier),
+    onClick = { onOpenChoice(SettingsChoiceKind.FAST_FORWARD_SPEED) },
+)
 if (cfg.rewindEnabled) {
     StormDsPreferenceCard(
         title = stringResource(R.string.sys_rewind_speed_title),
@@ -2732,6 +2735,27 @@ private fun SettingsChoiceDialogHost(
             selectedIndex = selIdx,
             onSelect = { idx ->
                 WiiUPrefs.updateCoreConfig { it.copy(resolutionScale = scales.getOrElse(idx) { 1 to "1280x720" }.first) }
+            },
+            onDismiss = onDismiss,
+        )
+    }
+
+    if (kind == SettingsChoiceKind.FAST_FORWARD_SPEED) {
+        val presets = com.stormwiiu.emulator.ui.emulator.overlay.STORM_FF_SPEED_PRESETS
+        val maxLbl = stringResource(R.string.ff_speed_unlimited)
+        val opts = presets.map { spd ->
+            val lbl = if (spd <= 0.01f || spd >= 10.0f) maxLbl else com.stormwiiu.emulator.ui.emulator.overlay.formatFastForwardSpeedWheelLabel(spd)
+            StormChoiceOption(title = lbl)
+        }
+        val selIdx = com.stormwiiu.emulator.ui.emulator.overlay.findClosestFastForwardPresetIndex(cfg.fastForwardMultiplier)
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.ff_speed_menu_title),
+            subtitle = opts[selIdx].title,
+            icon = Icons.Filled.Speed,
+            options = opts,
+            selectedIndex = selIdx,
+            onSelect = { idx ->
+                WiiUPrefs.setFastForwardMultiplier(presets.getOrElse(idx) { 3.0f })
             },
             onDismiss = onDismiss,
         )

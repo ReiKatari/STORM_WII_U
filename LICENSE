@@ -1,19 +1,14 @@
-Mozilla Public License Version 2.0
-==================================
+Mozilla Public License Version 2.0 (with GPL Aggregate Compatibility Notice)
+===========================================================================
 
-Copyright (c) 2026 STORM TEAM (https://stormgamesworld.ru / https://github.com/ReiKatari/STORM_NES)
+Copyright (c) 2026 STORM TEAM (https://stormgamesworld.ru / https://github.com/ReiKatari/STORM_WII_U)
 
-This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
-If a copy of the MPL was not distributed with this file, You can obtain one at
-https://mozilla.org/MPL/2.0/.
+Original STORM WII U frontend, wrapper, installer, and native bridge source code
+is licensed under the Mozilla Public License, v. 2.0 (https://mozilla.org/MPL/2.0/).
 
-Third-Party Components and Notices:
-- mGBA (https://github.com/mgba-emu/mgba): Mozilla Public License 2.0 (MPL-2.0)
-- SameBoy (https://github.com/LIJI32/SameBoy): Expat / MIT License
-- SkyEmu shader & rewind concepts (https://github.com/skylersaleh/SkyEmu): MIT License
-- NanoBoyAdvance phoenix concepts (https://codeberg.org/nba-emu/NanoBoyAdvance): BSD-2-Clause License
-- ares DRC & Run-Ahead concepts (https://github.com/ares-emulator/ares): ISC License
-- rcheevos (https://github.com/RetroAchievements/rcheevos): MIT License
-- Google Oboe (https://github.com/google/oboe): Apache License 2.0
-- Avalonia UI & SkiaSharp: MIT License
-- STORM Watermelon / AuroraFluid UI & STORM NES original code: MPL-2.0
+Multi-License & Copyleft Compatibility Notice:
+Where compiled binaries combine MPL-2.0 code with copyleft components (such as
+librashader under MPL-2.0 / GPL-3.0 or zstd dual-licensed under BSD-3-Clause / GPL-2.0),
+such Larger Works are distributed in full compliance with MPL-2.0 Section 3.3 and
+the respective GPL terms. Full component-by-component attributions and upstream
+source links are listed in LICENSES.md and THIRD_PARTY_LICENSES.md.

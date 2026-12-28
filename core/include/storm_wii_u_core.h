@@ -20,7 +20,7 @@ extern "C" {
   #define STORM_WII_U_API __attribute__((visibility("default")))
 #endif
 
-#define STORM_WII_U_VERSION_STRING "1.3.15"
+#define STORM_WII_U_VERSION_STRING "1.3.16"
 #define STORM_CORE_BRAND_NAME      "STORM CORE"
 #define STORM_COMPILER_BRAND_NAME  "STORM COMPILER"
 
@@ -356,6 +356,7 @@ STORM_WII_U_API void storm_wii_u_set_upscale(StormWiiUContext* ctx, int scale_1_
 STORM_WII_U_API int  storm_wii_u_get_upscaled_size(const StormWiiUContext* ctx, int* out_w, int* out_h);
 STORM_WII_U_API int  storm_wii_u_copy_upscaled_frame(StormWiiUContext* ctx, uint32_t* dst, int dst_stride_px, int pixel_format, int* out_w, int* out_h);
 STORM_WII_U_API void storm_wii_u_set_performance(StormWiiUContext* ctx, int cpu_overclock_pct, int frame_skip);
+STORM_WII_U_API void storm_wii_u_set_run_ahead(StormWiiUContext* ctx, int frames);
 
 /* RAM Cheat Finder */
 STORM_WII_U_API int storm_wii_u_mem_search_reset(StormWiiUContext* ctx, int region, int value_size_bytes);

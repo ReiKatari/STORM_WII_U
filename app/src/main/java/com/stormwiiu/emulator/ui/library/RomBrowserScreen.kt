@@ -186,7 +186,6 @@ import coil.request.ImageRequest
 import com.stormwiiu.emulator.BuildConfig
 import com.stormwiiu.emulator.R
 import androidx.compose.foundation.focusGroup
-import androidx.compose.ui.focus.focusRequester
 import com.stormwiiu.emulator.data.WiiUPrefs
 import com.stormwiiu.emulator.ui.theme.StormTvCalibrationBackgroundLayer
 import com.stormwiiu.emulator.ui.theme.TvCalibrationMode
@@ -1077,7 +1076,7 @@ private fun WatermelonLibraryHeader(
                     onClick = { onSearchOpenChange(false) },
                     modifier = Modifier.size(38.dp),
                 ) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = colors.text2, modifier = Modifier.size(20.dp))
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back), tint = colors.text2, modifier = Modifier.size(20.dp))
                 }
                 BasicTextField(
                     value = searchQuery,

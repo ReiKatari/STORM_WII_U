@@ -315,7 +315,7 @@ object StormWalkthroughRepository {
             requestMethod = "GET"
             connectTimeout = timeoutMs
             readTimeout = timeoutMs
-            setRequestProperty("User-Agent", "STORM-WII-U/1.3.15")
+            setRequestProperty("User-Agent", "STORM-WII-U/1.3.16")
             setRequestProperty("Accept", "application/json")
         }
         try {

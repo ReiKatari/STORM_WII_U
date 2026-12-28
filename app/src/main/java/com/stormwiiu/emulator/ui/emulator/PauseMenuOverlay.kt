@@ -305,7 +305,14 @@ fun PauseMenuOverlay(
         }
     }
 
-    val ffBadge = if (fastForwardActive) "${cfg.fastForwardMultiplier.toInt()}x" else null
+    val ffUnlimitedLbl = stringResource(R.string.ff_speed_unlimited)
+    val ffBadge = if (fastForwardActive) {
+        when {
+            cfg.fastForwardMultiplier <= 0.01f || cfg.fastForwardMultiplier >= 10.0f -> ffUnlimitedLbl
+            cfg.fastForwardMultiplier < 0.75f -> "0.5x"
+            else -> "${cfg.fastForwardMultiplier.roundToInt()}x"
+        }
+    } else null
     val linkBadge: String? = null
     val raBadge = raSession?.let {
         val unlocked = if (raHardcoreActive) it.hardcoreUnlockedCount else it.unlockedCount
@@ -657,15 +664,14 @@ PauseTileItem("sensors", stringResource(R.string.pause_sensors), Icons.Filled.Se
                         }
 
                         // Fast-Forward Speed Bar
-                        Row(
+                        Column(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(11.dp))
                                 .background(colors.surface2)
                                 .border(1.dp, if (fastForwardActive) Color(0xFFEF4444).copy(alpha = 0.7f) else colors.line, RoundedCornerShape(11.dp))
                                 .padding(horizontal = 9.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            verticalArrangement = Arrangement.spacedBy(5.dp),
                         ) {
                             Row(
                                 modifier = Modifier
@@ -678,20 +684,37 @@ PauseTileItem("sensors", stringResource(R.string.pause_sensors), Icons.Filled.Se
                                 Icon(Icons.Filled.FastForward, contentDescription = null, tint = Color(0xFFEF4444), modifier = Modifier.size(15.dp))
                                 Text(stringResource(R.string.pause_fast_forward), color = colors.text, fontFamily = SpaceGrotesk, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                             }
-                            Spacer(Modifier.weight(1f))
-                            listOf(1.5f, 2.0f, 3.0f, 4.0f, 6.0f).forEach { sp ->
-                                val sel = kotlin.math.abs(cfg.fastForwardMultiplier - sp) < 0.15f
-                                val lbl = if (sp == 1.5f) "1.5x" else "${sp.roundToInt()}x"
-                                Box(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(7.dp))
-                                        .background(if (sel) Color(0xFFEF4444) else colors.surface)
-                                        .border(1.dp, if (sel) Color(0xFFEF4444) else colors.line, RoundedCornerShape(7.dp))
-                                        .clickable { WiiUPrefs.updateCoreConfig { it.copy(fastForwardMultiplier = sp) } }
-                                        .padding(horizontal = 7.dp, vertical = 4.dp),
-                                    contentAlignment = Alignment.Center,
+                            val ffChoices = listOf(0.5f, 1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 6.0f, 16.0f)
+                            ffChoices.chunked(4).forEach { rowChoices ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp),
                                 ) {
-                                    Text(lbl, color = if (sel) Color.White else colors.text2, fontFamily = WatermelonMono, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                    rowChoices.forEach { sp ->
+                                        val isMax = sp >= 10.0f
+                                        val sel = if (isMax) {
+                                            cfg.fastForwardMultiplier <= 0.01f || cfg.fastForwardMultiplier >= 10.0f
+                                        } else {
+                                            kotlin.math.abs(cfg.fastForwardMultiplier - sp) < 0.15f
+                                        }
+                                        val lbl = when {
+                                            isMax -> ffUnlimitedLbl
+                                            sp < 0.75f -> "0.5x"
+                                            else -> "${sp.roundToInt()}x"
+                                        }
+                                        Box(
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .clip(RoundedCornerShape(7.dp))
+                                                .background(if (sel) Color(0xFFEF4444) else colors.surface)
+                                                .border(1.dp, if (sel) Color(0xFFEF4444) else colors.line, RoundedCornerShape(7.dp))
+                                                .clickable { WiiUPrefs.setFastForwardMultiplier(sp) }
+                                                .padding(horizontal = 6.dp, vertical = 4.dp),
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            Text(lbl, color = if (sel) Color.White else colors.text2, fontFamily = WatermelonMono, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                                        }
+                                    }
                                 }
                             }
                         }

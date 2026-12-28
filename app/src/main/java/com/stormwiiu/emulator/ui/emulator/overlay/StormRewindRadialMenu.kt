@@ -71,7 +71,7 @@ fun computeClampedRadialCenter(
 }
 
 val STORM_REWIND_SPEED_PRESETS: List<Float> = listOf(0.5f, 1.0f, 2.0f, 3.0f, 4.0f)
-val STORM_FF_SPEED_PRESETS: List<Float> = listOf(1.5f, 2.0f, 3.0f, 4.0f, 6.0f, 8.0f)
+val STORM_FF_SPEED_PRESETS: List<Float> = listOf(0.5f, 1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 6.0f, 16.0f)
 
 fun formatRewindSpeedWheelLabel(speed: Float): String = when {
     speed < 0.75f -> "0.5x"
@@ -79,8 +79,15 @@ fun formatRewindSpeedWheelLabel(speed: Float): String = when {
 }
 
 fun formatFastForwardSpeedWheelLabel(speed: Float): String = when {
-    speed < 1.75f -> "1.5x"
-    else -> "${speed.roundToInt().coerceIn(2, 8)}x"
+    speed <= 0.01f || speed >= 10.0f -> "MAX"
+    speed < 0.75f -> "0.5x"
+    else -> "${speed.roundToInt().coerceIn(1, 6)}x"
+}
+
+fun formatFastForwardSpeedLabel(speed: Float, unlimitedLabel: String = "MAX"): String = when {
+    speed <= 0.01f || speed >= 10.0f -> unlimitedLabel
+    speed < 0.75f -> "0.5x"
+    else -> "${speed.roundToInt().coerceIn(1, 6)}x"
 }
 
 fun findClosestPresetIndex(presets: List<Float>, speed: Float, defaultIdx: Int = 1): Int {

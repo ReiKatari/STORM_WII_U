@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="a11y_hotkey_drc_swap">Permuter les ecrans TV et GamePad</string>
+    <string name="a11y_hotkey_ff">Avance rapide et vitesse</string>
+    <string name="a11y_hotkey_load">Chargement rapide</string>
+    <string name="a11y_hotkey_menu">Ouvrir le menu pause</string>
+    <string name="a11y_hotkey_mode">Changer le mode de controle gauche</string>
+    <string name="a11y_hotkey_rewind">Rembobiner</string>
+    <string name="a11y_hotkey_save">Sauvegarde rapide</string>
+    <string name="a11y_hotkey_screenshot">Capture d\'ecran</string>
+    <string name="a11y_hotkey_swap">Inverser les controles gauche et droit</string>
+    <string name="ff_speed_unlimited">MAX</string>
+</resources>

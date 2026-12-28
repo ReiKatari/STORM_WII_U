@@ -5,7 +5,7 @@
       "id": "wiiu__atomic_smoke_3d",
       "platform": "wiiu",
       "style": "atomic_smoke_3d",
-      "assetFile": "wiiu/atomic_smoke_3d.webp",
+      "assetFile": "wiiu/atomic_smoke_3d_landscape.webp",
       "portraitAssetFile": "wiiu/atomic_smoke_3d.webp",
       "landscapeAssetFile": "wiiu/atomic_smoke_3d_landscape.webp",
       "file": "wiiu/atomic_smoke_3d_landscape.webp",
@@ -181,13 +181,42 @@
       "cutoutLeft": 0.175,
       "cutoutTop": 0.1756,
       "cutoutRight": 0.825,
-      "cutoutBottom": 0.8244
+      "cutoutBottom": 0.8244,
+      "dualSupported": true,
+      "dualCutouts": [
+        {
+          "left": 0.05,
+          "top": 0.065,
+          "right": 0.95,
+          "bottom": 0.293
+        },
+        {
+          "left": 0.14,
+          "top": 0.315,
+          "right": 0.86,
+          "bottom": 0.498
+        }
+      ],
+      "landscapeDualCutouts": [
+        {
+          "left": 0.135,
+          "top": 0.125,
+          "right": 0.655,
+          "bottom": 0.815
+        },
+        {
+          "left": 0.675,
+          "top": 0.355,
+          "right": 0.865,
+          "bottom": 0.725
+        }
+      ]
     },
     {
       "id": "wiiu__classic_3d",
       "platform": "wiiu",
       "style": "classic_3d",
-      "assetFile": "wiiu/classic_3d.webp",
+      "assetFile": "wiiu/classic_3d_landscape.webp",
       "portraitAssetFile": "wiiu/classic_3d.webp",
       "landscapeAssetFile": "wiiu/classic_3d_landscape.webp",
       "file": "wiiu/classic_3d_landscape.webp",
@@ -363,13 +392,42 @@
       "cutoutLeft": 0.175,
       "cutoutTop": 0.1756,
       "cutoutRight": 0.825,
-      "cutoutBottom": 0.8244
+      "cutoutBottom": 0.8244,
+      "dualSupported": true,
+      "dualCutouts": [
+        {
+          "left": 0.05,
+          "top": 0.065,
+          "right": 0.95,
+          "bottom": 0.293
+        },
+        {
+          "left": 0.14,
+          "top": 0.315,
+          "right": 0.86,
+          "bottom": 0.498
+        }
+      ],
+      "landscapeDualCutouts": [
+        {
+          "left": 0.135,
+          "top": 0.125,
+          "right": 0.655,
+          "bottom": 0.815
+        },
+        {
+          "left": 0.675,
+          "top": 0.355,
+          "right": 0.865,
+          "bottom": 0.725
+        }
+      ]
     },
     {
       "id": "wiiu__cobalt_matte_3d",
       "platform": "wiiu",
       "style": "cobalt_matte_3d",
-      "assetFile": "wiiu/cobalt_matte_3d.webp",
+      "assetFile": "wiiu/cobalt_matte_3d_landscape.webp",
       "portraitAssetFile": "wiiu/cobalt_matte_3d.webp",
       "landscapeAssetFile": "wiiu/cobalt_matte_3d_landscape.webp",
       "file": "wiiu/cobalt_matte_3d_landscape.webp",
@@ -545,13 +603,42 @@
       "cutoutLeft": 0.175,
       "cutoutTop": 0.1756,
       "cutoutRight": 0.825,
-      "cutoutBottom": 0.8244
+      "cutoutBottom": 0.8244,
+      "dualSupported": true,
+      "dualCutouts": [
+        {
+          "left": 0.05,
+          "top": 0.065,
+          "right": 0.95,
+          "bottom": 0.293
+        },
+        {
+          "left": 0.14,
+          "top": 0.315,
+          "right": 0.86,
+          "bottom": 0.498
+        }
+      ],
+      "landscapeDualCutouts": [
+        {
+          "left": 0.135,
+          "top": 0.125,
+          "right": 0.655,
+          "bottom": 0.815
+        },
+        {
+          "left": 0.675,
+          "top": 0.355,
+          "right": 0.865,
+          "bottom": 0.725
+        }
+      ]
     },
     {
       "id": "wiiu__obsidian_3d",
       "platform": "wiiu",
       "style": "obsidian_3d",
-      "assetFile": "wiiu/obsidian_3d.webp",
+      "assetFile": "wiiu/obsidian_3d_landscape.webp",
       "portraitAssetFile": "wiiu/obsidian_3d.webp",
       "landscapeAssetFile": "wiiu/obsidian_3d_landscape.webp",
       "file": "wiiu/obsidian_3d_landscape.webp",
@@ -727,13 +814,42 @@
       "cutoutLeft": 0.175,
       "cutoutTop": 0.1756,
       "cutoutRight": 0.825,
-      "cutoutBottom": 0.8244
+      "cutoutBottom": 0.8244,
+      "dualSupported": true,
+      "dualCutouts": [
+        {
+          "left": 0.05,
+          "top": 0.065,
+          "right": 0.95,
+          "bottom": 0.293
+        },
+        {
+          "left": 0.14,
+          "top": 0.315,
+          "right": 0.86,
+          "bottom": 0.498
+        }
+      ],
+      "landscapeDualCutouts": [
+        {
+          "left": 0.135,
+          "top": 0.125,
+          "right": 0.655,
+          "bottom": 0.815
+        },
+        {
+          "left": 0.675,
+          "top": 0.355,
+          "right": 0.865,
+          "bottom": 0.725
+        }
+      ]
     },
     {
       "id": "wiiu__pearl_white_3d",
       "platform": "wiiu",
       "style": "pearl_white_3d",
-      "assetFile": "wiiu/pearl_white_3d.webp",
+      "assetFile": "wiiu/pearl_white_3d_landscape.webp",
       "portraitAssetFile": "wiiu/pearl_white_3d.webp",
       "landscapeAssetFile": "wiiu/pearl_white_3d_landscape.webp",
       "file": "wiiu/pearl_white_3d_landscape.webp",
@@ -909,13 +1025,42 @@
       "cutoutLeft": 0.175,
       "cutoutTop": 0.1756,
       "cutoutRight": 0.825,
-      "cutoutBottom": 0.8244
+      "cutoutBottom": 0.8244,
+      "dualSupported": true,
+      "dualCutouts": [
+        {
+          "left": 0.05,
+          "top": 0.065,
+          "right": 0.95,
+          "bottom": 0.293
+        },
+        {
+          "left": 0.14,
+          "top": 0.315,
+          "right": 0.86,
+          "bottom": 0.498
+        }
+      ],
+      "landscapeDualCutouts": [
+        {
+          "left": 0.135,
+          "top": 0.125,
+          "right": 0.655,
+          "bottom": 0.815
+        },
+        {
+          "left": 0.675,
+          "top": 0.355,
+          "right": 0.865,
+          "bottom": 0.725
+        }
+      ]
     },
     {
       "id": "wiiu_homebrew__atomic_smoke_3d",
       "platform": "wiiu_homebrew",
       "style": "atomic_smoke_3d",
-      "assetFile": "wiiu_homebrew/atomic_smoke_3d.webp",
+      "assetFile": "wiiu_homebrew/atomic_smoke_3d_landscape.webp",
       "portraitAssetFile": "wiiu_homebrew/atomic_smoke_3d.webp",
       "landscapeAssetFile": "wiiu_homebrew/atomic_smoke_3d_landscape.webp",
       "file": "wiiu_homebrew/atomic_smoke_3d_landscape.webp",
@@ -1091,13 +1236,42 @@
       "cutoutLeft": 0.175,
       "cutoutTop": 0.1756,
       "cutoutRight": 0.825,
-      "cutoutBottom": 0.8244
+      "cutoutBottom": 0.8244,
+      "dualSupported": true,
+      "dualCutouts": [
+        {
+          "left": 0.05,
+          "top": 0.065,
+          "right": 0.95,
+          "bottom": 0.293
+        },
+        {
+          "left": 0.14,
+          "top": 0.315,
+          "right": 0.86,
+          "bottom": 0.498
+        }
+      ],
+      "landscapeDualCutouts": [
+        {
+          "left": 0.135,
+          "top": 0.125,
+          "right": 0.655,
+          "bottom": 0.815
+        },
+        {
+          "left": 0.675,
+          "top": 0.355,
+          "right": 0.865,
+          "bottom": 0.725
+        }
+      ]
     },
     {
       "id": "wiiu_homebrew__classic_3d",
       "platform": "wiiu_homebrew",
       "style": "classic_3d",
-      "assetFile": "wiiu_homebrew/classic_3d.webp",
+      "assetFile": "wiiu_homebrew/classic_3d_landscape.webp",
       "portraitAssetFile": "wiiu_homebrew/classic_3d.webp",
       "landscapeAssetFile": "wiiu_homebrew/classic_3d_landscape.webp",
       "file": "wiiu_homebrew/classic_3d_landscape.webp",
@@ -1273,13 +1447,42 @@
       "cutoutLeft": 0.175,
       "cutoutTop": 0.1756,
       "cutoutRight": 0.825,
-      "cutoutBottom": 0.8244
+      "cutoutBottom": 0.8244,
+      "dualSupported": true,
+      "dualCutouts": [
+        {
+          "left": 0.05,
+          "top": 0.065,
+          "right": 0.95,
+          "bottom": 0.293
+        },
+        {
+          "left": 0.14,
+          "top": 0.315,
+          "right": 0.86,
+          "bottom": 0.498
+        }
+      ],
+      "landscapeDualCutouts": [
+        {
+          "left": 0.135,
+          "top": 0.125,
+          "right": 0.655,
+          "bottom": 0.815
+        },
+        {
+          "left": 0.675,
+          "top": 0.355,
+          "right": 0.865,
+          "bottom": 0.725
+        }
+      ]
     },
     {
       "id": "wiiu_homebrew__cobalt_matte_3d",
       "platform": "wiiu_homebrew",
       "style": "cobalt_matte_3d",
-      "assetFile": "wiiu_homebrew/cobalt_matte_3d.webp",
+      "assetFile": "wiiu_homebrew/cobalt_matte_3d_landscape.webp",
       "portraitAssetFile": "wiiu_homebrew/cobalt_matte_3d.webp",
       "landscapeAssetFile": "wiiu_homebrew/cobalt_matte_3d_landscape.webp",
       "file": "wiiu_homebrew/cobalt_matte_3d_landscape.webp",
@@ -1455,13 +1658,42 @@
       "cutoutLeft": 0.175,
       "cutoutTop": 0.1756,
       "cutoutRight": 0.825,
-      "cutoutBottom": 0.8244
+      "cutoutBottom": 0.8244,
+      "dualSupported": true,
+      "dualCutouts": [
+        {
+          "left": 0.05,
+          "top": 0.065,
+          "right": 0.95,
+          "bottom": 0.293
+        },
+        {
+          "left": 0.14,
+          "top": 0.315,
+          "right": 0.86,
+          "bottom": 0.498
+        }
+      ],
+      "landscapeDualCutouts": [
+        {
+          "left": 0.135,
+          "top": 0.125,
+          "right": 0.655,
+          "bottom": 0.815
+        },
+        {
+          "left": 0.675,
+          "top": 0.355,
+          "right": 0.865,
+          "bottom": 0.725
+        }
+      ]
     },
     {
       "id": "wiiu_homebrew__obsidian_3d",
       "platform": "wiiu_homebrew",
       "style": "obsidian_3d",
-      "assetFile": "wiiu_homebrew/obsidian_3d.webp",
+      "assetFile": "wiiu_homebrew/obsidian_3d_landscape.webp",
       "portraitAssetFile": "wiiu_homebrew/obsidian_3d.webp",
       "landscapeAssetFile": "wiiu_homebrew/obsidian_3d_landscape.webp",
       "file": "wiiu_homebrew/obsidian_3d_landscape.webp",
@@ -1637,13 +1869,42 @@
       "cutoutLeft": 0.175,
       "cutoutTop": 0.1756,
       "cutoutRight": 0.825,
-      "cutoutBottom": 0.8244
+      "cutoutBottom": 0.8244,
+      "dualSupported": true,
+      "dualCutouts": [
+        {
+          "left": 0.05,
+          "top": 0.065,
+          "right": 0.95,
+          "bottom": 0.293
+        },
+        {
+          "left": 0.14,
+          "top": 0.315,
+          "right": 0.86,
+          "bottom": 0.498
+        }
+      ],
+      "landscapeDualCutouts": [
+        {
+          "left": 0.135,
+          "top": 0.125,
+          "right": 0.655,
+          "bottom": 0.815
+        },
+        {
+          "left": 0.675,
+          "top": 0.355,
+          "right": 0.865,
+          "bottom": 0.725
+        }
+      ]
     },
     {
       "id": "wiiu_homebrew__pearl_white_3d",
       "platform": "wiiu_homebrew",
       "style": "pearl_white_3d",
-      "assetFile": "wiiu_homebrew/pearl_white_3d.webp",
+      "assetFile": "wiiu_homebrew/pearl_white_3d_landscape.webp",
       "portraitAssetFile": "wiiu_homebrew/pearl_white_3d.webp",
       "landscapeAssetFile": "wiiu_homebrew/pearl_white_3d_landscape.webp",
       "file": "wiiu_homebrew/pearl_white_3d_landscape.webp",
@@ -1819,13 +2080,42 @@
       "cutoutLeft": 0.175,
       "cutoutTop": 0.1756,
       "cutoutRight": 0.825,
-      "cutoutBottom": 0.8244
+      "cutoutBottom": 0.8244,
+      "dualSupported": true,
+      "dualCutouts": [
+        {
+          "left": 0.05,
+          "top": 0.065,
+          "right": 0.95,
+          "bottom": 0.293
+        },
+        {
+          "left": 0.14,
+          "top": 0.315,
+          "right": 0.86,
+          "bottom": 0.498
+        }
+      ],
+      "landscapeDualCutouts": [
+        {
+          "left": 0.135,
+          "top": 0.125,
+          "right": 0.655,
+          "bottom": 0.815
+        },
+        {
+          "left": 0.675,
+          "top": 0.355,
+          "right": 0.865,
+          "bottom": 0.725
+        }
+      ]
     },
     {
       "id": "wiiu_shop__atomic_smoke_3d",
       "platform": "wiiu_shop",
       "style": "atomic_smoke_3d",
-      "assetFile": "wiiu_shop/atomic_smoke_3d.webp",
+      "assetFile": "wiiu_shop/atomic_smoke_3d_landscape.webp",
       "portraitAssetFile": "wiiu_shop/atomic_smoke_3d.webp",
       "landscapeAssetFile": "wiiu_shop/atomic_smoke_3d_landscape.webp",
       "file": "wiiu_shop/atomic_smoke_3d_landscape.webp",
@@ -2001,13 +2291,42 @@
       "cutoutLeft": 0.175,
       "cutoutTop": 0.1756,
       "cutoutRight": 0.825,
-      "cutoutBottom": 0.8244
+      "cutoutBottom": 0.8244,
+      "dualSupported": true,
+      "dualCutouts": [
+        {
+          "left": 0.05,
+          "top": 0.065,
+          "right": 0.95,
+          "bottom": 0.293
+        },
+        {
+          "left": 0.14,
+          "top": 0.315,
+          "right": 0.86,
+          "bottom": 0.498
+        }
+      ],
+      "landscapeDualCutouts": [
+        {
+          "left": 0.135,
+          "top": 0.125,
+          "right": 0.655,
+          "bottom": 0.815
+        },
+        {
+          "left": 0.675,
+          "top": 0.355,
+          "right": 0.865,
+          "bottom": 0.725
+        }
+      ]
     },
     {
       "id": "wiiu_shop__classic_3d",
       "platform": "wiiu_shop",
       "style": "classic_3d",
-      "assetFile": "wiiu_shop/classic_3d.webp",
+      "assetFile": "wiiu_shop/classic_3d_landscape.webp",
       "portraitAssetFile": "wiiu_shop/classic_3d.webp",
       "landscapeAssetFile": "wiiu_shop/classic_3d_landscape.webp",
       "file": "wiiu_shop/classic_3d_landscape.webp",
@@ -2183,13 +2502,42 @@
       "cutoutLeft": 0.175,
       "cutoutTop": 0.1756,
       "cutoutRight": 0.825,
-      "cutoutBottom": 0.8244
+      "cutoutBottom": 0.8244,
+      "dualSupported": true,
+      "dualCutouts": [
+        {
+          "left": 0.05,
+          "top": 0.065,
+          "right": 0.95,
+          "bottom": 0.293
+        },
+        {
+          "left": 0.14,
+          "top": 0.315,
+          "right": 0.86,
+          "bottom": 0.498
+        }
+      ],
+      "landscapeDualCutouts": [
+        {
+          "left": 0.135,
+          "top": 0.125,
+          "right": 0.655,
+          "bottom": 0.815
+        },
+        {
+          "left": 0.675,
+          "top": 0.355,
+          "right": 0.865,
+          "bottom": 0.725
+        }
+      ]
     },
     {
       "id": "wiiu_shop__cobalt_matte_3d",
       "platform": "wiiu_shop",
       "style": "cobalt_matte_3d",
-      "assetFile": "wiiu_shop/cobalt_matte_3d.webp",
+      "assetFile": "wiiu_shop/cobalt_matte_3d_landscape.webp",
       "portraitAssetFile": "wiiu_shop/cobalt_matte_3d.webp",
       "landscapeAssetFile": "wiiu_shop/cobalt_matte_3d_landscape.webp",
       "file": "wiiu_shop/cobalt_matte_3d_landscape.webp",
@@ -2365,13 +2713,42 @@
       "cutoutLeft": 0.175,
       "cutoutTop": 0.1756,
       "cutoutRight": 0.825,
-      "cutoutBottom": 0.8244
+      "cutoutBottom": 0.8244,
+      "dualSupported": true,
+      "dualCutouts": [
+        {
+          "left": 0.05,
+          "top": 0.065,
+          "right": 0.95,
+          "bottom": 0.293
+        },
+        {
+          "left": 0.14,
+          "top": 0.315,
+          "right": 0.86,
+          "bottom": 0.498
+        }
+      ],
+      "landscapeDualCutouts": [
+        {
+          "left": 0.135,
+          "top": 0.125,
+          "right": 0.655,
+          "bottom": 0.815
+        },
+        {
+          "left": 0.675,
+          "top": 0.355,
+          "right": 0.865,
+          "bottom": 0.725
+        }
+      ]
     },
     {
       "id": "wiiu_shop__obsidian_3d",
       "platform": "wiiu_shop",
       "style": "obsidian_3d",
-      "assetFile": "wiiu_shop/obsidian_3d.webp",
+      "assetFile": "wiiu_shop/obsidian_3d_landscape.webp",
       "portraitAssetFile": "wiiu_shop/obsidian_3d.webp",
       "landscapeAssetFile": "wiiu_shop/obsidian_3d_landscape.webp",
       "file": "wiiu_shop/obsidian_3d_landscape.webp",
@@ -2547,13 +2924,42 @@
       "cutoutLeft": 0.175,
       "cutoutTop": 0.1756,
       "cutoutRight": 0.825,
-      "cutoutBottom": 0.8244
+      "cutoutBottom": 0.8244,
+      "dualSupported": true,
+      "dualCutouts": [
+        {
+          "left": 0.05,
+          "top": 0.065,
+          "right": 0.95,
+          "bottom": 0.293
+        },
+        {
+          "left": 0.14,
+          "top": 0.315,
+          "right": 0.86,
+          "bottom": 0.498
+        }
+      ],
+      "landscapeDualCutouts": [
+        {
+          "left": 0.135,
+          "top": 0.125,
+          "right": 0.655,
+          "bottom": 0.815
+        },
+        {
+          "left": 0.675,
+          "top": 0.355,
+          "right": 0.865,
+          "bottom": 0.725
+        }
+      ]
     },
     {
       "id": "wiiu_shop__pearl_white_3d",
       "platform": "wiiu_shop",
       "style": "pearl_white_3d",
-      "assetFile": "wiiu_shop/pearl_white_3d.webp",
+      "assetFile": "wiiu_shop/pearl_white_3d_landscape.webp",
       "portraitAssetFile": "wiiu_shop/pearl_white_3d.webp",
       "landscapeAssetFile": "wiiu_shop/pearl_white_3d_landscape.webp",
       "file": "wiiu_shop/pearl_white_3d_landscape.webp",
@@ -2729,7 +3135,36 @@
       "cutoutLeft": 0.175,
       "cutoutTop": 0.1756,
       "cutoutRight": 0.825,
-      "cutoutBottom": 0.8244
+      "cutoutBottom": 0.8244,
+      "dualSupported": true,
+      "dualCutouts": [
+        {
+          "left": 0.05,
+          "top": 0.065,
+          "right": 0.95,
+          "bottom": 0.293
+        },
+        {
+          "left": 0.14,
+          "top": 0.315,
+          "right": 0.86,
+          "bottom": 0.498
+        }
+      ],
+      "landscapeDualCutouts": [
+        {
+          "left": 0.135,
+          "top": 0.125,
+          "right": 0.655,
+          "bottom": 0.815
+        },
+        {
+          "left": 0.675,
+          "top": 0.355,
+          "right": 0.865,
+          "bottom": 0.725
+        }
+      ]
     }
   ]
 }

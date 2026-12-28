@@ -80,6 +80,7 @@ import com.stormwiiu.emulator.R
 import com.stormwiiu.emulator.data.WiiUPrefs
 import com.stormwiiu.emulator.netplay.StormInternetRelayClient
 import com.stormwiiu.emulator.ui.common.StormBottomBackBar
+import com.stormwiiu.emulator.ui.common.UnifiedBackButton
 import com.stormwiiu.emulator.ui.common.stormAllSystemBarsPadding
 import com.stormwiiu.emulator.ui.theme.AppThemeManager
 import com.stormwiiu.emulator.ui.theme.Manrope
@@ -752,20 +753,23 @@ class DrcCompanionClientActivity : AppCompatActivity(), SensorEventListener {
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                                 DrcButton("ZR", NativeCore.KEY_ZR, touchButtonsMask)
                                 DrcButton("R", NativeCore.KEY_R, touchButtonsMask)
-                                IconButton(
-                                    onClick = {
-                                        NativeCore.nativeDrcClientDisconnect(nativeClient)
-                                        isConnected = false
-                                        activeRelayRoom = ""
-                                    },
-                                    modifier = Modifier.size(28.dp),
-                                ) {
-                                    Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.close), tint = colors.text2, modifier = Modifier.size(16.dp))
-                                }
                             }
                             DrcFaceButtons(touchButtonsMask)
                             DrcButton("+", NativeCore.KEY_PLUS, touchButtonsMask)
                         }
+                    }
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(bottom = 8.dp),
+                    ) {
+                        UnifiedBackButton(
+                            onClick = {
+                                NativeCore.nativeDrcClientDisconnect(nativeClient)
+                                isConnected = false
+                                activeRelayRoom = ""
+                            },
+                        )
                     }
                 }
             }

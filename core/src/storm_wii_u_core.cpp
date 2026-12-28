@@ -19,6 +19,8 @@
 #include "Cafe/HW/Latte/Renderer/Renderer.h"
 #include "Cafe/HW/Latte/Renderer/RendererShader.h"
 #include "Cafe/HW/Latte/Renderer/RendererOuputShader.h"
+#include "Cafe/HW/Espresso/PPCState.h"
+#include "Cafe/HW/MMU/MMU.h"
 #include "Cafe/OS/libs/coreinit/coreinit_Thread.h"
 #include "Cafe/OS/libs/mic/mic.h"
 #include "Cafe/OS/libs/nfc/nfc.h"
@@ -925,12 +927,16 @@ struct StormWiiUContext {
 
     std::vector<uint32_t> tv_rgba;
     std::vector<uint32_t> drc_rgba;
+    std::vector<uint32_t> ahead_tv_scratch;
+    std::vector<uint32_t> ahead_drc_scratch;
     std::vector<uint32_t> upscaled_rgba;
     std::vector<uint32_t> upscale_scratch;
     int upscale_factor = 1;
     int upscale_mode = STORM_UPSCALE_NONE;
     int cpu_overclock_pct = 100;
     int frame_skip = 0;
+    int run_ahead_frames = 0;
+    std::vector<uint8_t> run_ahead_snap;
     float fast_forward_mult = 1.0f;
 
     uint32_t keys_mask = 0;
@@ -952,6 +958,7 @@ struct StormWiiUContext {
     std::string amiibo_path;
     bool sram_dirty = false;
     bool hardcore_mode = false;
+    bool rewind_active = false;
 
     storm::StormTripleBuffer<VideoSlot> tv_triple;
     storm::StormTripleBuffer<VideoSlot> drc_triple;
@@ -1310,6 +1317,10 @@ STORM_WII_U_API void storm_wii_u_unload_rom(StormWiiUContext* ctx) {
     ctx->rom_loaded = false;
     ctx->rom_path.clear();
     std::memset(&ctx->rom_info, 0, sizeof(ctx->rom_info));
+    ctx->rewind_buf.reset();
+    ctx->tv_audio_dsp.reset();
+    ctx->drc_audio_dsp.reset();
+    ctx->vpp.reset();
 }
 
 STORM_WII_U_API int storm_wii_u_get_rom_info(const StormWiiUContext* ctx, StormWiiURomInfo* out_info) {
@@ -1436,11 +1447,7 @@ STORM_WII_U_API int storm_wii_u_remove_amiibo(StormWiiUContext* ctx) {
     return 0;
 }
 
-STORM_WII_U_API int storm_wii_u_run_frame(StormWiiUContext* ctx) {
-    if (!ctx) return -1;
-    std::lock_guard<std::recursive_mutex> lk(ctx->core_mutex);
-    const auto t0 = std::chrono::steady_clock::now();
-
+static void step_single_frame_impl(StormWiiUContext* ctx, bool allow_rewind_capture) {
     // Poll DRC Companion host and merge incoming mobile touch/buttons/sticks/gyro
     ctx->drc_host.poll(0u);
     storm::drc::DrcInputState remote_in{};
@@ -1517,14 +1524,59 @@ STORM_WII_U_API int storm_wii_u_run_frame(StormWiiUContext* ctx) {
 
     ++ctx->frame_counter;
     ctx->compiler.record_simd_frame();
+    if (allow_rewind_capture && !ctx->hardcore_mode && ctx->rom_loaded && ctx->rewind_buf.should_capture_frame()) {
+        size_t rw_sz = 0;
+        extern int storm_wii_u_save_rewind_snapshot(StormWiiUContext* ctx, size_t* out_size);
+        if (storm_wii_u_save_rewind_snapshot(ctx, &rw_sz) == 0 && rw_sz > 0) {
+            ctx->rewind_buf.push_state(ctx->savestate_scratch.data(), ctx->savestate_scratch.size(), ctx->compiler.simd_active());
+        }
+    }
+}
+
+STORM_WII_U_API int storm_wii_u_run_frame(StormWiiUContext* ctx) {
+    if (!ctx) return -1;
+    std::lock_guard<std::recursive_mutex> lk(ctx->core_mutex);
+    const auto t0 = std::chrono::steady_clock::now();
+
+    step_single_frame_impl(ctx, true);
+
+    const int ra_frames = (ctx->run_ahead_frames > 0 && ctx->rom_loaded && !ctx->rewind_active && ctx->fast_forward_mult <= 1.05f)
+        ? std::clamp(ctx->run_ahead_frames, 0, 2)
+        : 0;
+    if (ra_frames > 0) {
+        extern int storm_wii_u_save_rewind_snapshot(StormWiiUContext* ctx, size_t* out_size);
+        size_t snap_sz = 0;
+        if (storm_wii_u_save_rewind_snapshot(ctx, &snap_sz) == 0 && snap_sz > 0) {
+            ctx->run_ahead_snap.assign(ctx->savestate_scratch.begin(), ctx->savestate_scratch.end());
+            for (int i = 0; i < ra_frames; ++i) {
+                step_single_frame_impl(ctx, false);
+            }
+            ctx->ahead_tv_scratch.assign(ctx->tv_rgba.begin(), ctx->tv_rgba.end());
+            ctx->ahead_drc_scratch.assign(ctx->drc_rgba.begin(), ctx->drc_rgba.end());
+            const int ahead_w = ctx->tv_w;
+            const int ahead_h = ctx->tv_h;
+            storm_wii_u_load_state_buffer(ctx, ctx->run_ahead_snap.data(), ctx->run_ahead_snap.size());
+            ctx->tv_rgba.swap(ctx->ahead_tv_scratch);
+            ctx->drc_rgba.swap(ctx->ahead_drc_scratch);
+            ctx->tv_w = ahead_w;
+            ctx->tv_h = ahead_h;
+        }
+    }
+
     const auto t1 = std::chrono::steady_clock::now();
     ctx->compiler.record_frame_time_us(std::chrono::duration<double, std::micro>(t1 - t0).count());
     return 0;
 }
 
+STORM_WII_U_API void storm_wii_u_set_run_ahead(StormWiiUContext* ctx, int frames) {
+    if (!ctx) return;
+    ctx->run_ahead_frames = std::clamp(frames, 0, 2);
+}
+
 STORM_WII_U_API void storm_wii_u_set_fast_forward(StormWiiUContext* ctx, float mult) {
     if (!ctx) return;
-    ctx->fast_forward_mult = std::clamp(mult, 0.25f, 8.0f);
+    const float eff = (!std::isfinite(mult) || mult <= 0.01f) ? 16.0f : std::clamp(mult, 0.25f, 16.0f);
+    ctx->fast_forward_mult = eff;
     ctx->tv_audio_dsp.set_fast_forward_mult(ctx->fast_forward_mult);
     ctx->drc_audio_dsp.set_fast_forward_mult(ctx->fast_forward_mult);
 }
@@ -1613,6 +1665,7 @@ STORM_WII_U_API void storm_wii_u_set_audio_buffer_level(StormWiiUContext* ctx, f
 
 STORM_WII_U_API void storm_wii_u_set_rewind_active(StormWiiUContext* ctx, int active) {
     if (!ctx) return;
+    ctx->rewind_active = (active != 0);
     ctx->tv_audio_dsp.set_rewind_active(active != 0);
     ctx->drc_audio_dsp.set_rewind_active(active != 0);
 }
@@ -1635,16 +1688,99 @@ STORM_WII_U_API void storm_wii_u_set_audio_stereo_panorama(StormWiiUContext* ctx
     ctx->drc_audio_dsp.set_stereo_panorama(level_0_to_12);
 }
 
+namespace {
+
+constexpr uint32_t kWiiUStateFlagPpc = 1u << 0;
+constexpr uint32_t kWiiUStateFlagMmu = 1u << 1;
+constexpr uint32_t kWiiUStateFlagFb  = 1u << 2;
+
+#pragma pack(push, 1)
+struct StormWiiUStateHeader {
+    char magic[8];
+    uint32_t version;
+    uint32_t flags;
+    uint64_t frame_counter;
+    uint32_t rom_crc32;
+    uint32_t keys_mask;
+    uint32_t player_keys[4];
+    float lx, ly, rx, ry;
+    float touch_x, touch_y;
+    int32_t touch_down;
+    float gyro_x, gyro_y, gyro_z;
+    float accel_x, accel_y, accel_z;
+    uint32_t mic_phase;
+    uint32_t mic_lfsr;
+    uint8_t sram_dirty;
+    uint8_t cemu_title_running;
+    uint8_t has_real_tv_frame;
+    uint8_t has_real_drc_frame;
+    int32_t tv_w;
+    int32_t tv_h;
+    uint32_t ppc_bytes;
+    uint32_t mmu_chunk_count;
+    uint32_t fb_tv_bytes;
+    uint32_t fb_drc_bytes;
+};
+
+struct StormWiiUPpcSnapshot {
+    uint32_t instructionPointer;
+    uint32_t gpr[32];
+    uint64_t fpr[32];
+    uint32_t fpscr;
+    uint8_t cr[32];
+    uint8_t xer_ca;
+    uint8_t xer_so;
+    uint8_t xer_ov;
+    uint8_t lsqe;
+    uint8_t pse;
+    uint8_t pad[3];
+    int32_t remainingCycles;
+    int32_t skippedCycles;
+    uint32_t lr;
+    uint32_t ctr;
+    uint32_t xer;
+    uint32_t upir;
+    uint32_t ugqr[8];
+    uint32_t reservedMemAddr;
+    uint32_t reservedMemValue;
+    uint32_t dec;
+    uint32_t srr0;
+    uint32_t srr1;
+    uint32_t msr;
+    uint32_t sprg[4];
+};
+
+struct StormWiiUMmuChunkHeader {
+    uint32_t vaddr;
+    uint32_t size;
+};
+#pragma pack(pop)
+
+static void append_bytes(std::vector<uint8_t>& out, const void* ptr, size_t n) {
+    if (!ptr || n == 0) return;
+    const auto* b = static_cast<const uint8_t*>(ptr);
+    out.insert(out.end(), b, b + n);
+}
+
+static bool is_page_nonzero(const uint8_t* p, size_t n) {
+    for (size_t i = 0; i < n; ++i) {
+        if (p[i] != 0) return true;
+    }
+    return false;
+}
+
+} // namespace
+
 STORM_WII_U_API int storm_wii_u_save_state_file(StormWiiUContext* ctx, const char* path) {
     if (!ctx || !path || !path[0]) return -1;
-    std::vector<uint8_t> buf(4096);
+    std::lock_guard<std::recursive_mutex> lk(ctx->core_mutex);
     size_t sz = 0;
-    if (storm_wii_u_save_state_buffer(ctx, buf.data(), buf.size(), &sz) != 0) return -1;
+    if (storm_wii_u_save_state_buffer(ctx, nullptr, 0, &sz) != 0 || sz == 0) return -1;
     FILE* fp = std::fopen(path, "wb");
     if (!fp) return -1;
-    std::fwrite(buf.data(), 1, sz, fp);
+    const size_t written = std::fwrite(ctx->savestate_scratch.data(), 1, ctx->savestate_scratch.size(), fp);
     std::fclose(fp);
-    return 0;
+    return (written == ctx->savestate_scratch.size()) ? 0 : -1;
 }
 
 STORM_WII_U_API int storm_wii_u_load_state_file(StormWiiUContext* ctx, const char* path) {
@@ -1656,29 +1792,223 @@ STORM_WII_U_API int storm_wii_u_load_state_file(StormWiiUContext* ctx, const cha
     std::fseek(fp, 0, SEEK_SET);
     if (sz <= 0) { std::fclose(fp); return -1; }
     std::vector<uint8_t> buf(static_cast<size_t>(sz));
-    std::fread(buf.data(), 1, buf.size(), fp);
+    const size_t rd = std::fread(buf.data(), 1, buf.size(), fp);
     std::fclose(fp);
+    if (rd != buf.size()) return -1;
     return storm_wii_u_load_state_buffer(ctx, buf.data(), buf.size());
+}
+
+static int serialize_state_impl(StormWiiUContext* ctx, bool fixed_rewind, size_t* out_size) {
+    if (!ctx || !out_size) return -1;
+    std::lock_guard<std::recursive_mutex> lk(ctx->core_mutex);
+
+    auto& buf = ctx->savestate_scratch;
+    buf.clear();
+    buf.resize(sizeof(StormWiiUStateHeader), 0);
+
+    StormWiiUStateHeader hdr{};
+    std::memcpy(hdr.magic, "SWUST002", 8);
+    hdr.version = 2u;
+    hdr.flags = kWiiUStateFlagFb;
+    hdr.frame_counter = ctx->frame_counter;
+    hdr.rom_crc32 = ctx->rom_info.crc32;
+    hdr.keys_mask = ctx->keys_mask;
+    for (int i = 0; i < 4; ++i) hdr.player_keys[i] = ctx->player_keys[i];
+    hdr.lx = ctx->lx; hdr.ly = ctx->ly; hdr.rx = ctx->rx; hdr.ry = ctx->ry;
+    hdr.touch_x = ctx->touch_x; hdr.touch_y = ctx->touch_y; hdr.touch_down = ctx->touch_down;
+    hdr.gyro_x = ctx->gyro_x; hdr.gyro_y = ctx->gyro_y; hdr.gyro_z = ctx->gyro_z;
+    hdr.accel_x = ctx->accel_x; hdr.accel_y = ctx->accel_y; hdr.accel_z = ctx->accel_z;
+    hdr.mic_phase = ctx->mic_phase;
+    hdr.mic_lfsr = ctx->mic_lfsr;
+    hdr.sram_dirty = ctx->sram_dirty ? 1u : 0u;
+    hdr.cemu_title_running = (ctx->cemu_title_running && CafeSystem::IsTitleRunning()) ? 1u : 0u;
+    hdr.has_real_tv_frame = ctx->has_real_tv_frame ? 1u : 0u;
+    hdr.has_real_drc_frame = ctx->has_real_drc_frame ? 1u : 0u;
+    hdr.tv_w = ctx->tv_w;
+    hdr.tv_h = ctx->tv_h;
+
+    if (hdr.cemu_title_running) {
+        if (PPCInterpreter_t* ppc = PPCInterpreter_getCurrentInstance()) {
+            StormWiiUPpcSnapshot snap{};
+            snap.instructionPointer = ppc->instructionPointer;
+            std::memcpy(snap.gpr, ppc->gpr, sizeof(snap.gpr));
+            for (int i = 0; i < 32; ++i) snap.fpr[i] = ppc->fpr[i].guint;
+            snap.fpscr = ppc->fpscr;
+            std::memcpy(snap.cr, ppc->cr, sizeof(snap.cr));
+            snap.xer_ca = ppc->xer_ca;
+            snap.xer_so = ppc->xer_so;
+            snap.xer_ov = ppc->xer_ov;
+            snap.lsqe = ppc->LSQE;
+            snap.pse = ppc->PSE;
+            snap.remainingCycles = ppc->remainingCycles;
+            snap.skippedCycles = ppc->skippedCycles;
+            snap.lr = ppc->spr.LR;
+            snap.ctr = ppc->spr.CTR;
+            snap.xer = ppc->spr.XER;
+            snap.upir = ppc->spr.UPIR;
+            std::memcpy(snap.ugqr, ppc->spr.UGQR, sizeof(snap.ugqr));
+            snap.reservedMemAddr = ppc->reservedMemAddr;
+            snap.reservedMemValue = ppc->reservedMemValue;
+            snap.dec = ppc->sprExtended.DEC;
+            snap.srr0 = ppc->sprExtended.srr0;
+            snap.srr1 = ppc->sprExtended.srr1;
+            snap.msr = ppc->sprExtended.msr;
+            std::memcpy(snap.sprg, ppc->sprExtended.sprg, sizeof(snap.sprg));
+            hdr.flags |= kWiiUStateFlagPpc;
+            hdr.ppc_bytes = static_cast<uint32_t>(sizeof(snap));
+            append_bytes(buf, &snap, sizeof(snap));
+        }
+        if (memory_base) {
+            constexpr uint32_t kPageSz = 4096u;
+            MMURange* fixed_ranges[] = {
+                &mmuRange_CORE0_LC,
+                &mmuRange_CORE1_LC,
+                &mmuRange_CORE2_LC,
+                &mmuRange_FGBUCKET,
+                &mmuRange_MEM1,
+            };
+            uint32_t chunk_cnt = 0;
+            for (MMURange* r : fixed_ranges) {
+                if (!r || !r->isMapped() || r->getSize() == 0) continue;
+                const uint32_t base = r->getBase();
+                const uint32_t total = r->getSize();
+                if (fixed_rewind) {
+                    StormWiiUMmuChunkHeader ch{base, total};
+                    append_bytes(buf, &ch, sizeof(ch));
+                    append_bytes(buf, memory_base + base, total);
+                    ++chunk_cnt;
+                } else {
+                    for (uint32_t off = 0; off < total; off += kPageSz) {
+                        const uint32_t len = std::min(kPageSz, total - off);
+                        const uint8_t* ptr = memory_base + base + off;
+                        if (is_page_nonzero(ptr, len)) {
+                            StormWiiUMmuChunkHeader ch{base + off, len};
+                            append_bytes(buf, &ch, sizeof(ch));
+                            append_bytes(buf, ptr, len);
+                            ++chunk_cnt;
+                        }
+                    }
+                }
+            }
+            if (chunk_cnt > 0) {
+                hdr.flags |= kWiiUStateFlagMmu;
+                hdr.mmu_chunk_count = chunk_cnt;
+            }
+        }
+    }
+
+    const size_t tv_bytes = ctx->tv_rgba.size() * sizeof(uint32_t);
+    const size_t drc_bytes = ctx->drc_rgba.size() * sizeof(uint32_t);
+    hdr.fb_tv_bytes = static_cast<uint32_t>(tv_bytes);
+    hdr.fb_drc_bytes = static_cast<uint32_t>(drc_bytes);
+    if (tv_bytes > 0) append_bytes(buf, ctx->tv_rgba.data(), tv_bytes);
+    if (drc_bytes > 0) append_bytes(buf, ctx->drc_rgba.data(), drc_bytes);
+
+    std::memcpy(buf.data(), &hdr, sizeof(hdr));
+    *out_size = buf.size();
+    return 0;
+}
+
+int storm_wii_u_save_rewind_snapshot(StormWiiUContext* ctx, size_t* out_size) {
+    return serialize_state_impl(ctx, true, out_size);
 }
 
 STORM_WII_U_API int storm_wii_u_save_state_buffer(StormWiiUContext* ctx, void* dst, size_t capacity, size_t* out_size) {
     if (!ctx || !out_size) return -1;
-    const size_t needed = 64u;
-    *out_size = needed;
+    std::lock_guard<std::recursive_mutex> lk(ctx->core_mutex);
+    if (serialize_state_impl(ctx, false, out_size) != 0) return -1;
     if (!dst) return 0;
-    if (capacity < needed) return -1;
-    uint8_t* p = static_cast<uint8_t*>(dst);
-    std::memset(p, 0, needed);
-    std::memcpy(p, "SWUSTATE", 8);
-    std::memcpy(p + 8, &ctx->frame_counter, sizeof(ctx->frame_counter));
+    if (capacity < ctx->savestate_scratch.size()) return -1;
+    std::memcpy(dst, ctx->savestate_scratch.data(), ctx->savestate_scratch.size());
     return 0;
 }
 
 STORM_WII_U_API int storm_wii_u_load_state_buffer(StormWiiUContext* ctx, const void* src, size_t size) {
-    if (!ctx || !src || size < 16u) return -1;
-    const uint8_t* p = static_cast<const uint8_t*>(src);
-    if (std::memcmp(p, "SWUSTATE", 8) != 0) return -1;
-    std::memcpy(&ctx->frame_counter, p + 8, sizeof(ctx->frame_counter));
+    if (!ctx || !src || size < sizeof(StormWiiUStateHeader)) return -1;
+    std::lock_guard<std::recursive_mutex> lk(ctx->core_mutex);
+    const uint8_t* base = static_cast<const uint8_t*>(src);
+    StormWiiUStateHeader hdr{};
+    std::memcpy(&hdr, base, sizeof(hdr));
+    if (std::memcmp(hdr.magic, "SWUST002", 8) != 0 || hdr.version != 2u) return -1;
+
+    size_t pos = sizeof(hdr);
+    if (pos + hdr.ppc_bytes > size) return -1;
+    if ((hdr.flags & kWiiUStateFlagPpc) && hdr.ppc_bytes == sizeof(StormWiiUPpcSnapshot)) {
+        if (ctx->cemu_title_running && CafeSystem::IsTitleRunning()) {
+            if (PPCInterpreter_t* ppc = PPCInterpreter_getCurrentInstance()) {
+                StormWiiUPpcSnapshot snap{};
+                std::memcpy(&snap, base + pos, sizeof(snap));
+                ppc->instructionPointer = snap.instructionPointer;
+                std::memcpy(ppc->gpr, snap.gpr, sizeof(snap.gpr));
+                for (int i = 0; i < 32; ++i) ppc->fpr[i].guint = snap.fpr[i];
+                ppc->fpscr = snap.fpscr;
+                std::memcpy(ppc->cr, snap.cr, sizeof(snap.cr));
+                ppc->xer_ca = snap.xer_ca;
+                ppc->xer_so = snap.xer_so;
+                ppc->xer_ov = snap.xer_ov;
+                ppc->LSQE = snap.lsqe;
+                ppc->PSE = snap.pse;
+                ppc->remainingCycles = snap.remainingCycles;
+                ppc->skippedCycles = snap.skippedCycles;
+                ppc->spr.LR = snap.lr;
+                ppc->spr.CTR = snap.ctr;
+                ppc->spr.XER = snap.xer;
+                ppc->spr.UPIR = snap.upir;
+                std::memcpy(ppc->spr.UGQR, snap.ugqr, sizeof(snap.ugqr));
+                ppc->reservedMemAddr = snap.reservedMemAddr;
+                ppc->reservedMemValue = snap.reservedMemValue;
+                ppc->sprExtended.DEC = snap.dec;
+                ppc->sprExtended.srr0 = snap.srr0;
+                ppc->sprExtended.srr1 = snap.srr1;
+                ppc->sprExtended.msr = snap.msr;
+                std::memcpy(ppc->sprExtended.sprg, snap.sprg, sizeof(snap.sprg));
+            }
+        }
+    }
+    pos += hdr.ppc_bytes;
+
+    if (hdr.flags & kWiiUStateFlagMmu) {
+        for (uint32_t i = 0; i < hdr.mmu_chunk_count; ++i) {
+            if (pos + sizeof(StormWiiUMmuChunkHeader) > size) return -1;
+            StormWiiUMmuChunkHeader ch{};
+            std::memcpy(&ch, base + pos, sizeof(ch));
+            pos += sizeof(ch);
+            if (pos + ch.size > size) return -1;
+            if (memory_base && ctx->cemu_title_running && CafeSystem::IsTitleRunning()) {
+                MMURange* range = memory_getMMURangeByAddress(ch.vaddr);
+                if (range && range->isMapped() && static_cast<uint64_t>(ch.vaddr) + ch.size <= range->getEnd()) {
+                    std::memcpy(memory_base + ch.vaddr, base + pos, ch.size);
+                }
+            }
+            pos += ch.size;
+        }
+    }
+
+    if (pos + hdr.fb_tv_bytes + hdr.fb_drc_bytes > size) return -1;
+    if (hdr.fb_tv_bytes > 0 && (hdr.fb_tv_bytes % sizeof(uint32_t)) == 0) {
+        ctx->tv_w = std::max(1, hdr.tv_w);
+        ctx->tv_h = std::max(1, hdr.tv_h);
+        ctx->tv_rgba.resize(hdr.fb_tv_bytes / sizeof(uint32_t));
+        std::memcpy(ctx->tv_rgba.data(), base + pos, hdr.fb_tv_bytes);
+    }
+    pos += hdr.fb_tv_bytes;
+    if (hdr.fb_drc_bytes > 0 && (hdr.fb_drc_bytes % sizeof(uint32_t)) == 0) {
+        ctx->drc_rgba.resize(hdr.fb_drc_bytes / sizeof(uint32_t));
+        std::memcpy(ctx->drc_rgba.data(), base + pos, hdr.fb_drc_bytes);
+    }
+
+    ctx->frame_counter = hdr.frame_counter;
+    ctx->keys_mask = hdr.keys_mask;
+    for (int i = 0; i < 4; ++i) ctx->player_keys[i] = hdr.player_keys[i];
+    ctx->lx = hdr.lx; ctx->ly = hdr.ly; ctx->rx = hdr.rx; ctx->ry = hdr.ry;
+    ctx->touch_x = hdr.touch_x; ctx->touch_y = hdr.touch_y; ctx->touch_down = hdr.touch_down;
+    ctx->gyro_x = hdr.gyro_x; ctx->gyro_y = hdr.gyro_y; ctx->gyro_z = hdr.gyro_z;
+    ctx->accel_x = hdr.accel_x; ctx->accel_y = hdr.accel_y; ctx->accel_z = hdr.accel_z;
+    ctx->mic_phase = hdr.mic_phase;
+    ctx->mic_lfsr = hdr.mic_lfsr;
+    ctx->sram_dirty = (hdr.sram_dirty != 0);
+    ctx->has_real_tv_frame = (hdr.has_real_tv_frame != 0);
+    ctx->has_real_drc_frame = (hdr.has_real_drc_frame != 0);
     return 0;
 }
 

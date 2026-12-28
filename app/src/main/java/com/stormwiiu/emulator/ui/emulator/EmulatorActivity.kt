@@ -39,6 +39,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -64,10 +65,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.input.pointer.pointerInteropFilter
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -93,6 +105,7 @@ import com.stormwiiu.emulator.ui.emulator.overlay.VirtualGamepadOverlay
 import com.stormwiiu.emulator.ui.emulator.skin.ConsoleSkinOverlayView
 import com.stormwiiu.emulator.ui.emulator.skin.ConsoleSkinPickerDialog
 import com.stormwiiu.emulator.ui.emulator.skin.WiiUSkinId
+import com.stormwiiu.emulator.ui.emulator.skin.computeDualGameViewportRects
 import com.stormwiiu.emulator.ui.emulator.skin.computeGameViewportRect
 import com.stormwiiu.emulator.ui.ra.RaActiveLeaderboardData
 import com.stormwiiu.emulator.ui.ra.RaChallengeOverlayStrip
@@ -161,6 +174,12 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         romOverridesState.value = loaded
     }
     private val drcSwappedState = androidx.compose.runtime.mutableStateOf(false)
+    private val drcOverlayBitmapState = androidx.compose.runtime.mutableStateOf<ImageBitmap?>(null)
+    private var drcPixelBuffer: IntArray? = null
+    private val drcBitmapLock = Any()
+    private var drcBitmaps: Array<Bitmap>? = null
+    private var drcBitmapSlot = 0
+    @Volatile private var lastDrcCopyNs = 0L
     private var glView: GLSurfaceView? = null
     private var vkView: SurfaceView? = null
     private var shaderSource: String = ""
@@ -499,16 +518,19 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                     val vpSafeT = vpSafeInsets.getTop(vpDensity).toFloat()
                     val vpSafeR = vpSafeInsets.getRight(vpDensity, vpLayoutDir).toFloat()
                     val vpSafeB = vpSafeInsets.getBottom(vpDensity).toFloat()
-                    val screenRect = remember(
+                    val dualViewports = remember(
                         wPx, hPx, activeSystem, orientationSkinId, aspectMode,
+                        coreCfg.displayMode, drcSwappedState.value,
                         videoWidthState.intValue, videoHeightState.intValue, activeScreenCfg,
                         vpSafeL, vpSafeT, vpSafeR, vpSafeB,
                     ) {
-                        computeGameViewportRect(
+                        computeDualGameViewportRects(
                             containerW = wPx,
                             containerH = hPx,
                             skinId = orientationSkinId,
                             aspectMode = aspectMode,
+                            displayMode = coreCfg.displayMode,
+                            drcSwapped = drcSwappedState.value,
                             nativeW = videoWidthState.intValue,
                             nativeH = videoHeightState.intValue,
                             customScreen = activeScreenCfg,
@@ -518,6 +540,16 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                             safeBottomPx = vpSafeB,
                         )
                     }
+                    val screenRect = dualViewports.tvRect
+                    val secondaryScreenRect = dualViewports.drcRect
+                    val primarySkinRect = if (
+                        coreCfg.displayMode == NativeCore.DISPLAY_MODE_PIP &&
+                        drcSwappedState.value &&
+                        secondaryScreenRect != null
+                    ) secondaryScreenRect else screenRect
+                    val secondarySkinRect = if (coreCfg.displayMode == NativeCore.DISPLAY_MODE_SPLIT) {
+                        secondaryScreenRect
+                    } else null
 
                     SideEffect {
                         glVpX = screenRect.left.roundToInt()
@@ -527,16 +559,22 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                         glVpH = screenRect.height.roundToInt().coerceAtLeast(1)
                     }
 
-                    val drcTouchActive = drcSwappedState.value || WiiUPrefs.coreConfigState.value.displayMode != NativeCore.DISPLAY_MODE_TV_ONLY
+                    val isDualDisplayMode = coreCfg.displayMode == NativeCore.DISPLAY_MODE_PIP ||
+                        coreCfg.displayMode == NativeCore.DISPLAY_MODE_SPLIT
+                    val drcTouchActive = drcSwappedState.value || isDualDisplayMode ||
+                        coreCfg.displayMode == NativeCore.DISPLAY_MODE_DRC_ONLY
+                    val drcTouchTarget = secondaryScreenRect ?: screenRect
                     @OptIn(ExperimentalComposeUiApi::class)
                     val videoMod = Modifier
                         .fillMaxSize()
                         .pointerInteropFilter { ev ->
-                            if (nativeHandle != 0L && drcTouchActive && screenRect.width > 1f && screenRect.height > 1f) {
+                            if (nativeHandle != 0L && drcTouchActive && drcTouchTarget.width > 1f && drcTouchTarget.height > 1f) {
                                 val action = ev.actionMasked
-                                val pressed = action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_MOVE
-                                val nx = ((ev.x - screenRect.left) / screenRect.width).coerceIn(0f, 1f)
-                                val ny = ((ev.y - screenRect.top) / screenRect.height).coerceIn(0f, 1f)
+                                val insideTarget = !isDualDisplayMode || drcTouchTarget.contains(Offset(ev.x, ev.y))
+                                if (!insideTarget && action == MotionEvent.ACTION_DOWN) return@pointerInteropFilter false
+                                val pressed = (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_MOVE) && insideTarget
+                                val nx = ((ev.x - drcTouchTarget.left) / drcTouchTarget.width).coerceIn(0f, 1f)
+                                val ny = ((ev.y - drcTouchTarget.top) / drcTouchTarget.height).coerceIn(0f, 1f)
                                 drcTouchX = nx
                                 drcTouchY = ny
                                 drcTouchDown = pressed
@@ -557,6 +595,46 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                         )
                     }
 
+                    if (isDualDisplayMode && secondaryScreenRect != null && secondaryScreenRect.width > 4f && secondaryScreenRect.height > 4f) {
+                        val drcBmp = drcOverlayBitmapState.value
+                        Canvas(modifier = Modifier.fillMaxSize()) {
+                            val drawDrc = {
+                                if (drcBmp != null) {
+                                    drawImage(
+                                        image = drcBmp,
+                                        srcOffset = IntOffset.Zero,
+                                        srcSize = IntSize(drcBmp.width, drcBmp.height),
+                                        dstOffset = IntOffset(secondaryScreenRect.left.roundToInt(), secondaryScreenRect.top.roundToInt()),
+                                        dstSize = IntSize(
+                                            secondaryScreenRect.width.roundToInt().coerceAtLeast(1),
+                                            secondaryScreenRect.height.roundToInt().coerceAtLeast(1),
+                                        ),
+                                    )
+                                } else {
+                                    drawRect(
+                                        color = Color(0xFF0E1626),
+                                        topLeft = Offset(secondaryScreenRect.left, secondaryScreenRect.top),
+                                        size = Size(secondaryScreenRect.width, secondaryScreenRect.height),
+                                    )
+                                }
+                            }
+                            if (coreCfg.displayMode == NativeCore.DISPLAY_MODE_PIP && drcSwappedState.value) {
+                                val tvHole = Path().apply { addRect(screenRect) }
+                                clipPath(tvHole, clipOp = ClipOp.Difference) {
+                                    drawDrc()
+                                }
+                            } else {
+                                drawDrc()
+                            }
+                            drawRect(
+                                color = Color(0xFF009AC7).copy(alpha = 0.72f),
+                                topLeft = Offset(secondaryScreenRect.left, secondaryScreenRect.top),
+                                size = Size(secondaryScreenRect.width, secondaryScreenRect.height),
+                                style = Stroke(width = 2.5f),
+                            )
+                        }
+                    }
+
                     val effectiveSkinId = remember(orientationSkinId, activeScreenCfg, screenRect, wPx, hPx) {
                         val isFullscreenMode = activeScreenCfg.screenPreset == 1 ||
                             activeScreenCfg.screenPreset == 2 ||
@@ -566,7 +644,8 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
 
                     ConsoleSkinOverlayView(
                         skinId = effectiveSkinId,
-                        screenRect = screenRect,
+                        screenRect = primarySkinRect,
+                        secondaryScreenRect = secondarySkinRect,
                         dimmingPercent = skinDim,
                         modifier = Modifier.fillMaxSize(),
                         skinKeyOverride = if (effectiveSkinId != WiiUSkinId.NONE) skinKey else null,
@@ -590,7 +669,8 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                             com.stormwiiu.emulator.ui.emulator.skin.ConsoleBezelOverlayView(
                                 system = activeSystem,
                                 profile = overlayProfile.copy(bezelStyle = effectiveBezelStyle),
-                                screenRect = screenRect,
+                                screenRect = primarySkinRect,
+                                secondaryScreenRect = secondarySkinRect,
                                 modifier = Modifier.fillMaxSize(),
                             )
                         }
@@ -619,8 +699,12 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                         onToggleFastForward = {
                             val next = !fastForward.get()
                             val mult = applyFastForwardState(next)
-                            val multLabel = if (mult < 1.75f) "1.5" else mult.roundToInt().toString()
-                            showToast(if (next) "${getString(R.string.ff_speed_menu_title)} ${multLabel}x" else getString(R.string.toast_ff_off))
+                            val multLabel = when {
+                                mult <= 0.01f || mult >= 10.0f -> getString(R.string.ff_speed_unlimited)
+                                mult < 0.75f -> "0.5x"
+                                else -> "${mult.roundToInt()}x"
+                            }
+                            showToast(if (next) "${getString(R.string.ff_speed_menu_title)} $multLabel" else getString(R.string.toast_ff_off))
                         },
                         onRewindTap = { performRewindStep() },
                         onSetFastForwardActive = { active ->
@@ -633,12 +717,17 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                         },
                         onSelectFastForwardSpeed = { mult ->
                             WiiUPrefs.setFastForwardMultiplier(mult)
+                            val normalized = WiiUPrefs.normalizeFastForwardMultiplier(mult)
                             if (fastForward.get() && nativeHandle != 0L) {
                                 coreLock.withLock {
-                                    if (nativeHandle != 0L) NativeCore.nativeSetFastForward(nativeHandle, mult.coerceIn(1.5f, 8.0f))
+                                    if (nativeHandle != 0L) NativeCore.nativeSetFastForward(nativeHandle, normalized)
                                 }
                             }
-                            val label = if (mult >= 7.5f) "8x" else if (mult == mult.toInt().toFloat()) "${mult.toInt()}x" else "${mult}x"
+                            val label = when {
+                                normalized <= 0.01f || normalized >= 10.0f -> getString(R.string.ff_speed_unlimited)
+                                normalized < 0.75f -> "0.5x"
+                                else -> "${normalized.roundToInt()}x"
+                            }
                             showToast(getString(R.string.toast_ff_speed_set_fmt, label))
                         },
                         onSelectRewindSpeed = { spd ->
@@ -1083,6 +1172,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                         displayMode, ghosting, ccStrength, isGray, intScale,
                     )
                 }
+                refreshDrcOverlayIfNeeded(cfg.displayMode)
             }
         })
         renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
@@ -1166,15 +1256,18 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         val autoSkinBezel = WiiUPrefs.autoSkinBezelOrientationState.value
         val skinOn = romOv.effectiveSkinEnabled(cfg.consoleSkinEnabled, autoSkinBezel, isLand)
         val skinId = if (skinOn) com.stormwiiu.emulator.ui.emulator.skin.WiiUSkinId.fromKey(skinKey, activeSystem) else com.stormwiiu.emulator.ui.emulator.skin.WiiUSkinId.NONE
-        val rect = com.stormwiiu.emulator.ui.emulator.skin.computeGameViewportRect(
+        val dual = com.stormwiiu.emulator.ui.emulator.skin.computeDualGameViewportRects(
             containerW = cw,
             containerH = ch,
             skinId = skinId,
             aspectMode = romOv.effectiveAspect(cfg.aspectMode),
+            displayMode = cfg.displayMode,
+            drcSwapped = drcSwappedState.value,
             nativeW = videoWidthState.intValue,
             nativeH = videoHeightState.intValue,
             customScreen = activeScreen,
         )
+        val rect = dual.tvRect
         glVpX = kotlin.math.round(rect.left).toInt()
         glVpY = kotlin.math.round(ch - rect.bottom).toInt().coerceAtLeast(0)
         vkVpY = kotlin.math.round(rect.top).toInt().coerceAtLeast(0)
@@ -1259,8 +1352,47 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         if (rendered) {
             pendingVkRender.set(false)
             vkRenderFailures.set(0)
+            refreshDrcOverlayIfNeeded(cfg.displayMode)
         } else if (vkRenderFailures.incrementAndGet() >= 45) {
             fallbackToOpenGlFromVulkan()
+        }
+    }
+
+    private fun refreshDrcOverlayIfNeeded(displayMode: Int) {
+        if (displayMode != NativeCore.DISPLAY_MODE_PIP && displayMode != NativeCore.DISPLAY_MODE_SPLIT) {
+            if (drcOverlayBitmapState.value != null) {
+                drcOverlayBitmapState.value = null
+            }
+            return
+        }
+        val nowNs = System.nanoTime()
+        if (nowNs - lastDrcCopyNs < 16_000_000L) return
+        val h = nativeHandle
+        if (h == 0L) return
+        lastDrcCopyNs = nowNs
+        val drcW = NativeCore.DRC_WIDTH
+        val drcH = NativeCore.DRC_HEIGHT
+        val count = drcW * drcH
+        val buf = drcPixelBuffer?.takeIf { it.size == count } ?: IntArray(count).also { drcPixelBuffer = it }
+        val rc = coreLock.withLock {
+            if (nativeHandle != 0L) {
+                NativeCore.nativeCopyDrcFrame(nativeHandle, buf, drcW, NativeCore.PIXEL_FORMAT_BGRA8888)
+            } else -1
+        }
+        if (rc != 0) return
+        for (i in 0 until count) {
+            buf[i] = buf[i] or 0xFF000000.toInt()
+        }
+        synchronized(drcBitmapLock) {
+            val pair = drcBitmaps ?: arrayOf(
+                Bitmap.createBitmap(drcW, drcH, Bitmap.Config.ARGB_8888),
+                Bitmap.createBitmap(drcW, drcH, Bitmap.Config.ARGB_8888),
+            ).also { drcBitmaps = it }
+            val slot = drcBitmapSlot and 1
+            drcBitmapSlot = slot xor 1
+            val bmp = pair[slot]
+            bmp.setPixels(buf, 0, drcW, 0, 0, drcW, drcH)
+            drcOverlayBitmapState.value = bmp.asImageBitmap()
         }
     }
 
@@ -1419,6 +1551,13 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                 } else {
                     val cheats = WiiUPrefs.getCheatsForRom(RomRepository.getRomStorageKey(rom))
                     applyCheatsLocked(h, cheats)
+                }
+
+                if (WiiUPrefs.coreConfigState.value.autoLoadOnStart && !raActiveHardcore) {
+                    val autoFile = RomRepository.getStateFile(this@EmulatorActivity, effectiveRom, 0)
+                    if (autoFile.isFile) {
+                        NativeCore.nativeLoadStateFile(h, autoFile.absolutePath)
+                    }
                 }
 
                 NativeCore.nativeSetAudioLatencyMs(h, romOverrides.effectiveAudioLatencyMs(WiiUPrefs.coreConfigState.value.audioLatencyMs))
@@ -1606,6 +1745,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
             var wasRewinding = false
             var lastFastForwardMult = 1.0f
             var ffFrameAccum = 0.0f
+            var lastPeriodicSaveMs = System.currentTimeMillis()
 
             while (isRunning.get()) {
                 if (isPaused.get() || nativeHandle == 0L) {
@@ -1623,15 +1763,24 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
 
                 val ff = fastForward.get()
                 val cfg = WiiUPrefs.coreConfigState.value
-                val ffTargetMult = if (ff) cfg.fastForwardMultiplier.coerceIn(1.5f, 8.0f) else 1.0f
-                val mult = if (ff) {
-                    ffFrameAccum += ffTargetMult
-                    val steps = ffFrameAccum.toInt().coerceAtLeast(1)
-                    ffFrameAccum -= steps
-                    steps
+                val rawFf = WiiUPrefs.normalizeFastForwardMultiplier(cfg.fastForwardMultiplier)
+                val ffTargetMult = if (ff) {
+                    if (raHardcoreActive.get()) rawFf.coerceAtLeast(1.0f) else rawFf
                 } else {
-                    ffFrameAccum = 0.0f
-                    1
+                    1.0f
+                }
+                val isUnlimitedFf = ff && (ffTargetMult <= 0.01f || ffTargetMult >= 10.0f)
+                val isHalfSpeedFf = ff && !isUnlimitedFf && ffTargetMult < 0.75f
+                val mult = when {
+                    !ff -> { ffFrameAccum = 0.0f; 1 }
+                    isUnlimitedFf -> { ffFrameAccum = 0.0f; 8 }
+                    isHalfSpeedFf -> { ffFrameAccum = 0.0f; 1 }
+                    else -> {
+                        ffFrameAccum += ffTargetMult
+                        val steps = ffFrameAccum.toInt().coerceAtLeast(1)
+                        ffFrameAccum -= steps
+                        steps
+                    }
                 }
                 val isRewindingHeld = (rewindHeld.get() || rewindActive.get()) && !raHardcoreActive.get()
 
@@ -1750,9 +1899,18 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                 if (frameCounter % 300 == 0) {
                     flushSramIfDirty()
                 }
+                val periodicMin = cfg.periodicAutoSaveMin
+                if (periodicMin > 0 && !raHardcoreActive.get() && (nowFpsMs - lastPeriodicSaveMs) >= periodicMin * 60_000L) {
+                    lastPeriodicSaveMs = nowFpsMs
+                    saveStateSlot(0)
+                }
 
-                val stepDurationNs = if (slowMotion.get() && !ff) targetFrameDurationNs * 2L else targetFrameDurationNs
-                if (!ff) {
+                val stepDurationNs = when {
+                    isHalfSpeedFf -> targetFrameDurationNs * 2L
+                    slowMotion.get() && !ff -> targetFrameDurationNs * 2L
+                    else -> targetFrameDurationNs
+                }
+                if (!isUnlimitedFf) {
                     nextTickNs += stepDurationNs
                     val remainingBefore = nextTickNs - System.nanoTime()
                     if (remainingBefore < -stepDurationNs * 4) {
@@ -1826,6 +1984,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         NativeCore.nativeSetAudioLatencyMs(h, romOv.effectiveAudioLatencyMs(cfg.audioLatencyMs))
         NativeCore.nativeSetAudioStereoPanorama(h, romOv.effectiveStereoPanorama(cfg.audioStereoPanorama))
         NativeCore.nativeSetPerformance(h, if (hc) 100 else cfg.cpuOverclockPct, cfg.frameSkip)
+        NativeCore.nativeSetRunAheadFrames(h, if (thermalThrottle) 0 else cfg.runAheadFrames)
         val wh = IntArray(2)
         val nativeFps = NativeCore.nativeGetVideoInfo(h, wh)
         if (nativeFps in 30f..120f) {
@@ -2092,7 +2251,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         fastForward.set(enabled)
         fastForwardState.value = enabled
         val cfg = WiiUPrefs.coreConfigState.value
-        val rawMult = if (enabled) cfg.fastForwardMultiplier.coerceIn(1.5f, 8.0f) else 1.0f
+        val rawMult = if (enabled) WiiUPrefs.normalizeFastForwardMultiplier(cfg.fastForwardMultiplier) else 1.0f
         val mult = if (raHardcoreActive.get()) rawMult.coerceAtLeast(1.0f) else rawMult
         val nativeMult = if (enabled) mult else 1.0f
         coreLock.withLock {
@@ -2378,17 +2537,25 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         val thread = emuThread
         emuThread = null
         thread?.interrupt()
-        runCatching { thread?.join(2000L) }
-        flushSram()
-        coreLock.withLock {
-            if (nativeHandle != 0L) {
-                NativeCore.nativeDestroy(nativeHandle)
-                nativeHandle = 0L
+        val shouldAutoSave = isBootCompleted.get() && WiiUPrefs.coreConfigState.value.autoSaveOnExit && !isChangingConfigurations
+        val glViewRef = glView
+        glViewRef?.queueEvent { NativeCore.nativeGlesDestroy() }
+        Thread({
+            runCatching { thread?.join(2000L) }
+            if (shouldAutoSave && nativeHandle != 0L) {
+                runCatching { saveStateSlot(0) }
             }
-        }
-        vulkanReady.set(false)
-        vkLock.withLock { NativeCore.nativeVkDestroy() }
-        glView?.queueEvent { NativeCore.nativeGlesDestroy() }
+            runCatching { flushSram() }
+            coreLock.withLock {
+                val h = nativeHandle
+                if (h != 0L) {
+                    nativeHandle = 0L
+                    runCatching { NativeCore.nativeDestroy(h) }
+                }
+            }
+            vulkanReady.set(false)
+            vkLock.withLock { runCatching { NativeCore.nativeVkDestroy() } }
+        }, "StormWiiUTeardown").start()
         RetroAchievementsClient.currentCoreName = null
         activityScope.cancel()
         inputDeviceListener?.let { l -> inputManagerRef?.unregisterInputDeviceListener(l) }

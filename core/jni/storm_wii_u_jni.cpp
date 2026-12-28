@@ -22,6 +22,7 @@ void android_audio_stop();
 void android_audio_pause(bool paused);
 void android_audio_set_latency_ms(int latency_ms);
 void android_audio_set_stereo_panorama(int level_0_to_12);
+void android_audio_poll_xrun();
 
 bool gles_init(const std::string& shader_source);
 void gles_resize(int w, int h);
@@ -108,7 +109,9 @@ JNIEXPORT jint JNICALL Java_ru_stormgames_wiiu_NativeCore_nativeLoadRomFile(JNIE
 JNIEXPORT jint JNICALL Java_ru_stormgames_wiiu_NativeCore_nativeLoadRomBuffer(JNIEnv* env, jclass, jlong handle, jbyteArray data, jstring name) {
     if (!data) return -1;
     jsize len = env->GetArrayLength(data);
+    if (len <= 0) return -1;
     jbyte* ptr = env->GetByteArrayElements(data, nullptr);
+    if (!ptr) return -1;
     int rc = storm_wii_u_load_rom_buffer(reinterpret_cast<StormWiiUContext*>(handle), ptr, static_cast<size_t>(len), jstring_to_std(env, name).c_str());
     env->ReleaseByteArrayElements(data, ptr, JNI_ABORT);
     if (rc == 0) storm::pp_bump_frame_seq();
@@ -128,7 +131,9 @@ JNIEXPORT jstring JNICALL Java_ru_stormgames_wiiu_NativeCore_nativeInspectRomFil
 JNIEXPORT jstring JNICALL Java_ru_stormgames_wiiu_NativeCore_nativeInspectRomBuffer(JNIEnv* env, jclass, jbyteArray data, jstring name) {
     if (!data) return nullptr;
     jsize len = env->GetArrayLength(data);
+    if (len <= 0) return nullptr;
     jbyte* ptr = env->GetByteArrayElements(data, nullptr);
+    if (!ptr) return nullptr;
     StormWiiURomInfo info{};
     int rc = storm_wii_u_inspect_rom_buffer(ptr, static_cast<size_t>(len), jstring_to_std(env, name).c_str(), &info);
     env->ReleaseByteArrayElements(data, ptr, JNI_ABORT);
@@ -209,6 +214,7 @@ JNIEXPORT void JNICALL Java_ru_stormgames_wiiu_NativeCore_nativeSetDrcSwap(JNIEn
 }
 
 JNIEXPORT jint JNICALL Java_ru_stormgames_wiiu_NativeCore_nativeRunFrame(JNIEnv*, jclass, jlong handle) {
+    storm::android_audio_poll_xrun();
     int rc = storm_wii_u_run_frame(reinterpret_cast<StormWiiUContext*>(handle));
     if (rc == 0) storm::pp_bump_frame_seq();
     return rc;
@@ -231,6 +237,7 @@ JNIEXPORT jfloat JNICALL Java_ru_stormgames_wiiu_NativeCore_nativeGetVideoInfo(J
 JNIEXPORT jint JNICALL Java_ru_stormgames_wiiu_NativeCore_nativeCopyFrame(JNIEnv* env, jclass, jlong handle, jintArray dstPixels, jint stride, jint fmt) {
     if (!dstPixels) return -1;
     jint* ptr = env->GetIntArrayElements(dstPixels, nullptr);
+    if (!ptr) return -1;
     int rc = storm_wii_u_copy_frame(reinterpret_cast<StormWiiUContext*>(handle), reinterpret_cast<uint32_t*>(ptr), stride, fmt);
     env->ReleaseIntArrayElements(dstPixels, ptr, 0);
     return rc;
@@ -239,6 +246,7 @@ JNIEXPORT jint JNICALL Java_ru_stormgames_wiiu_NativeCore_nativeCopyFrame(JNIEnv
 JNIEXPORT jint JNICALL Java_ru_stormgames_wiiu_NativeCore_nativeCopyDrcFrame(JNIEnv* env, jclass, jlong handle, jintArray dstPixels, jint stride, jint fmt) {
     if (!dstPixels) return -1;
     jint* ptr = env->GetIntArrayElements(dstPixels, nullptr);
+    if (!ptr) return -1;
     int rc = storm_wii_u_copy_drc_frame(reinterpret_cast<StormWiiUContext*>(handle), reinterpret_cast<uint32_t*>(ptr), stride, fmt);
     env->ReleaseIntArrayElements(dstPixels, ptr, 0);
     return rc;
@@ -251,6 +259,9 @@ JNIEXPORT void JNICALL Java_ru_stormgames_wiiu_NativeCore_nativeAudioStop(JNIEnv
 JNIEXPORT void JNICALL Java_ru_stormgames_wiiu_NativeCore_nativeAudioPause(JNIEnv*, jclass, jboolean paused) { storm::android_audio_pause(paused != JNI_FALSE); }
 JNIEXPORT void JNICALL Java_ru_stormgames_wiiu_NativeCore_nativeSetRewindActive(JNIEnv*, jclass, jlong handle, jboolean active) {
     storm_wii_u_set_rewind_active(reinterpret_cast<StormWiiUContext*>(handle), active ? 1 : 0);
+}
+JNIEXPORT void JNICALL Java_ru_stormgames_wiiu_NativeCore_nativeSetRunAheadFrames(JNIEnv*, jclass, jlong handle, jint frames) {
+    storm_wii_u_set_run_ahead(reinterpret_cast<StormWiiUContext*>(handle), static_cast<int>(frames));
 }
 JNIEXPORT void JNICALL Java_ru_stormgames_wiiu_NativeCore_nativeFlushRewindAudio(JNIEnv*, jclass, jlong handle) {
     storm_wii_u_flush_rewind_audio(reinterpret_cast<StormWiiUContext*>(handle));
@@ -388,14 +399,25 @@ JNIEXPORT void JNICALL Java_ru_stormgames_wiiu_NativeCore_nativeDrcClientDestroy
 JNIEXPORT jobjectArray JNICALL Java_ru_stormgames_wiiu_NativeCore_nativeDrcClientDiscover(JNIEnv* env, jclass, jint timeoutMs, jint discoveryPort) {
     StormDrcDiscoveredHost hosts[16]{};
     int n = storm_drc_client_discover_hosts(hosts, 16, static_cast<uint32_t>(timeoutMs), static_cast<uint16_t>(discoveryPort));
+    if (n < 0) n = 0;
     jclass strCls = env->FindClass("java/lang/String");
+    if (!strCls || env->ExceptionCheck()) {
+        if (env->ExceptionCheck()) env->ExceptionClear();
+        return nullptr;
+    }
     jobjectArray arr = env->NewObjectArray(n, strCls, nullptr);
+    if (!arr || env->ExceptionCheck()) {
+        if (env->ExceptionCheck()) env->ExceptionClear();
+        return nullptr;
+    }
     for (int i = 0; i < n; ++i) {
         char line[192];
         std::snprintf(line, sizeof(line), "%s|%u|%s", hosts[i].ip, hosts[i].stream_port, hosts[i].host_name);
         jstring js = env->NewStringUTF(line);
-        env->SetObjectArrayElement(arr, i, js);
-        env->DeleteLocalRef(js);
+        if (js) {
+            env->SetObjectArrayElement(arr, i, js);
+            env->DeleteLocalRef(js);
+        }
     }
     return arr;
 }
@@ -415,7 +437,9 @@ JNIEXPORT jboolean JNICALL Java_ru_stormgames_wiiu_NativeCore_nativeDrcClientIsC
 JNIEXPORT jint JNICALL Java_ru_stormgames_wiiu_NativeCore_nativeDrcClientPushRelayBytes(JNIEnv* env, jclass, jlong client, jbyteArray bytes) {
     if (!bytes) return -1;
     jsize len = env->GetArrayLength(bytes);
+    if (len <= 0) return -1;
     jbyte* ptr = env->GetByteArrayElements(bytes, nullptr);
+    if (!ptr) return -1;
     int rc = storm_drc_client_push_relay_bytes(reinterpret_cast<StormDrcClientHandle*>(client), reinterpret_cast<const uint8_t*>(ptr), static_cast<size_t>(len));
     env->ReleaseByteArrayElements(bytes, ptr, JNI_ABORT);
     return rc;
@@ -441,6 +465,7 @@ JNIEXPORT jint JNICALL Java_ru_stormgames_wiiu_NativeCore_nativeDrcClientSendGyr
 JNIEXPORT jlong JNICALL Java_ru_stormgames_wiiu_NativeCore_nativeDrcClientCopyFrame(JNIEnv* env, jclass, jlong client, jintArray dstRgba854x480) {
     if (!dstRgba854x480 || env->GetArrayLength(dstRgba854x480) < 854 * 480) return -1;
     jint* ptr = env->GetIntArrayElements(dstRgba854x480, nullptr);
+    if (!ptr) return -1;
     uint64_t frames = 0;
     int rc = storm_drc_client_copy_frame(reinterpret_cast<const StormDrcClientHandle*>(client), reinterpret_cast<uint32_t*>(ptr), &frames);
     env->ReleaseIntArrayElements(dstRgba854x480, ptr, 0);
@@ -450,6 +475,7 @@ JNIEXPORT jlong JNICALL Java_ru_stormgames_wiiu_NativeCore_nativeDrcClientCopyFr
 JNIEXPORT jint JNICALL Java_ru_stormgames_wiiu_NativeCore_nativeDrcClientPopAudio(JNIEnv* env, jclass, jlong client, jshortArray dstPcm, jint maxFrames) {
     if (!dstPcm || maxFrames <= 0) return 0;
     jshort* ptr = env->GetShortArrayElements(dstPcm, nullptr);
+    if (!ptr) return 0;
     uint32_t sr = 0; uint16_t ch = 0;
     int frames = storm_drc_client_pop_audio(reinterpret_cast<StormDrcClientHandle*>(client), reinterpret_cast<int16_t*>(ptr), maxFrames, &sr, &ch);
     env->ReleaseShortArrayElements(dstPcm, ptr, 0);
@@ -507,7 +533,9 @@ JNIEXPORT jint JNICALL Java_ru_stormgames_wiiu_NativeCore_nativeMemSearchGetResu
 JNIEXPORT jstring JNICALL Java_ru_stormgames_wiiu_NativeCore_nativeComputeRaHashBuffer(JNIEnv* env, jclass, jbyteArray data, jint plat) {
     if (!data) return nullptr;
     jsize len = env->GetArrayLength(data);
+    if (len <= 0) return nullptr;
     jbyte* ptr = env->GetByteArrayElements(data, nullptr);
+    if (!ptr) return nullptr;
     char hash[33]{};
     int rc = storm_wii_u_compute_ra_hash_buffer(ptr, static_cast<size_t>(len), plat, hash);
     env->ReleaseByteArrayElements(data, ptr, JNI_ABORT);
@@ -606,13 +634,19 @@ JNIEXPORT void JNICALL Java_ru_stormgames_wiiu_NativeCore_nativeSetDepth3dTilt(J
 // ============================================================================
 static jobjectArray make_url_post_pair(JNIEnv* env, const char* url, const char* post) {
     jclass strCls = env->FindClass("java/lang/String");
+    if (!strCls || env->ExceptionCheck()) {
+        if (env->ExceptionCheck()) env->ExceptionClear();
+        return nullptr;
+    }
     jobjectArray arr = env->NewObjectArray(2, strCls, nullptr);
+    if (!arr || env->ExceptionCheck()) {
+        if (env->ExceptionCheck()) env->ExceptionClear();
+        return nullptr;
+    }
     jstring jUrl = safe_utf(env, url);
     jstring jPost = safe_utf(env, post);
-    env->SetObjectArrayElement(arr, 0, jUrl);
-    env->SetObjectArrayElement(arr, 1, jPost);
-    env->DeleteLocalRef(jUrl);
-    env->DeleteLocalRef(jPost);
+    if (jUrl) { env->SetObjectArrayElement(arr, 0, jUrl); env->DeleteLocalRef(jUrl); }
+    if (jPost) { env->SetObjectArrayElement(arr, 1, jPost); env->DeleteLocalRef(jPost); }
     return arr;
 }
 
@@ -669,13 +703,16 @@ JNIEXPORT jbyteArray JNICALL Java_ru_stormgames_wiiu_NativeCore_raSerializeProgr
     int written = storm_wii_u_ra_serialize_progress(reinterpret_cast<const StormWiiUContext*>(ctx), buf.data(), static_cast<int>(buf.size()));
     if (written <= 0) return nullptr;
     jbyteArray arr = env->NewByteArray(written);
+    if (!arr) return nullptr;
     env->SetByteArrayRegion(arr, 0, written, reinterpret_cast<const jbyte*>(buf.data()));
     return arr;
 }
 JNIEXPORT jint JNICALL Java_ru_stormgames_wiiu_NativeCore_raDeserializeProgress(JNIEnv* env, jclass, jlong ctx, jbyteArray data) {
     if (!data) return -1;
     jsize len = env->GetArrayLength(data);
+    if (len <= 0) return -1;
     jbyte* ptr = env->GetByteArrayElements(data, nullptr);
+    if (!ptr) return -1;
     int rc = storm_wii_u_ra_deserialize_progress(reinterpret_cast<StormWiiUContext*>(ctx), reinterpret_cast<const uint8_t*>(ptr), len);
     env->ReleaseByteArrayElements(data, ptr, JNI_ABORT);
     return rc;
@@ -740,16 +777,27 @@ JNIEXPORT jint JNICALL Java_ru_stormgames_wiiu_NativeCore_nativeNetplayStartInte
 JNIEXPORT jobjectArray JNICALL Java_ru_stormgames_wiiu_NativeCore_nativeNetplayDiscoverLan(JNIEnv* env, jclass, jint timeoutMs) {
     StormNetplayLanRoom rooms[16]{};
     int n = storm_wii_u_netplay_discover_lan(rooms, 16, timeoutMs);
+    if (n < 0) n = 0;
     jclass strCls = env->FindClass("java/lang/String");
+    if (!strCls || env->ExceptionCheck()) {
+        if (env->ExceptionCheck()) env->ExceptionClear();
+        return nullptr;
+    }
     jobjectArray arr = env->NewObjectArray(n, strCls, nullptr);
+    if (!arr || env->ExceptionCheck()) {
+        if (env->ExceptionCheck()) env->ExceptionClear();
+        return nullptr;
+    }
     for (int i = 0; i < n; ++i) {
         char line[320];
         std::snprintf(line, sizeof(line), "%s|%u|%s|%s|%s|%d",
                       rooms[i].host_ip, rooms[i].port, rooms[i].room_name,
                       rooms[i].emulator, rooms[i].game_title, rooms[i].player_count);
         jstring js = env->NewStringUTF(line);
-        env->SetObjectArrayElement(arr, i, js);
-        env->DeleteLocalRef(js);
+        if (js) {
+            env->SetObjectArrayElement(arr, i, js);
+            env->DeleteLocalRef(js);
+        }
     }
     return arr;
 }
@@ -760,8 +808,11 @@ JNIEXPORT jint JNICALL Java_ru_stormgames_wiiu_NativeCore_nativeNetplayPushRelay
     jbyte* elems = nullptr;
     if (payload) {
         len = env->GetArrayLength(payload);
-        elems = env->GetByteArrayElements(payload, nullptr);
-        ptr = reinterpret_cast<const uint8_t*>(elems);
+        if (len > 0) {
+            elems = env->GetByteArrayElements(payload, nullptr);
+            if (!elems) return -1;
+            ptr = reinterpret_cast<const uint8_t*>(elems);
+        }
     }
     int rc = storm_wii_u_netplay_push_relay_packet(reinterpret_cast<StormWiiUContext*>(handle),
                                                    static_cast<uint32_t>(frame), static_cast<uint16_t>(channel),

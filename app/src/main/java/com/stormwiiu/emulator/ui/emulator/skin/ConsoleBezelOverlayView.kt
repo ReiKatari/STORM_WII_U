@@ -468,6 +468,7 @@ fun ConsoleBezelOverlayView(
     profile: SystemOverlayProfile,
     screenRect: Rect,
     modifier: Modifier = Modifier,
+    secondaryScreenRect: Rect? = null,
 ) {
     val style = SystemBezelStyle.fromKey(profile.bezelStyle)
     if (style == SystemBezelStyle.NONE) return
@@ -520,7 +521,7 @@ fun ConsoleBezelOverlayView(
         var renderedW by remember { mutableIntStateOf(0) }
         var renderedH by remember { mutableIntStateOf(0) }
 
-        LaunchedEffect(wInt, hInt, system, style, loadReady, studioBmp, studioCutout, screenRect, dimFactor) {
+        LaunchedEffect(wInt, hInt, system, style, loadReady, studioBmp, studioCutout, screenRect, secondaryScreenRect, dimFactor) {
             if (!loadReady) return@LaunchedEffect
             if (renderedW != 0 && (renderedW != wInt || renderedH != hInt)) {
                 kotlinx.coroutines.delay(45L)
@@ -537,6 +538,9 @@ fun ConsoleBezelOverlayView(
                 ) {
                     val holePath = Path().apply {
                         addRoundRect(RoundRect(rect = screenRect, cornerRadius = CornerRadius(6f, 6f)))
+                        if (secondaryScreenRect != null && secondaryScreenRect.width > 1f && secondaryScreenRect.height > 1f) {
+                            addRoundRect(RoundRect(rect = secondaryScreenRect, cornerRadius = CornerRadius(6f, 6f)))
+                        }
                     }
                     clipPath(holePath, clipOp = ClipOp.Difference) {
                         if (studioBmp != null) {
@@ -547,6 +551,9 @@ fun ConsoleBezelOverlayView(
                         }
                     }
                     drawBezelInnerFrame(screenRect, bezelThemeFor(system), dimFactor)
+                    if (secondaryScreenRect != null && secondaryScreenRect.width > 1f && secondaryScreenRect.height > 1f) {
+                        drawBezelInnerFrame(secondaryScreenRect, bezelThemeFor(system), dimFactor)
+                    }
                 }
                 imageBitmap.prepareToDraw()
                 imageBitmap

@@ -82,6 +82,15 @@ public:
 
     std::atomic<int32_t> pending_buf_frames_{0};
 
+    void apply_pending_buffer_size_non_rt() {
+        const int32_t req = pending_buf_frames_.exchange(0, std::memory_order_acq_rel);
+        if (req <= 0) return;
+        std::unique_lock<std::mutex> lock(mu_, std::try_to_lock);
+        if (lock.owns_lock() && stream_) {
+            stream_->setBufferSizeInFrames(req);
+        }
+    }
+
     oboe::DataCallbackResult onAudioReady(oboe::AudioStream* stream, void* audioData, int32_t numFrames) override {
         auto* dst = static_cast<int16_t*>(audioData);
         StormWiiUContext* ctx = ctx_.load(std::memory_order_acquire);
@@ -241,6 +250,7 @@ void android_audio_stop() { g_oboe.stop(); }
 void android_audio_pause(bool paused) { g_oboe.set_paused(paused); }
 void android_audio_set_latency_ms(int latency_ms) { g_oboe.set_audio_latency_ms(latency_ms); }
 void android_audio_set_stereo_panorama(int level_0_to_12) { g_oboe.set_stereo_panorama(level_0_to_12); }
+void android_audio_poll_xrun() { g_oboe.apply_pending_buffer_size_non_rt(); }
 
 } // namespace storm
 

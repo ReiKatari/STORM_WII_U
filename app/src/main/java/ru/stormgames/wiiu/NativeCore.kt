@@ -331,6 +331,7 @@ object NativeCore {
     @JvmStatic external fun nativeFlushRewindAudio(handle: Long)
     @JvmStatic external fun nativeSetAudioLatencyMs(handle: Long, latencyMs: Int)
     @JvmStatic external fun nativeSetAudioStereoPanorama(handle: Long, level: Int)
+    @JvmStatic external fun nativeSetRunAheadFrames(handle: Long, frames: Int)
 
     @JvmStatic external fun nativeSetUpscale(handle: Long, scale: Int, mode: Int)
     @JvmStatic external fun nativeSetPerformance(handle: Long, cpuOverclockPct: Int, frameSkip: Int)
